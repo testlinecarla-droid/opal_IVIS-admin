@@ -119,12 +119,11 @@ const AdminPcMasterPage: React.FC = () => {
     }
   };
 
-  // Fetch admin PCs
   const fetchPcs = async () => {
     setIsLoading(true);
     try {
       const result = await masterService.pcs.getAll({
-        limit: 1000, // Load all at once for seamless local searching & paging
+        limit: 1000,
       });
       setPcs(result.data);
     } catch (err) {
@@ -176,6 +175,14 @@ const AdminPcMasterPage: React.FC = () => {
 
   const handleOpenView = (item: ApiAdminPc) => {
     setSelectedItem(item);
+    setFormData({
+      name: item.name,
+      code: item.code,
+      ip_address: item.ip_address,
+      line_id: item.line_id,
+      description: item.description || '',
+      status: item.status,
+    });
     setDrawerMode('view');
   };
 
@@ -186,7 +193,6 @@ const AdminPcMasterPage: React.FC = () => {
       return;
     }
     setIsSubmitting(true);
-
     try {
       await masterService.pcs.create({
         name: formData.name.trim(),
@@ -214,7 +220,6 @@ const AdminPcMasterPage: React.FC = () => {
       return;
     }
     setIsSubmitting(true);
-
     try {
       await masterService.pcs.update(selectedItem.id, {
         name: formData.name.trim(),
@@ -356,15 +361,185 @@ const AdminPcMasterPage: React.FC = () => {
     },
   ], []);
 
+  const isReadOnly = drawerMode === 'view';
+  const drawerOpen = drawerMode !== null;
+
+  const drawerTitle =
+    drawerMode === 'create'
+      ? 'Add Admin PC'
+      : drawerMode === 'edit'
+        ? 'Edit Admin PC'
+        : 'Admin PC Details';
+
+  const drawerFooter =
+    drawerMode === 'view' ? (
+      <div className="flex items-center justify-end w-full">
+        <button
+          type="button"
+          onClick={closeDrawer}
+          className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+    ) : (
+      <div className="flex items-center justify-end gap-3 w-full">
+        <button
+          type="button"
+          onClick={closeDrawer}
+          className="px-6 py-2 border border-red-500 text-red-500 hover:bg-red-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          form="admin-pc-master-form"
+          disabled={isSubmitting}
+          className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60"
+        >
+          {isSubmitting ? 'Saving...' : 'Save'}
+        </button>
+      </div>
+    );
+
+  const renderFormFields = () => (
+    <div className="space-y-5 text-left">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name</label>
+          <input
+            type="text"
+            required
+            readOnly={isReadOnly}
+            placeholder="Enter name"
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
+          />
+        </div>
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code</label>
+          <input
+            type="text"
+            required
+            readOnly={isReadOnly}
+            placeholder="Enter code"
+            value={formData.code}
+            onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">IP Address</label>
+          <input
+            type="text"
+            required
+            readOnly={isReadOnly}
+            placeholder="e.g. 192.168.1.100"
+            value={formData.ip_address}
+            onChange={(e) => setFormData({ ...formData, ip_address: e.target.value })}
+            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] font-mono text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
+          />
+        </div>
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line</label>
+          {isReadOnly ? (
+            <input
+              type="text"
+              readOnly
+              value={
+                selectedItem?.line?.name
+                  ? `${selectedItem.line.name}${selectedItem.line.center?.name ? ` (${selectedItem.line.center.name})` : ''}`
+                  : formData.line_id
+              }
+              className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
+            />
+          ) : (
+            <CustomSelect
+              label="Select Line"
+              value={formData.line_id}
+              onChange={(val) => setFormData({ ...formData, line_id: val })}
+              options={lines.map((l) => ({
+                label: l.center?.name ? `${l.name} (${l.center.name})` : l.name,
+                value: l.id,
+              }))}
+            />
+          )}
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Description</label>
+        <textarea
+          readOnly={isReadOnly}
+          placeholder="Enter description"
+          value={formData.description}
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          rows={3}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm resize-none read-only:bg-neutral-50"
+        />
+      </div>
+
+      <div className="flex items-center justify-between py-2 border-t border-b border-neutral-100">
+        <div className="flex flex-col text-left">
+          <span className="text-[14px] font-semibold text-[#344054]">Status</span>
+          <span className="text-[12.5px] text-[#667085]">Set the operational status of the admin PC</span>
+        </div>
+        <button
+          type="button"
+          disabled={isReadOnly}
+          onClick={() =>
+            setFormData({
+              ...formData,
+              status: formData.status === 'Active' ? 'Inactive' : 'Active',
+            })
+          }
+          className="focus:outline-none cursor-pointer disabled:opacity-50"
+          aria-label="Toggle status"
+        >
+          <div className={`relative w-13 h-7 rounded-full transition-colors duration-200 ease-in-out border ${formData.status === 'Active'
+            ? 'bg-[#171717] border-[#171717]'
+            : 'bg-[#f2f4f7] border-[#d0d5dd]'
+            }`}>
+            <div className={`absolute top-0.75 left-0.75 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${formData.status === 'Active' ? 'translate-x-6' : 'translate-x-0'
+              }`} />
+          </div>
+        </button>
+      </div>
+
+      {drawerMode === 'view' && selectedItem && (
+        <div className="pt-2 space-y-3 text-[14px]">
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Record ID</span>
+            <span className="font-mono font-bold text-neutral-800">{selectedItem.id}</span>
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">PC ID</span>
+            <span className="font-mono font-bold text-neutral-800">#{selectedItem.admin_pc_id}</span>
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Created Date</span>
+            <span className="text-neutral-700">{formatDate(selectedItem.created_at)}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   return (
-    <div className="w-full flex flex-col relative">
+    <div className="w-full flex flex-col relative animate-fadeIn">
       <DataTable
         data={pcs}
         columns={columns}
         loading={isLoading}
-        searchPlaceholder="Search Admin PC..."
+        showColumnVisibility={false}
+        searchPlaceholder="Search by"
+        animatedSearchHints={['Name', 'Code', 'IP Address', 'Center', 'Status']}
         defaultPageSize={8}
-        leftElement={
+        rightElement={
           <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
             <button
               onClick={handleOpenAddModal}
@@ -379,418 +554,40 @@ const AdminPcMasterPage: React.FC = () => {
         }
       />
 
-      {/* VIEW DETAILS MODAL */}
-      {showViewModal && selectedItem && (
-        <div className="fixed inset-0 bg-[#0b0f19]/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-125 border border-neutral-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4.5 border-b border-neutral-100 flex items-center justify-between">
-              <h3 className="text-[17px] font-bold text-neutral-800">Admin PC Details</h3>
-              <button
-                onClick={() => setShowViewModal(false)}
-                className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-neutral-100 cursor-pointer"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <div className="p-6 space-y-4 text-[14px]">
-              <div className="grid grid-cols-3 gap-2 py-1.5 border-b border-neutral-50">
-                <span className="text-gray-400 font-medium">Record ID</span>
-                <span className="col-span-2 text-neutral-800 font-mono font-bold">{selectedItem.id}</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 py-1.5 border-b border-neutral-50">
-                <span className="text-gray-400 font-medium">PC ID</span>
-                <span className="col-span-2 text-neutral-800 font-bold">{selectedItem.admin_pc_id}</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 py-1.5 border-b border-neutral-50">
-                <span className="text-gray-400 font-medium">Name</span>
-                <span className="col-span-2 text-neutral-800 font-bold">{selectedItem.name}</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 py-1.5 border-b border-neutral-50">
-                <span className="text-gray-400 font-medium">PC Code</span>
-                <span className="col-span-2 text-neutral-800 font-mono font-semibold">{selectedItem.code}</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 py-1.5 border-b border-neutral-50">
-                <span className="text-gray-400 font-medium">IP Address</span>
-                <span className="col-span-2 text-neutral-800 font-mono font-semibold">{selectedItem.ip_address}</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 py-1.5 border-b border-neutral-50">
-                <span className="text-gray-400 font-medium">Assigned Line</span>
-                <span className="col-span-2 text-neutral-800 font-bold">
-                  {selectedItem.line?.name
-                    ? `${selectedItem.line.name}${selectedItem.line.center?.name ? ` (${selectedItem.line.center.name})` : ''}`
-                    : '—'}
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 py-1.5 border-b border-neutral-50">
-                <span className="text-gray-400 font-medium">Description</span>
-                <span className="col-span-2 text-neutral-700">{selectedItem.description || 'No description provided'}</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 py-1.5 border-b border-neutral-50">
-                <span className="text-gray-400 font-medium">Status</span>
-                <span className="col-span-2">
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-[12.5px] font-bold ${selectedItem.status === 'Active' ? 'bg-emerald-50 text-[#047857] border border-emerald-200' : 'bg-neutral-50 text-neutral-500 border border-neutral-200'}`}>
-                    {selectedItem.status}
-                  </span>
-                </span>
-              </div>
-              {selectedItem.created_by && (
-                <div className="grid grid-cols-3 gap-2 py-1.5 border-b border-neutral-50">
-                  <span className="text-gray-400 font-medium">Created By</span>
-                  <span className="col-span-2 text-neutral-700">{selectedItem.created_by}</span>
-                </div>
-              )}
-              <div className="grid grid-cols-3 gap-2 py-1.5">
-                <span className="text-gray-400 font-medium">Created Date</span>
-                <span className="col-span-2 text-neutral-700">{formatDate(selectedItem.created_at)}</span>
-              </div>
-            </div>
-            <div className="px-6 py-4 border-t border-neutral-100 bg-neutral-50 flex items-center justify-end">
-              <button
-                onClick={() => setShowViewModal(false)}
-                className="px-5 py-2.5 bg-neutral-800 hover:bg-neutral-700 text-white text-[13px] font-semibold rounded-xl cursor-pointer shadow-sm transition-all"
-              >
-                Close Details
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <SideDrawer
+        open={drawerOpen}
+        onOpenChange={(open) => {
+          if (!open) closeDrawer();
+        }}
+        title={drawerTitle}
+        size="md"
+        showCloseButton={false}
+        bodyClassName="pt-6"
+        footer={drawerFooter}
+      >
+        {drawerMode === 'view' ? (
+          renderFormFields()
+        ) : (
+          <form id="admin-pc-master-form" onSubmit={drawerMode === 'create' ? handleCreate : handleEditSave}>
+            {renderFormFields()}
+          </form>
+        )}
+      </SideDrawer>
 
-      {/* CREATE MODAL */}
-      {showNewModal && (
-        <div className="fixed inset-0 bg-[#0b0f19]/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] w-full max-w-120 border border-neutral-100 overflow-visible animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-5 border-b border-neutral-100 flex items-center justify-between bg-white rounded-t-3xl">
-              <h3 className="text-[18px] font-bold text-[#101828]">Add Admin PC</h3>
-              <button
-                type="button"
-                onClick={() => setShowNewModal(false)}
-                disabled={isSubmitting}
-                className="text-gray-400 hover:text-gray-600 transition-colors p-1 cursor-pointer disabled:opacity-50"
-              >
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <form onSubmit={handleCreate}>
-              <div className="p-6 space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Enter"
-                      disabled={isSubmitting}
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Enter"
-                      disabled={isSubmitting}
-                      value={formData.code}
-                      onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                      className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">IP Address</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Enter"
-                      disabled={isSubmitting}
-                      value={formData.ip_address}
-                      onChange={(e) => setFormData({ ...formData, ip_address: e.target.value })}
-                      className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line</label>
-                    <CustomSelect
-                      label={lines.length === 0 ? 'No active lines available' : 'Select Line'}
-                      value={formData.line_id}
-                      onChange={(val) => setFormData({ ...formData, line_id: val })}
-                      options={lines.map((l) => ({
-                        label: l.center?.name ? `${l.name} (${l.center.name})` : l.name,
-                        value: l.id,
-                      }))}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Description</label>
-                  <textarea
-                    placeholder="Enter"
-                    disabled={isSubmitting}
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    rows={3}
-                    className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm resize-none"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
-                  <div className="flex flex-col">
-                    <span className="text-[14px] font-semibold text-[#344054]">Status</span>
-                    <span className="text-[12.5px] text-[#667085]">Set the operational status of the admin PC</span>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={isSubmitting}
-                    onClick={() =>
-                      setFormData({
-                        ...formData,
-                        status: formData.status === 'Active' ? 'Inactive' : 'Active',
-                      })
-                    }
-                    className="focus:outline-none cursor-pointer disabled:opacity-50"
-                  >
-                    <div className={`relative w-13 h-7 rounded-full transition-colors duration-200 ease-in-out border ${formData.status === 'Active'
-                      ? 'bg-[#171717] border-[#171717]'
-                      : 'bg-[#f2f4f7] border-[#d0d5dd]'
-                      }`}>
-                      <div className={`absolute top-0.75 left-0.75 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${formData.status === 'Active' ? 'translate-x-6' : 'translate-x-0'
-                        }`} />
-                    </div>
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-end gap-3 pt-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowNewModal(false)}
-                    disabled={isSubmitting}
-                    className="px-5 py-2.5 border border-[#d0d5dd] hover:bg-neutral-50 text-[#344054] text-[14px] font-semibold rounded-xl cursor-pointer transition-all disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="px-5 py-2.5 bg-[#171717] hover:bg-neutral-800 text-white text-[14px] font-semibold rounded-xl cursor-pointer shadow-sm transition-all disabled:opacity-50 inline-flex items-center gap-2"
-                  >
-                    {isSubmitting && (
-                      <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                      </svg>
-                    )}
-                    <span>Save</span>
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* EDIT MODAL */}
-      {showEditModal && selectedItem && (
-        <div className="fixed inset-0 bg-[#0b0f19]/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] w-full max-w-120 border border-neutral-100 overflow-visible animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-5 border-b border-neutral-100 flex items-center justify-between bg-white rounded-t-3xl">
-              <h3 className="text-[18px] font-bold text-[#101828]">Edit Admin PC</h3>
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={() => {
-                  setShowEditModal(false);
-                  setSelectedItem(null);
-                }}
-                className="text-gray-400 hover:text-gray-600 transition-colors p-1 cursor-pointer disabled:opacity-50"
-              >
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <form onSubmit={handleEditSave}>
-              <div className="p-6 space-y-5">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Enter"
-                      disabled={isSubmitting}
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50 disabled:text-neutral-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Enter"
-                      disabled={isSubmitting}
-                      value={formData.code}
-                      onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                      className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50 disabled:text-neutral-400"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">IP Address</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Enter"
-                      disabled={isSubmitting}
-                      value={formData.ip_address}
-                      onChange={(e) => setFormData({ ...formData, ip_address: e.target.value })}
-                      className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50 disabled:text-neutral-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line</label>
-                    <CustomSelect
-                      label={lines.length === 0 ? 'No active lines available' : 'Select Line'}
-                      value={formData.line_id}
-                      onChange={(val) => setFormData({ ...formData, line_id: val })}
-                      options={lines.map((l) => ({
-                        label: l.center?.name ? `${l.name} (${l.center.name})` : l.name,
-                        value: l.id,
-                      }))}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Description</label>
-                  <textarea
-                    readOnly={isReadOnly}
-                    placeholder="Enter description"
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    rows={3}
-                    className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm resize-none disabled:bg-neutral-50"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
-                  <div className="flex flex-col text-left">
-                    <span className="text-[14px] font-semibold text-[#344054]">Status</span>
-                    <span className="text-[12.5px] text-[#667085]">Set the operational status of the admin PC</span>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={isReadOnly}
-                    onClick={() =>
-                      setFormData({
-                        ...formData,
-                        status: formData.status === 'Active' ? 'Inactive' : 'Active',
-                      })
-                    }
-                    className="focus:outline-none cursor-pointer disabled:opacity-50"
-                    aria-label="Toggle status"
-                  >
-                    <div className={`relative w-13 h-7 rounded-full transition-colors duration-200 ease-in-out border ${formData.status === 'Active'
-                      ? 'bg-[#171717] border-[#171717]'
-                      : 'bg-[#f2f4f7] border-[#d0d5dd]'
-                      }`}>
-                      <div className={`absolute top-0.75 left-0.75 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${formData.status === 'Active' ? 'translate-x-6' : 'translate-x-0'
-                        }`} />
-                    </div>
-                  </button>
-                </div>
-
-                {drawerMode === 'view' && selectedItem && (
-                  <div className="pt-2 space-y-3 border-t border-neutral-100 text-[14px]">
-                    <div className="flex justify-between gap-4">
-                      <span className="text-gray-400">Record ID</span>
-                      <span className="font-mono font-bold text-neutral-800">{selectedItem.id}</span>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-gray-400">PC ID</span>
-                      <span className="font-mono font-bold text-neutral-800">#{selectedItem.admin_pc_id}</span>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-gray-400">Created Date</span>
-                      <span className="text-neutral-700">{formatDate(selectedItem.created_at)}</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-              );
-
-              return (
-              <div className="w-full flex flex-col relative">
-                <DataTable
-                  data={pcs}
-                  columns={columns}
-                  loading={isLoading}
-                  showColumnVisibility={false}
-                  searchPlaceholder="Search by"
-                  animatedSearchHints={['Name', 'Code', 'LP Address', 'Center', 'Status']}
-                  defaultPageSize={8}
-                  rightElement={
-                    <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
-                      <button
-                        onClick={handleOpenAddModal}
-                        className="inline-flex items-center gap-1.5 px-5 py-2 bg-[#171717] hover:bg-neutral-800 text-white font-semibold text-[13.5px] rounded-xl transition-all cursor-pointer shadow-sm shrink-0"
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5H4.5" />
-                        </svg>
-                        <span>Add Admin PC</span>
-                      </button>
-                    </PermissionGate>
-                  }
-                />
-
-                <SideDrawer
-                  open={drawerOpen}
-                  onOpenChange={(open) => {
-                    if (!open) closeDrawer();
-                  }}
-                  title={drawerTitle}
-                  size="md"
-                  showCloseButton={false}
-                  bodyClassName="pt-6"
-                  footer={drawerFooter}
-                >
-                  {drawerMode === 'view' ? (
-                    renderFormFields()
-                  ) : (
-                    <form id="admin-pc-master-form" onSubmit={drawerMode === 'create' ? handleCreate : handleEditSave}>
-                      {renderFormFields()}
-                    </form>
-                  )}
-                </SideDrawer>
-
-                <ConfirmationModal
-                  variant="danger"
-                  isOpen={showDeleteModal}
-                  onClose={() => {
-                    setShowDeleteModal(false);
-                    setDeleteId(null);
-                  }}
-                  onConfirm={confirmDelete}
-                  title="Delete Admin PC"
-                  message="Are you sure you want to delete this record? This action cannot be undone."
-                  isSubmitting={isSubmitting}
-                />
-              </div>
-              );
+      <ConfirmationModal
+        variant="danger"
+        isOpen={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setDeleteId(null);
+        }}
+        onConfirm={confirmDelete}
+        title="Delete Admin PC"
+        message="Are you sure you want to delete this record? This action cannot be undone."
+        isSubmitting={isSubmitting}
+      />
+    </div>
+  );
 };
 
-              export default AdminPcMasterPage;
+export default AdminPcMasterPage;
