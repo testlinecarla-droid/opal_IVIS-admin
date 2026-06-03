@@ -28,7 +28,7 @@ export function toAppointmentListRow(row: ApiAppointment, index: number): Appoin
     seq: String(index + 1).padStart(2, '0'),
     customer: row.customer_name ?? '—',
     vehicle: row.plate_number ?? '—',
-    center: row.centre?.name ?? '—',
+    center: row.center?.name ?? '—',
     line: row.line?.name ?? '—',
     created: formatDateShort(row.created_at),
   };

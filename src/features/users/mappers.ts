@@ -26,7 +26,7 @@ export function toUserListItem(user: ApiUser): UserListItem {
     name: user.user_name,
     email: user.email,
     role: roleName,
-    centre: user.assignedCentre?.name ?? '—',
+    center: user.assignedCentre?.name ?? '—',
     centreId: user.assignedCentre?.id ?? user.center_id ?? '',
     line: lineNames,
     lineId: primaryLine?.id ?? user.line_ids?.[0] ?? '',
@@ -92,7 +92,7 @@ export function toCreatePayload(form: UserFormData, roleId: string): CreateUserP
     email: form.email.trim().toLowerCase(),
     role_id: roleId,
     password: form.password,
-    center_id: form.centre || undefined,
+    center_id: form.center || undefined,
     line_ids: form.line ? [form.line] : undefined,
   };
 }
@@ -103,7 +103,7 @@ export function toUpdatePayload(form: UserFormData, roleId?: string): UpdateUser
     email: form.email.trim().toLowerCase(),
     user_code: form.user_code.trim().toUpperCase(),
     ...(roleId ? { role_id: roleId } : {}),
-    center_id: form.centre || null,
+    center_id: form.center || null,
     line_ids: form.line ? [form.line] : [],
   };
 }
@@ -114,7 +114,7 @@ export function userFormFromListItem(user: UserListItem): UserFormData {
     name: user.name,
     email: user.email,
     role: user.role,
-    centre: user.centreId || '',
+    center: user.centreId || '',
     line: user.lineId || user.lineIds[0] || '',
     password: '',
     confirmPassword: '',

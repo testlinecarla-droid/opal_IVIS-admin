@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { masterService } from '@/features/masters/api/masters.api';
 import type { ApiAdminPc } from '@/types/admin-pc.interface';
 import type { ApiCamera } from '@/types/camera.interface';
-import type { ApiCentre } from '@/types/centre.interface';
+import type { ApiCentre } from '@/types/center.interface';
 import type { ApiLine } from '@/types/line.interface';
 import type { ApiPayment } from '@/types/payment.interface';
 

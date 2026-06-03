@@ -405,6 +405,7 @@ const VehicleMasterPage: React.FC = () => {
         data={vehicles}
         columns={columns}
         loading={isLoading}
+        showColumnVisibility={false}
         searchPlaceholder="Search by"
         animatedSearchHints={['Name', 'Code', 'VIN No', 'Status']}
         defaultPageSize={10}

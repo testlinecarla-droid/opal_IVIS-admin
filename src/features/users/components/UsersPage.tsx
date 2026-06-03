@@ -256,9 +256,9 @@ const UsersPage: React.FC = () => {
       enableSorting: true,
     },
     {
-      id: 'centre',
-      header: 'Centre',
-      accessorKey: 'centre',
+      id: 'center',
+      header: 'Center',
+      accessorKey: 'center',
       cell: ({ value }) => <span className="text-[#475467] font-normal">{value}</span>,
       enableSorting: true,
     },
@@ -457,7 +457,7 @@ const UsersPage: React.FC = () => {
   const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({
     status: [],
     role: [],
-    centre: [],
+    center: [],
   });
 
   const [formData, setFormData] = useState<UserFormData>(emptyUserForm());
@@ -598,8 +598,8 @@ const UsersPage: React.FC = () => {
     if (activeFilters.role && activeFilters.role.length > 0) {
       if (!activeFilters.role.includes(user.role)) return false;
     }
-    if (activeFilters.centre && activeFilters.centre.length > 0) {
-      if (!activeFilters.centre.includes(user.centre)) return false;
+    if (activeFilters.center && activeFilters.center.length > 0) {
+      if (!activeFilters.center.includes(user.center)) return false;
     }
     return true;
   });
@@ -698,7 +698,7 @@ const UsersPage: React.FC = () => {
           columns={userColumns}
           loading={isLoading}
           searchPlaceholder="Search by"
-          animatedSearchHints={['Name', 'Role', 'Centre', 'line', 'Email', 'Status']}
+          animatedSearchHints={['Name', 'Role', 'Center', 'line', 'Email', 'Status']}
           rightElement={primaryActionButton}
           filterElement={
             <FilterDropdown
@@ -724,12 +724,12 @@ const UsersPage: React.FC = () => {
                   value: activeFilters.role
                 },
                 {
-                  id: 'centre',
-                  label: 'Centre',
+                  id: 'center',
+                  label: 'Center',
                   type: 'select',
                   selectType: 'single',
                   options: centreOptions.map(c => ({ label: c.name, value: c.name })),
-                  value: activeFilters.centre
+                  value: activeFilters.center
                 }
               ]}
               onChange={(updated) => setActiveFilters(updated)}
@@ -899,11 +899,11 @@ const UsersPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Centre</label>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Center</label>
             <CustomSelect
               label="Select (optional)"
-              value={formData.centre}
-              onChange={(val) => setFormData({ ...formData, centre: val })}
+              value={formData.center}
+              onChange={(val) => setFormData({ ...formData, center: val })}
               options={[
                 { label: 'Select (optional)', value: '' },
                 ...centreOptions.map((c) => ({ label: c.name, value: c.id }))
@@ -1019,11 +1019,11 @@ const UsersPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Centre</label>
+              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Center</label>
               <CustomSelect
                 label="Select (optional)"
-                value={formData.centre}
-                onChange={(val) => setFormData({ ...formData, centre: val })}
+                value={formData.center}
+                onChange={(val) => setFormData({ ...formData, center: val })}
                 options={[
                   { label: 'Select (optional)', value: '' },
                   ...centreOptions.map((c) => ({ label: c.name, value: c.id }))
@@ -1259,7 +1259,7 @@ const UsersPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <span className="block text-[12px] font-bold text-neutral-400 uppercase tracking-wider">Assigned Center</span>
-                  <span className="text-[15px] font-medium text-neutral-800">{selectedUser.centre}</span>
+                  <span className="text-[15px] font-medium text-neutral-800">{selectedUser.center}</span>
                 </div>
                 <div>
                   <span className="block text-[12px] font-bold text-neutral-400 uppercase tracking-wider">Line</span>

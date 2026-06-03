@@ -43,7 +43,7 @@ const routeToTitle: Record<string, string> = {
   [ROUTES.MASTER_MANAGEMENT]: 'Master Management',
   [ROUTES.MASTER_VEHICLES]: 'Vehicle Master',
   [ROUTES.MASTER_TESTS]: 'Manual Testing Master',
-  [ROUTES.MASTER_CENTRES]: 'Centre Master',
+  [ROUTES.MASTER_CENTRES]: 'Center Master',
   [ROUTES.MASTER_LINES]: 'Line Master',
   [ROUTES.MASTER_PCS]: 'Admin PC Master',
   [ROUTES.MASTER_CAMERAS]: 'Camera & ANPR Master',

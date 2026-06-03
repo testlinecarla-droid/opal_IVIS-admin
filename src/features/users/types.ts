@@ -7,7 +7,7 @@ export interface UserListItem {
   name: string;
   email: string;
   role: string;
-  centre: string;
+  center: string;
   centreId: string;
   line: string;
   lineId: string;
@@ -30,7 +30,7 @@ export interface UserFormData {
   name: string;
   email: string;
   role: string;
-  centre: string;
+  center: string;
   line: string;
   password: string;
   confirmPassword: string;
@@ -46,7 +46,7 @@ export const emptyUserForm = (): UserFormData => ({
   name: '',
   email: '',
   role: '',
-  centre: '',
+  center: '',
   line: '',
   password: '',
   confirmPassword: '',

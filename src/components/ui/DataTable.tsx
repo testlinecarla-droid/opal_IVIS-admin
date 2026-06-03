@@ -2,8 +2,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import SwirlingEffectSpinner from './SwirlingEffectSpinner';
 import { cn } from '../../utils/cn';
 import { DropdownMenu } from './DropdownMenu';
-import noDataImg from '@/assets/images/opal_img.svg';
-import { staticAssetUrl } from '@/utils/staticAsset';
+import { Inbox } from 'lucide-react';
 import type { ColumnDef, DataTableProps, DropdownMenuSection } from '@/types/ui.interfaces';
 import { useAnimatedPlaceholder } from '../../hooks/useAnimatedPlaceholder';
 
@@ -221,7 +220,7 @@ export function DataTable<TData>({
 
       {/* Top Filter and Controller Row */}
       {showControls && (
-        <div className="flex items-center justify-between flex-wrap gap-3 w-full px-6 py-3.5 border-b border-neutral-100 bg-white">
+        <div className="flex items-center justify-between flex-wrap gap-3 w-full px-6 py-3.5">
           {/* Left side content (e.g. switcher) or spacer */}
           <div className="flex items-center gap-2">
             {leftElement}
@@ -360,11 +359,9 @@ export function DataTable<TData>({
                 <tr>
                   <td colSpan={visibleColumns.length} className="px-6 py-16 text-center select-none bg-white">
                     <div className="flex flex-col items-center justify-center gap-4 max-w-sm mx-auto">
-                      <img
-                        src={staticAssetUrl(noDataImg)}
-                        alt="No records found"
-                        className="w-36 h-36 object-contain opacity-95 drop-shadow-[0_4px_12px_rgba(0,0,0,0.03)]"
-                      />
+                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-50 border border-neutral-200/60 mb-1">
+                        <Inbox className="w-6 h-6 text-neutral-400" strokeWidth={1.75} />
+                      </div>
                       <div>
                         <h4 className="text-[15.5px] font-bold text-[#101828] mb-0.5">No results found</h4>
                       </div>

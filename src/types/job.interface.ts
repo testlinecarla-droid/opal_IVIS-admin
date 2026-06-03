@@ -38,7 +38,7 @@ export interface ApiJob {
     make?: string;
     model?: string;
   };
-  centre?: { id: string; name: string; code?: string };
+  center?: { id: string; name: string; code?: string };
   line?: { id: string; name: string; code?: string };
   adminPc?: { id: string; name?: string; code?: string };
   camera?: { id: string; name?: string; code?: string };
