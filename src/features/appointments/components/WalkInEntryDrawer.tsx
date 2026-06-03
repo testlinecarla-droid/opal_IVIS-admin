@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { cn } from '@/utils/cn';
 import type { WalkInEntryDrawerProps } from '@/types/appointment.interface';
+import { masterService } from '@/features/masters/api/masters.api';
+import type { ApiVehicle } from '@/types/vehicle.interface';
 
 const fieldClass =
   'w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400';
@@ -19,7 +21,31 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
   onConvertToJob,
   onFormChange,
   onPaymentChange,
-}) => (
+}) => {
+  const [vehicles, setVehicles] = useState<ApiVehicle[]>([]);
+
+  useEffect(() => {
+    const fetchVehicles = async () => {
+      try {
+        const res = await masterService.vehicles.getAll({ nonPaginated: true });
+        setVehicles(res.data.filter((v: ApiVehicle) => v.status === 'Active'));
+      } catch (err) {
+        console.error('Failed to fetch vehicles in WalkInEntryDrawer:', err);
+      }
+    };
+    if (open) {
+      fetchVehicles();
+    }
+  }, [open]);
+
+  // Set default type if not set once vehicles load
+  useEffect(() => {
+    if (vehicles.length > 0 && !form.type) {
+      onFormChange('type', vehicles[0].name);
+    }
+  }, [vehicles, form.type, onFormChange]);
+
+  return (
   <SideDrawer
     open={open}
     onOpenChange={onOpenChange}
@@ -114,26 +140,28 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
             value={form.type}
             onChange={(e) => onFormChange('type', e.target.value)}
             className={cn(fieldClass, 'cursor-pointer appearance-none')}
+            required
           >
-            <option value="OM 0082">OM 0082</option>
-            <option value="Sedan">Sedan</option>
-            <option value="SUV">SUV</option>
-            <option value="Hatchback">Hatchback</option>
-            <option value="Truck">Truck</option>
+            {vehicles.length === 0 ? (
+              <option value="">No data</option>
+            ) : (
+              vehicles.map(v => (
+                <option key={v.id} value={v.name}>{v.name}</option>
+              ))
+            )}
           </select>
         </div>
 
         <div>
           <label className={labelClass}>Vehicle No *</label>
-          <select
+          <input
+            type="text"
             value={form.vehicleNo}
             onChange={(e) => onFormChange('vehicleNo', e.target.value)}
-            className={cn(fieldClass, 'cursor-pointer appearance-none')}
-          >
-            <option value="OM 0082">OM 0082</option>
-            <option value="OM-2000">OM-2000</option>
-            <option value="OM-2020">OM-2020</option>
-          </select>
+            placeholder="Enter Vehicle No"
+            required
+            className={fieldClass}
+          />
         </div>
 
         <div>
@@ -235,4 +263,5 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
       </div>
     </form>
   </SideDrawer>
-);
+  );
+};
