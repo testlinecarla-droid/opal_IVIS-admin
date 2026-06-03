@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { masterService } from '../../api/services/master.service';
 import type { ApiTest } from '../../interfaces/test.interface';
 import { getApiErrorMessage } from '../../api/apiResponse';
+import { toastLoadApiError } from '../../utils/apiErrorToast';
 import { toast } from 'sonner';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { DataTable } from '../../components/ui/DataTable';
@@ -39,7 +40,7 @@ const TestMasterPage: React.FC = () => {
       });
       setTests(result.data);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to retrieve test records.'));
+      toastLoadApiError(err, 'Failed to retrieve test records.');
     } finally {
       setIsLoading(false);
     }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
+import { shouldShowApiErrorToast } from '../../api/apiResponse';
 import { DataTable } from '../../components/ui/DataTable';
 import type { ColumnDef } from '../../interfaces/ui.interfaces';
 import { useCustomers } from '../../features/customers/hooks/useCustomers';
@@ -146,8 +147,8 @@ const CustomersPage: React.FC = () => {
   ];
 
   useEffect(() => {
-    if (error) {
-      toast.error(error);
+    if (shouldShowApiErrorToast(error)) {
+      toast.error(error!);
     }
   }, [error]);
 

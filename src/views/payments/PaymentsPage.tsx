@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { PermissionGate } from '../../components/PermissionGate';
 import { PERMISSIONS } from '../../constants/permissions';
 import { toast } from 'sonner';
+import { shouldShowApiErrorToast } from '../../api/apiResponse';
 import { FilterDropdown } from '@/components/ui/FilterDropdown';
 import { PaymentTransactionDrawer } from '@/components/payments/PaymentTransactionDrawer';
 import { customerTransactionService } from '@/api/services/customer-transaction.service';
@@ -180,8 +181,8 @@ const PaymentsPage: React.FC = () => {
       intake.setFromPayment(created);
       handleDrawerOpenChange(false);
       toast.success(created.job_id ? 'Payment recorded — job created' : 'Payment recorded');
-    } else if (paymentsApi.error) {
-      toast.error(paymentsApi.error);
+    } else if (shouldShowApiErrorToast(paymentsApi.error)) {
+      toast.error(paymentsApi.error!);
     }
   };
 

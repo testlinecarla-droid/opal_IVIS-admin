@@ -1,3 +1,26 @@
+/** Avatar initials: first + last word (e.g. "Gowtham K" → GK), or first + last char of one word (e.g. "Gowtham" → GM). */
+export function getDisplayInitials(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return '?';
+  const parts = trimmed.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  }
+  const single = parts[0];
+  if (single.length === 1) return single.toUpperCase();
+  return `${single[0]}${single[single.length - 1]}`.toUpperCase();
+}
+
+/** Role label for UI (e.g. "ORGANIZATION_ADMIN" → "Organization Admin"). */
+export function formatRoleName(name: string): string {
+  if (!name) return '';
+  return name
+    .replace(/_/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
 export function formatDateTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;

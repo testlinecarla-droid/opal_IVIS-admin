@@ -3,6 +3,7 @@
  * Centralized endpoint definitions for all API calls
  */
 export const ENDPOINTS = {
+  /** Authentication + authorization (permissions array on login/refresh) */
   AUTH: {
     LOGIN: '/auth/login',
     LOGOUT: '/auth/logout',

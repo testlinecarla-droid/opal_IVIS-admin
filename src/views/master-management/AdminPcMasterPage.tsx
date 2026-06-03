@@ -3,6 +3,7 @@ import { masterService } from '../../api/services/master.service';
 import type { ApiAdminPc } from '../../interfaces/admin-pc.interface';
 import type { ApiCentre } from '../../interfaces/centre.interface';
 import { getApiErrorMessage } from '../../api/apiResponse';
+import { toastLoadApiError } from '../../utils/apiErrorToast';
 import { toast } from 'sonner';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { DataTable } from '../../components/ui/DataTable';
@@ -107,7 +108,7 @@ const AdminPcMasterPage: React.FC = () => {
       const response = await masterService.centres.getAll({ nonPaginated: true });
       setCentres(response.data.filter((c) => c.status === 'Active'));
     } catch {
-      toast.error('Failed to load centres list for dropdown.');
+      setCentres([]);
     }
   };
 
@@ -120,7 +121,7 @@ const AdminPcMasterPage: React.FC = () => {
       });
       setPcs(result.data);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to retrieve Admin PC records.'));
+      toastLoadApiError(err, 'Failed to retrieve Admin PC records.');
     } finally {
       setIsLoading(false);
     }

@@ -7,7 +7,6 @@ export interface ApiRole {
   role_name: string;
   permission_id: string;
   description?: string;
-  is_active: boolean;
   created_by?: string;
   created_at: string;
   updated_at: string;
@@ -17,7 +16,6 @@ export interface ApiRole {
 export interface CreateRolePayload {
   role_name: string;
   permission_id: string;
-  role_id?: number;
   description?: string;
   created_by?: string;
 }
@@ -25,7 +23,6 @@ export interface CreateRolePayload {
 export interface UpdateRolePayload {
   role_name?: string;
   permission_id?: string;
-  role_id?: number;
   description?: string;
   created_by?: string;
 }

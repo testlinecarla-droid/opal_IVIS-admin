@@ -8,7 +8,7 @@ import tickImg from '../../assets/icons/tick_img.svg';
 import { jobService } from '../../api/services/job.service';
 import { toJobDetailView } from '../../features/jobs/mappers';
 import type { JobDetailView } from '../../features/jobs/types';
-import { getApiErrorMessage } from '../../api/apiResponse';
+import { getApiErrorMessage, getLoadApiErrorMessage } from '../../api/apiResponse';
 import { ROUTES } from '../../router/routes';
 import { DataTable } from '../../components/ui/DataTable';
 import { JobPaymentForm } from '../../components/jobs/JobPaymentForm';
@@ -128,7 +128,7 @@ const JobDetailPage: React.FC = () => {
       // Always default to Step 1 (Created) on detail page load
       setCurrentStep(1);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load job details'));
+      setError(getLoadApiErrorMessage(err, 'Failed to load job details'));
     } finally {
       setLoading(false);
     }
@@ -161,10 +161,10 @@ const JobDetailPage: React.FC = () => {
     );
   }
 
-  if (error || !job) {
+  if (error?.trim() || !job) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] text-gray-900 gap-4" style={{ marginLeft: '20px', marginRight: '20px' }}>
-        <p className="text-red-500 font-semibold">{error || 'Job not found'}</p>
+        <p className="text-red-500 font-semibold">{error?.trim() || 'Job not found'}</p>
         <button
           onClick={() => navigate(ROUTES.JOB_MANAGEMENT)}
           className="px-4 py-2 bg-gray-950 text-white rounded-lg text-sm font-semibold hover:bg-gray-800 transition-colors"

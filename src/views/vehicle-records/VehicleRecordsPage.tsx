@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { toast } from 'sonner';
+import { shouldShowApiErrorToast } from '../../api/apiResponse';
 import { buildAnprCapturePayload } from '@/features/anpr/buildAnprCapturePayload';
 import { useAnprCaptures } from '../../features/anpr/hooks/useAnprCaptures';
 import { useRopVerifications } from '../../features/rop/hooks/useRopVerifications';
@@ -110,8 +111,8 @@ const VehicleRecordsPage: React.FC = () => {
       intake.setFromAnpr(created);
       toast.success('ANPR capture created — ROP processed automatically');
       setShowCreateModal(false);
-    } else if (anpr.error) {
-      toast.error(anpr.error);
+    } else if (shouldShowApiErrorToast(anpr.error)) {
+      toast.error(anpr.error!);
     }
   };
 
@@ -204,7 +205,7 @@ const VehicleRecordsPage: React.FC = () => {
                   if (window.confirm(`Delete capture ${row.plate}?`)) {
                     const ok = await anpr.removeCapture(row.id);
                     if (ok) toast.success('Deleted');
-                    else if (anpr.error) toast.error(anpr.error);
+                    else if (shouldShowApiErrorToast(anpr.error)) toast.error(anpr.error!);
                   }
                   setActiveDropdownId(null);
                 }}
@@ -265,14 +266,14 @@ const VehicleRecordsPage: React.FC = () => {
   ], []);
 
   React.useEffect(() => {
-    if (anpr.error) {
-      toast.error(anpr.error);
+    if (shouldShowApiErrorToast(anpr.error)) {
+      toast.error(anpr.error!);
     }
   }, [anpr.error]);
 
   React.useEffect(() => {
-    if (rop.error) {
-      toast.error(rop.error);
+    if (shouldShowApiErrorToast(rop.error)) {
+      toast.error(rop.error!);
     }
   }, [rop.error]);
 

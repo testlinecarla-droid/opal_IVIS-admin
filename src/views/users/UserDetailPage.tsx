@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { userService } from '../../api/services/user.service';
 import { toUserListItem } from '../../features/users/mappers';
 import type { UserListItem } from '../../features/users/types';
-import { getApiErrorMessage } from '../../api/apiResponse';
+import { getLoadApiErrorMessage } from '../../api/apiResponse';
 import { ROUTES } from '../../router/routes';
 
 const UserDetailPage: React.FC = () => {
@@ -30,7 +30,9 @@ const UserDetailPage: React.FC = () => {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(getApiErrorMessage(err, 'Failed to load user'));
+          setError(
+            getLoadApiErrorMessage(err, 'Failed to load user'),
+          );
         }
       } finally {
         if (!cancelled) {
@@ -58,9 +60,9 @@ const UserDetailPage: React.FC = () => {
       </Link>
 
       {loading && <p className="text-slate-500">Loading...</p>}
-      {error && (
+      {error?.trim() ? (
         <p className="text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>
-      )}
+      ) : null}
 
       {user && !loading && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">

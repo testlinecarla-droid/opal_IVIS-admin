@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { paymentTransactionService } from '../../../api/services/payment-transaction.service';
-import { getApiErrorMessage } from '../../../api/apiResponse';
+import { getApiErrorMessage, getLoadApiErrorMessage } from '../../../api/apiResponse';
 import { useDebounce } from '../../../hooks/useDebounce';
 import type {
   ApiPaymentTransaction,
@@ -38,7 +38,7 @@ export function usePaymentTransactions() {
       setTotal(result.meta.total);
       setTotalPages(Math.max(1, result.meta.totalPages));
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load payments'));
+      setError(getLoadApiErrorMessage(err, 'Failed to load payments'));
       setItems([]);
     } finally {
       setIsLoading(false);

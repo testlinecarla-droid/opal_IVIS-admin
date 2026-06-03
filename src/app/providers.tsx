@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
+import { AuthProvider } from '@/features/auth/AuthProvider';
 import { resolveLandingRoute } from '@/utils/landingRoute';
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -41,7 +42,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {children}
+      <AuthProvider>
+        {children}
       <Toaster
         position="top-right"
         richColors
@@ -57,6 +59,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           }
         }}
       />
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

@@ -4,6 +4,7 @@ import { Pencil, Trash2, UserX } from 'lucide-react';
 import { masterService } from '../../api/services/master.service';
 import type { ApiVehicle, VehicleMasterStatus } from '../../interfaces/vehicle.interface';
 import { getApiErrorMessage } from '../../api/apiResponse';
+import { toastLoadApiError } from '../../utils/apiErrorToast';
 import { DataTable } from '../../components/ui/DataTable';
 import { RowActions } from '../../components/ui/RowActions';
 import type { ColumnDef } from '../../interfaces/ui.interfaces';
@@ -67,7 +68,7 @@ const VehicleMasterPage: React.FC = () => {
       const result = await masterService.vehicles.getAll({ nonPaginated: true });
       setVehicles(result.data);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to retrieve vehicle masters.'));
+      toastLoadApiError(err, 'Failed to retrieve vehicle masters.');
     } finally {
       setIsLoading(false);
     }

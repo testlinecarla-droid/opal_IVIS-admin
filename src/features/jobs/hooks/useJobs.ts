@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { jobService } from '../../../api/services/job.service';
-import { getApiErrorMessage } from '../../../api/apiResponse';
+import { getApiErrorMessage, getLoadApiErrorMessage } from '../../../api/apiResponse';
 import { useDebounce } from '../../../hooks/useDebounce';
 import type { ApiJob } from '../../../interfaces/job.interface';
 import { toJobDetailView, toJobListItem } from '../mappers';
@@ -32,7 +32,7 @@ export function useJobs(activeTab: JobTabFilter) {
       });
       setAllItems(result.data.map(toJobListItem));
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load jobs'));
+      setError(getLoadApiErrorMessage(err, 'Failed to load jobs'));
       setAllItems([]);
     } finally {
       setIsLoading(false);
@@ -59,7 +59,7 @@ export function useJobs(activeTab: JobTabFilter) {
       setSelectedDetail(toJobDetailView(job));
       return job;
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load job'));
+      setError(getLoadApiErrorMessage(err, 'Failed to load job'));
       return null;
     } finally {
       setDetailLoading(false);

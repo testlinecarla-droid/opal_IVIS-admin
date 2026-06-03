@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { masterService } from '../../api/services/master.service';
 import type { ApiCentre } from '../../interfaces/centre.interface';
 import { getApiErrorMessage } from '../../api/apiResponse';
+import { toastLoadApiError } from '../../utils/apiErrorToast';
 import { toast } from 'sonner';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { DataTable } from '../../components/ui/DataTable';
@@ -40,7 +41,7 @@ const CentreMasterPage: React.FC = () => {
       });
       setCentres(result.data);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to retrieve centre records.'));
+      toastLoadApiError(err, 'Failed to retrieve centre records.');
     } finally {
       setIsLoading(false);
     }

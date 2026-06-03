@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { dashboardService } from '../../../api/services/dashboard.service';
-import { getApiErrorMessage } from '../../../api/apiResponse';
 import type { DashboardStats } from '../../../interfaces/dashboard.interface';
 
 export interface DashboardStatCard {
@@ -62,20 +61,14 @@ function statsFromApi(data: DashboardStats): DashboardStatCard[] {
 export function useDashboard() {
   const [stats, setStats] = useState<DashboardStatCard[]>(FALLBACK_STATS);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [usingFallback, setUsingFallback] = useState(true);
 
   const fetchStats = useCallback(async () => {
     setIsLoading(true);
-    setError(null);
     try {
       const data = await dashboardService.getStats();
       setStats(statsFromApi(data));
-      setUsingFallback(false);
-    } catch (err) {
+    } catch {
       setStats(FALLBACK_STATS);
-      setUsingFallback(true);
-      setError(getApiErrorMessage(err, 'Dashboard API unavailable; showing sample data'));
     } finally {
       setIsLoading(false);
     }
@@ -88,8 +81,6 @@ export function useDashboard() {
   return {
     stats,
     isLoading,
-    error,
-    usingFallback,
     refetch: fetchStats,
   };
 }

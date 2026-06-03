@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { userService } from '../../../api/services/user.service';
-import { getApiErrorMessage } from '../../../api/apiResponse';
+import { getApiErrorMessage, getLoadApiErrorMessage } from '../../../api/apiResponse';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { toUserListItem, toCreatePayload, toUpdatePayload } from '../mappers';
 import type { UserFormData, UserListItem } from '../types';
@@ -32,7 +32,9 @@ export function useUsers() {
       setTotal(result.meta.total);
       setTotalPages(result.meta.totalPages);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load users'));
+      setError(
+        getLoadApiErrorMessage(err, 'Failed to load users'),
+      );
       setUsers([]);
     } finally {
       setIsLoading(false);

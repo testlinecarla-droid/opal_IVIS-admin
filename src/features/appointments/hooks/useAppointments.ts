@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { appointmentService } from '../../../api/services/appointment.service';
-import { getApiErrorMessage } from '../../../api/apiResponse';
+import { getApiErrorMessage, getLoadApiErrorMessage } from '../../../api/apiResponse';
 import { useDebounce } from '../../../hooks/useDebounce';
 import type {
   CreateAppointmentPayload,
@@ -39,7 +39,7 @@ export function useAppointments() {
       setListRows(result.data.map((row, i) => toAppointmentListRow(row, i)));
       setTotalPages(Math.max(1, result.meta.totalPages));
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load appointments'));
+      setError(getLoadApiErrorMessage(err, 'Failed to load appointments'));
       setCalendarItems([]);
       setListRows([]);
     } finally {
@@ -76,7 +76,7 @@ export function useAppointments() {
     try {
       return await appointmentService.getById(id);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load appointment'));
+      setError(getLoadApiErrorMessage(err, 'Failed to load appointment'));
       return null;
     }
   };

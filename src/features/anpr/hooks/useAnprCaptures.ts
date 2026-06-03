@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { anprCaptureService } from '../../../api/services/anpr-capture.service';
 import { queryKeys } from '../../../api/queryKeys';
-import { getApiErrorMessage } from '../../../api/apiResponse';
+import { getApiErrorMessage, getLoadApiErrorMessage } from '../../../api/apiResponse';
 import { useDebounce } from '../../../hooks/useDebounce';
 import type { CreateAnprCapturePayload } from '../../../interfaces/anpr-capture.interface';
 import { toAnprCaptureListItem } from '../mappers';
@@ -78,7 +78,7 @@ export function useAnprCaptures(options: UseAnprCapturesOptions = {}) {
 
   const error =
     listQuery.error != null
-      ? getApiErrorMessage(listQuery.error, 'Failed to load ANPR captures')
+      ? getLoadApiErrorMessage(listQuery.error, 'Failed to load ANPR captures')
       : createMutation.error != null
         ? getApiErrorMessage(createMutation.error, 'Failed to create ANPR capture')
         : deleteMutation.error != null

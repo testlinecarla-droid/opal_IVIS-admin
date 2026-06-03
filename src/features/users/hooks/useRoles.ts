@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { roleService } from '../../../api/services/role.service';
 import { permissionProfileService } from '../../../api/services/permission-profile.service';
-import { getApiErrorMessage } from '../../../api/apiResponse';
+import { getApiErrorMessage, getLoadApiErrorMessage } from '../../../api/apiResponse';
 import { useDebounce } from '../../../hooks/useDebounce';
 import {
   toRoleListItem,
@@ -40,7 +40,9 @@ export function useRoles() {
       setRoleOptions(result.data.map((r) => r.role_name));
       setTotal(result.meta.total);
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load roles'));
+      setError(
+        getLoadApiErrorMessage(err, 'Failed to load roles'),
+      );
       setRoles([]);
       setRoleOptions([]);
     } finally {

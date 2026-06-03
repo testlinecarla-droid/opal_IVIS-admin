@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
+import { shouldShowApiErrorToast } from '@/api/apiResponse';
 import { usePathname, useRouter } from 'next/navigation';
 import { ROUTES } from '../../router/routes';
 import { useUsers } from '../../features/users/hooks/useUsers';
@@ -20,6 +21,7 @@ import { SideDrawer } from '../../components/ui/SideDrawer';
 import { ConfirmationModal } from '../../components/ui/ConfirmationModal';
 
 import { cn } from '../../utils/cn';
+import { formatRoleName } from '../../utils/format';
 import { useRef } from 'react';
 
 function CustomSelect({ label, options, value, onChange }: {
@@ -208,14 +210,6 @@ const PermissionsGrid: React.FC<PermissionsGridProps> = ({
     </div>
   );
 };
-
-export function formatRoleName(name: string): string {
-  if (!name) return '';
-  return name
-    .replace(/_/g, ' ')
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
 
 const UsersPage: React.FC = () => {
   const {
@@ -657,7 +651,7 @@ const UsersPage: React.FC = () => {
   const isSubmitting = usersHook.isSubmitting || rolesHook.isSubmitting;
 
   useEffect(() => {
-    if (displayError) {
+    if (shouldShowApiErrorToast(displayError)) {
       toast.error(displayError);
     }
   }, [displayError]);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { customerTransactionService } from '../../../api/services/customer-transaction.service';
-import { getApiErrorMessage } from '../../../api/apiResponse';
+import { getApiErrorMessage, getLoadApiErrorMessage } from '../../../api/apiResponse';
 import { useDebounce } from '../../../hooks/useDebounce';
 import type {
   CreateTransactionCustomerPayload,
@@ -38,7 +38,7 @@ export function useCustomers() {
       setTotal(result.meta.total);
       setTotalPages(Math.max(1, result.meta.totalPages));
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load customers'));
+      setError(getLoadApiErrorMessage(err, 'Failed to load customers'));
       setItems([]);
     } finally {
       setIsLoading(false);

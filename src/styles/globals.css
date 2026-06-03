@@ -1,6 +1,12 @@
 @import "./table-typography.css";
 @import "./calendar-tailwind.css";
 
+@keyframes ivis-auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* ===========================
    Global Styles — Non-reset
    =========================== */

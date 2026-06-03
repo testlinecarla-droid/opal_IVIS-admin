@@ -16,7 +16,20 @@ export type {
   LoginResponse,
 };
 
+async function refreshSession(refreshToken: string): Promise<LoginResponse> {
+  const response = await axiosInstance.post<ApiEnvelope<LoginResponse>>(
+    ENDPOINTS.AUTH.REFRESH,
+    { refreshToken },
+  );
+  const data = unwrapData(response);
+  applyAuthSession(data);
+  return data;
+}
+
 export const authService = {
+  /** POST /auth/refresh — restores user + permissions (authz) on app load */
+  restoreSession: refreshSession,
+
   login: async (payload: LoginPayload): Promise<LoginResponse> => {
     const response = await axiosInstance.post<ApiEnvelope<LoginResponse>>(
       ENDPOINTS.AUTH.LOGIN,
@@ -27,15 +40,7 @@ export const authService = {
     return data;
   },
 
-  refresh: async (refreshToken: string): Promise<LoginResponse> => {
-    const response = await axiosInstance.post<ApiEnvelope<LoginResponse>>(
-      ENDPOINTS.AUTH.REFRESH,
-      { refreshToken }
-    );
-    const data = unwrapData(response);
-    applyAuthSession(data);
-    return data;
-  },
+  refresh: refreshSession,
 
   logout: async (): Promise<void> => {
     try {

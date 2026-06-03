@@ -3,6 +3,7 @@ import { masterService } from '../../api/services/master.service';
 import type { ApiLine } from '../../interfaces/line.interface';
 import type { ApiCentre } from '../../interfaces/centre.interface';
 import { getApiErrorMessage } from '../../api/apiResponse';
+import { toastLoadApiError } from '../../utils/apiErrorToast';
 import { toast } from 'sonner';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { DataTable } from '../../components/ui/DataTable';
@@ -111,7 +112,7 @@ const LineMasterPage: React.FC = () => {
       });
       setLines(result.data);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to retrieve line records.'));
+      toastLoadApiError(err, 'Failed to retrieve line records.');
     } finally {
       setIsLoading(false);
     }
@@ -122,7 +123,7 @@ const LineMasterPage: React.FC = () => {
       const result = await masterService.centres.getAll({ nonPaginated: true });
       setCentres(result.data.filter((c) => c.status === 'Active'));
     } catch {
-      toast.error('Failed to load centres list for dropdown.');
+      setCentres([]);
     }
   };
 

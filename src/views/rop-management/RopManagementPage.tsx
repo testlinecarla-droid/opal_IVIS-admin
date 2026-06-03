@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { toast } from 'sonner';
+import { shouldShowApiErrorToast } from '../../api/apiResponse';
 import { useRopVerifications } from '../../features/rop/hooks/useRopVerifications';
 import { DataTable } from '../../components/ui/DataTable';
 import type { ColumnDef } from '../../interfaces/ui.interfaces';
@@ -13,8 +14,8 @@ const RopManagementPage: React.FC = () => {
   }, [activeTab]);
 
   useEffect(() => {
-    if (rop.error) {
-      toast.error(rop.error);
+    if (shouldShowApiErrorToast(rop.error)) {
+      toast.error(rop.error!);
     }
   }, [rop.error]);
 

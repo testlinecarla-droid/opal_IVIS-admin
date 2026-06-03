@@ -3,6 +3,7 @@ import { masterService } from '../../api/services/master.service';
 import type { ApiCamera } from '../../interfaces/camera.interface';
 import type { ApiLine } from '../../interfaces/line.interface';
 import { getApiErrorMessage } from '../../api/apiResponse';
+import { toastLoadApiError } from '../../utils/apiErrorToast';
 import { toast } from 'sonner';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { DataTable } from '../../components/ui/DataTable';
@@ -108,7 +109,7 @@ const CameraMasterPage: React.FC = () => {
       const response = await masterService.lines.getAll({ nonPaginated: true });
       setLines(response.data);
     } catch {
-      toast.error('Failed to load lines list for dropdown.');
+      setLines([]);
     }
   };
 
@@ -121,7 +122,7 @@ const CameraMasterPage: React.FC = () => {
       });
       setCameras(result.data);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to retrieve Camera records.'));
+      toastLoadApiError(err, 'Failed to retrieve Camera records.');
     } finally {
       setIsLoading(false);
     }

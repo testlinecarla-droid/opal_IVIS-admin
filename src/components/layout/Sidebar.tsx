@@ -11,6 +11,7 @@ import { useAppStore } from '../../store/app.store';
 import { usePermissions } from '../../hooks/usePermissions';
 import { MENU_PERMISSIONS } from '../../constants/navPermissions';
 import { canAccessMenu } from '../../utils/landingRoute';
+import { formatRoleName, getDisplayInitials } from '../../utils/format';
 
 const AVATAR_COLOR_PALETTES = [
   { bg: 'bg-indigo-50 border border-indigo-200 text-indigo-700' },
@@ -83,7 +84,8 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
 
   const user = getUser();
   const userName = user?.user_name || 'User';
-  const roleName = user?.role || 'Guest';
+  const roleName = formatRoleName(user?.role || 'Guest');
+  const userInitials = getDisplayInitials(userName);
   const avatarPalette = getAvatarPalette(userName);
 
   const handleLogout = async () => {
@@ -494,8 +496,8 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
             } ${sidebarCollapsed ? 'justify-center' : ''}`}
         >
           {/* Avatar with initials */}
-          <div className={`w-10 h-10 rounded-xl font-bold text-[16px] flex items-center justify-center shadow-sm shrink-0 select-none transition-all ${avatarPalette.bg}`}>
-            {userName.charAt(0).toUpperCase()}
+          <div className={`w-10 h-10 rounded-xl font-bold text-[13px] flex items-center justify-center shadow-sm shrink-0 select-none transition-all ${avatarPalette.bg}`}>
+            {userInitials}
           </div>
 
           {!sidebarCollapsed && (
@@ -503,8 +505,8 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
               <span className="text-[13.5px] font-bold text-slate-800 truncate leading-snug">
                 {userName}
               </span>
-              <span className="text-[11.5px] font-semibold text-slate-500 truncate mt-0.5 uppercase tracking-wider">
-                {roleName.replace(/_/g, ' ')}
+              <span className="text-[10px] font-medium text-slate-500 truncate mt-0.5 leading-tight">
+                {roleName}
               </span>
             </div>
           )}

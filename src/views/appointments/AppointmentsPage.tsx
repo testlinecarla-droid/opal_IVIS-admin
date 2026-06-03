@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
+import { shouldShowApiErrorToast } from '../../api/apiResponse';
 import { buildAnprCapturePayload } from '@/features/anpr/buildAnprCapturePayload';
 import { useAppointments } from '../../features/appointments/hooks/useAppointments';
 import { useIntake } from '../../features/intake/IntakeContext';
@@ -124,8 +125,8 @@ const AppointmentsPage: React.FC = () => {
       intake.setFromAppointment(created);
       toast.success('Appointment created');
       setShowNewModal(false);
-    } else if (appointmentsApi.error) {
-      toast.error(appointmentsApi.error);
+    } else if (shouldShowApiErrorToast(appointmentsApi.error)) {
+      toast.error(appointmentsApi.error!);
     }
   };
 

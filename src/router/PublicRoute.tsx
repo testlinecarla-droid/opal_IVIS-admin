@@ -1,44 +1,31 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { AuthRouteFallback } from '../components/ui/AuthRouteFallback';
-import { getToken } from '../utils/storage';
-import { ROUTES } from './routes';
+import { AuthRouteFallback } from '@/components/ui/AuthRouteFallback';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { resolveLandingRoute } from '@/utils/landingRoute';
 
 interface PublicRouteProps {
   children: React.ReactNode;
 }
 
-type PublicAuthState = 'checking' | 'guest' | 'redirecting';
-
-function resolveInitialPublicState(): PublicAuthState {
-  if (typeof window === 'undefined') {
-    return 'checking';
-  }
-  return getToken() ? 'redirecting' : 'guest';
-}
-
 const PublicRoute = ({ children }: PublicRouteProps) => {
   const router = useRouter();
-  const [authState, setAuthState] = useState<PublicAuthState>(resolveInitialPublicState);
+  const { status } = useAuth();
 
   useEffect(() => {
-    const token = getToken();
-    if (token) {
-      setAuthState('redirecting');
-      router.replace(ROUTES.DASHBOARD);
-      return;
+    if (status === 'authenticated') {
+      router.replace(resolveLandingRoute());
     }
-    setAuthState('guest');
-  }, [router]);
+  }, [status, router]);
 
-  if (authState === 'checking') {
-    return <AuthRouteFallback />;
+  if (status === 'loading') {
+    return <AuthRouteFallback message="Checking session..." />;
   }
 
-  if (authState === 'redirecting') {
-    return <AuthRouteFallback message="Redirecting..." />;
+  if (status === 'authenticated') {
+    return <AuthRouteFallback message="Redirecting to dashboard..." />;
   }
 
   return <>{children}</>;

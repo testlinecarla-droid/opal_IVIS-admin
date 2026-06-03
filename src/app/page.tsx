@@ -1,6 +1,24 @@
-import { redirect } from 'next/navigation';
+"use client";
+
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { AuthRouteFallback } from '@/components/ui/AuthRouteFallback';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { ROUTES } from '@/router/routes';
+import { resolveLandingRoute } from '@/utils/landingRoute';
 
 export default function RootPage() {
-  redirect(ROUTES.LOGIN);
+  const router = useRouter();
+  const { status } = useAuth();
+
+  useEffect(() => {
+    if (status === 'loading') {
+      return;
+    }
+    router.replace(
+      status === 'authenticated' ? resolveLandingRoute() : ROUTES.LOGIN,
+    );
+  }, [status, router]);
+
+  return <AuthRouteFallback message="Starting application..." />;
 }

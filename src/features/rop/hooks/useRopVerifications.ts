@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ropVerificationService } from '../../../api/services/rop-verification.service';
 import { queryKeys } from '../../../api/queryKeys';
-import { getApiErrorMessage } from '../../../api/apiResponse';
+import { getLoadApiErrorMessage } from '../../../api/apiResponse';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { toRopVerificationListItem } from '../mappers';
 import type { RopVerificationListItem } from '../types';
@@ -44,7 +44,7 @@ export function useRopVerifications(options: UseRopVerificationsOptions = {}) {
 
   const error =
     listQuery.error != null
-      ? getApiErrorMessage(listQuery.error, 'Failed to load ROP verifications')
+      ? getLoadApiErrorMessage(listQuery.error, 'Failed to load ROP verifications')
       : null;
 
   return {

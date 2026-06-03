@@ -6,6 +6,9 @@ import { Providers } from './providers';
 export const metadata: Metadata = {
   title: 'Ivis Opal',
   description: 'Vehicle Inspection Management System admin UI',
+  icons: {
+    icon: '/favicon.svg',
+  },
 };
 
 export default function RootLayout({

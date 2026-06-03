@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { masterService } from '../../api/services/master.service';
 import type { ApiPayment } from '../../interfaces/payment.interface';
 import { getApiErrorMessage } from '../../api/apiResponse';
+import { toastLoadApiError } from '../../utils/apiErrorToast';
 import { toast } from 'sonner';
 import { Eye, Pencil, Trash2 } from 'lucide-react';
 import { DataTable } from '../../components/ui/DataTable';
@@ -39,7 +40,7 @@ const PaymentMasterPage: React.FC = () => {
       });
       setPayments(result.data);
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to retrieve payment records.'));
+      toastLoadApiError(err, 'Failed to retrieve payment records.');
     } finally {
       setIsLoading(false);
     }

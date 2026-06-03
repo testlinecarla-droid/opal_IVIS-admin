@@ -67,7 +67,7 @@ const DASH_PAGE_SIZE = 10;
 
 const DashboardPage: React.FC = () => {
   const [dashPage, setDashPage] = React.useState(1);
-  const { stats, isLoading, error, usingFallback } = useDashboard();
+  const { stats, isLoading } = useDashboard();
 
   const vehicles: VehicleRecord[] = [
     { plate: 'OM-1004', type: 'Sedan', stage: 'Emissions', waiting: '4m', priority: 'High' },
@@ -132,11 +132,6 @@ const DashboardPage: React.FC = () => {
 
   return (
     <div className="w-full" style={{ paddingLeft: '20px', paddingRight: '20px', boxSizing: 'border-box' }}>
-      {usingFallback && error && (
-        <p className="mb-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-          {error}
-        </p>
-      )}
       {/* Stats Grid */}
       <div className={`grid grid-cols-5 gap-4 mb-3 ${isLoading ? 'opacity-60 pointer-events-none' : ''}`}>
         {stats.map((item) => (
