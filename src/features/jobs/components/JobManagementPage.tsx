@@ -12,6 +12,7 @@ import { SideDrawer } from '@/components/ui/SideDrawer';
 import { FilterDropdown } from '@/components/ui/FilterDropdown';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/utils/cn';
+import { useMasterLookups } from '@/hooks/useMasterLookups';
 
 
 
@@ -51,30 +52,36 @@ function CustomSelect({ label, options, value, onChange }: {
 
       {isOpen && (
         <div className="absolute left-0 mt-1.5 w-full bg-white border border-neutral-200 rounded-xl shadow-lg py-1.5 z-50 animate-fadeInMenu text-left max-h-60 overflow-y-auto">
-          {options.map(opt => {
-            const isSelected = opt.value === value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => {
-                  onChange(opt.value);
-                  setIsOpen(false);
-                }}
-                className={cn(
-                  "flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left first:rounded-t-xl last:rounded-b-xl",
-                  isSelected ? "bg-neutral-100 text-[#101828]" : "text-[#344054] hover:bg-neutral-50"
-                )}
-              >
-                <span>{opt.label}</span>
-                {isSelected && (
-                  <svg className="w-4 h-4 text-neutral-800" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                )}
-              </button>
-            );
-          })}
+          {options.length > 0 ? (
+            options.map(opt => {
+              const isSelected = opt.value === value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    onChange(opt.value);
+                    setIsOpen(false);
+                  }}
+                  className={cn(
+                    "flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left first:rounded-t-xl last:rounded-b-xl",
+                    isSelected ? "bg-neutral-100 text-[#101828]" : "text-[#344054] hover:bg-neutral-50"
+                  )}
+                >
+                  <span>{opt.label}</span>
+                  {isSelected && (
+                    <svg className="w-4 h-4 text-neutral-800" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  )}
+                </button>
+              );
+            })
+          ) : (
+            <div className="px-4 py-3.5 text-sm font-medium text-neutral-400 text-center">
+              No data
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -87,6 +94,11 @@ const JobManagementPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<JobTabFilter>('Job Queue');
   const jobsApi = useJobs(activeTab);
   const [showNewJobModal, setShowNewJobModal] = useState(false);
+
+  // Load master lookups dynamically
+  const { centres, lines } = useMasterLookups();
+  const activeCentres = (centres || []).filter(c => c.status === 'Active');
+  const activeLines = (lines || []).filter(l => l.status === 'Active');
 
   // Filter states
   const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({
@@ -118,14 +130,27 @@ const JobManagementPage: React.FC = () => {
   // Form states for New Job
   const [newVehicle, setNewVehicle] = useState('');
   const [newCustomer, setNewCustomer] = useState('');
-  const [newCenter, setNewCenter] = useState('Muscat');
-  const [newLine, setNewLine] = useState('Line 1');
+  const [newCenter, setNewCenter] = useState('');
+  const [newLine, setNewLine] = useState('');
+
+  // Set default center and line when active lists are loaded
+  useEffect(() => {
+    if (activeCentres.length > 0 && !newCenter) {
+      setNewCenter(activeCentres[0].name);
+    }
+  }, [activeCentres, newCenter]);
+
+  useEffect(() => {
+    if (activeLines.length > 0 && !newLine) {
+      setNewLine(activeLines[0].name);
+    }
+  }, [activeLines, newLine]);
 
   const handleOpenNewJob = () => {
     setNewVehicle('');
     setNewCustomer('');
-    setNewCenter('Muscat');
-    setNewLine('Line 1');
+    setNewCenter(activeCentres[0]?.name || '');
+    setNewLine(activeLines[0]?.name || '');
     setShowNewJobModal(true);
   };
 
@@ -392,12 +417,7 @@ const JobManagementPage: React.FC = () => {
               label="Select Center"
               value={newCenter}
               onChange={setNewCenter}
-              options={[
-                { label: 'Muscat', value: 'Muscat' },
-                { label: 'Sohar', value: 'Sohar' },
-                { label: 'Nizwa', value: 'Nizwa' },
-                { label: 'Salalah', value: 'Salalah' },
-              ]}
+              options={activeCentres.map(c => ({ label: c.name, value: c.name }))}
             />
           </div>
 
@@ -410,12 +430,7 @@ const JobManagementPage: React.FC = () => {
               label="Select Line"
               value={newLine}
               onChange={setNewLine}
-              options={[
-                { label: 'Line 1', value: 'Line 1' },
-                { label: 'Line 2', value: 'Line 2' },
-                { label: 'Line 3', value: 'Line 3' },
-                { label: 'Muscat', value: 'Muscat' },
-              ]}
+              options={activeLines.map(l => ({ label: l.name, value: l.name }))}
             />
           </div>
         </form>

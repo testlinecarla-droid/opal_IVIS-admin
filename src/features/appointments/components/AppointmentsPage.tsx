@@ -20,7 +20,7 @@ const emptyWalkInForm = (plate = ''): WalkInFormState => ({
   plate,
   customerName: '',
   phoneNumber: '',
-  type: 'OM 0082',
+  type: '',
   vehicleNo: plate,
   chassisNo: '',
   mulkiyaId: '',
