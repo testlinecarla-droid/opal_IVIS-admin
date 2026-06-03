@@ -70,6 +70,7 @@ export interface DataTableProps<TData> {
   currentPage?: number;
   onPageChange?: (page: number) => void;
   filterPosition?: 'left' | 'right';
+  showColumnVisibility?: boolean;
 }
 
 // ==========================================
