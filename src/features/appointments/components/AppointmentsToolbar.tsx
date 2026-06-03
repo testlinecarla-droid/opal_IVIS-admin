@@ -3,6 +3,7 @@ import leftButten from '@/assets/images/left_butten.svg';
 import rightButten from '@/assets/images/right_butten.svg';
 import { PermissionGate } from '@/components/PermissionGate';
 import { PERMISSIONS } from '@/constants/permissions';
+import { Search, X } from 'lucide-react';
 
 interface AppointmentsToolbarProps {
   viewMode: 'calendar' | 'list';
@@ -216,31 +217,23 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
             </PermissionGate>
           </>
         ) : (
-          <div className="relative">
-            <span className="absolute inset-y-0 left-3.5 flex items-center pointer-events-none">
-              <svg className="w-4.5 h-4.5" fill="none" stroke="#64748b" strokeWidth="1.8" viewBox="0 0 24 24">
-                <circle cx="11" cy="11" r="7" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-            </span>
+          <div className="relative w-full sm:w-80">
+            <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-gray-400" />
             <input
               type="text"
               placeholder="Search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="bg-white transition-all focus:outline-none focus:border-gray-400"
-              style={{
-                width: '320px',
-                height: '38px',
-                border: '1px solid #cbd5e1',
-                borderRadius: '10px',
-                paddingLeft: '40px',
-                paddingRight: '16px',
-                fontSize: '14px',
-                color: '#1e293b',
-                boxSizing: 'border-box',
-              }}
+              className="w-full h-9.5 pl-10 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-xl text-[13.5px] font-medium text-slate-800 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-slate-500 focus:ring-1 focus:ring-slate-500/20 transition-all"
             />
+            {searchQuery && (
+              <button
+                onClick={() => onSearchChange('')}
+                className="absolute right-2.5 top-2.5 text-gray-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
         )}
       </div>

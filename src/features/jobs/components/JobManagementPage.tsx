@@ -6,84 +6,14 @@ import { PermissionGate } from '@/components/PermissionGate';
 import { PERMISSIONS } from '@/constants/permissions';
 import { toast } from 'sonner';
 import { useJobs } from '../hooks/useJobs';
-import type { JobTabFilter } from '../types';
+import type { JobTabFilter, JobListItem } from '../types';
 import { DataTable } from '@/components/ui/DataTable';
+import { SideDrawer } from '@/components/ui/SideDrawer';
+import { FilterDropdown } from '@/components/ui/FilterDropdown';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/utils/cn';
 
-function CheckboxDropdown({ label, options, selectedValues, onChange }: {
-  label: string;
-  options: { label: string, value: string }[];
-  selectedValues: string[];
-  onChange: (values: string[]) => void;
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const toggleOption = (val: string) => {
-    if (selectedValues.includes(val)) {
-      onChange(selectedValues.filter(v => v !== val));
-    } else {
-      onChange([...selectedValues, val]);
-    }
-  };
-
-  return (
-    <div className="relative inline-block text-left" ref={ref}>
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between min-w-[140px] bg-white border border-[#D0D5DD] text-[#475467] text-sm font-medium rounded-lg px-4 py-2 hover:bg-neutral-50 transition-all shadow-sm"
-      >
-        <span className="truncate">{label}</span>
-        <svg className="w-4 h-4 ml-2 text-[#475467]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-
-      {isOpen && (
-        <div className="absolute left-0 mt-1.5 w-[160px] bg-white border border-neutral-200 rounded-xl shadow-lg py-2 z-50 animate-fadeInMenu text-left">
-          {options.map(opt => {
-            const isSelected = selectedValues.includes(opt.value);
-            return (
-              <label key={opt.value} className="flex items-center gap-3 px-4 py-2.5 hover:bg-neutral-50 cursor-pointer transition-colors group">
-                <input
-                  type="checkbox"
-                  className="sr-only"
-                  checked={isSelected}
-                  onChange={() => toggleOption(opt.value)}
-                />
-                <div className={cn(
-                  "w-[16px] h-[16px] rounded-[4px] border border-[#D0D5DD] flex items-center justify-center transition-all bg-white group-hover:border-[#344054]",
-                  isSelected ? "border-[#344054]" : ""
-                )}>
-                  {isSelected && (
-                    <svg className="w-3 h-3 text-[#344054]" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
-                </div>
-                <span className="text-[13.5px] font-medium text-[#1D2939]">
-                  {opt.label}
-                </span>
-              </label>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
 
 function CustomSelect({ label, options, value, onChange }: {
   label: string;
@@ -159,14 +89,45 @@ const JobManagementPage: React.FC = () => {
   const [showNewJobModal, setShowNewJobModal] = useState(false);
 
   // Filter states
-  const [selectedCenters, setSelectedCenters] = useState<string[]>([]);
-  const [selectedLines, setSelectedLines] = useState<string[]>([]);
+  const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({
+    center: [],
+    line: [],
+    source: [],
+    ropApiStatus: [],
+  });
+
+  const getFilterOptions = (key: keyof JobListItem) => {
+    const values = Array.from(
+      new Set(
+        (jobsApi.allItems || [])
+          .map((item) => String(item[key] || ''))
+          .filter(Boolean)
+      )
+    ).sort();
+    return values.map((val) => ({ label: val, value: val }));
+  };
+
+  const filteredJobs = (jobsApi.items || []).filter((job) => {
+    if (activeFilters.center?.length > 0 && !activeFilters.center.includes(job.center)) return false;
+    if (activeFilters.line?.length > 0 && !activeFilters.line.includes(job.line)) return false;
+    if (activeFilters.source?.length > 0 && !activeFilters.source.includes(job.source)) return false;
+    if (activeFilters.ropApiStatus?.length > 0 && !activeFilters.ropApiStatus.includes(job.ropApiStatus)) return false;
+    return true;
+  });
 
   // Form states for New Job
   const [newVehicle, setNewVehicle] = useState('');
   const [newCustomer, setNewCustomer] = useState('');
   const [newCenter, setNewCenter] = useState('Muscat');
   const [newLine, setNewLine] = useState('Line 1');
+
+  const handleOpenNewJob = () => {
+    setNewVehicle('');
+    setNewCustomer('');
+    setNewCenter('Muscat');
+    setNewLine('Line 1');
+    setShowNewJobModal(true);
+  };
 
   const handleCreateJob = (e: React.FormEvent) => {
     e.preventDefault();
@@ -265,10 +226,18 @@ const JobManagementPage: React.FC = () => {
   ];
 
   return (
-    <div className="flex flex-col gap-4" style={{ marginLeft: '20px', marginTop: '6px' }}>
-      <div className="flex items-center justify-between w-full">
-        {/* Left Side: Tabs */}
-        <div className="flex items-center gap-3">
+    <div className="flex flex-col gap-4 pt-1.5 pb-8 w-full">
+      <DataTable
+        data={filteredJobs}
+        columns={columns}
+        loading={jobsApi.isLoading}
+        showColumnVisibility={false}
+        searchPlaceholder="Search by"
+        animatedSearchHints={['Vehicle', 'Customer', 'Center', 'Line', 'Source']}
+        onRowClick={(job: any) => {
+          navigate(ROUTES.JOB_DETAIL.replace(':id', job.id));
+        }}
+        leftElement={
           <div className="flex rounded-lg border border-[#D0D5DD] overflow-hidden bg-white">
             {(['Job Queue', 'Pending', 'In progress', 'Redo Test', 'Completed'] as const).map((tab) => {
               return (
@@ -285,47 +254,64 @@ const JobManagementPage: React.FC = () => {
               );
             })}
           </div>
-        </div>
-      </div>
-
-      <DataTable
-        data={jobsApi.items || []}
-        columns={columns}
-        loading={jobsApi.isLoading}
-        searchPlaceholder="Search..."
-        onRowClick={(job: any) => {
-          navigate(ROUTES.JOB_DETAIL.replace(':id', job.id));
-        }}
-        leftElement={
-          <div className="flex items-center gap-3">
-            <CheckboxDropdown
-              label="Select Center"
-              options={[
-                { label: 'Center 1', value: 'Center 1' },
-                { label: 'Center 2', value: 'Center 2' },
-                { label: 'Muscat', value: 'Muscat' },
-              ]}
-              selectedValues={selectedCenters}
-              onChange={setSelectedCenters}
-            />
-
-            <CheckboxDropdown
-              label="Select Line"
-              options={[
-                { label: 'Line 1', value: 'Line 1' },
-                { label: 'Line 2', value: 'Line 2' },
-                { label: 'Line 3', value: 'Line 3' },
-              ]}
-              selectedValues={selectedLines}
-              onChange={setSelectedLines}
-            />
-          </div>
         }
+        filterElement={
+          <FilterDropdown
+            align="right"
+            fields={[
+              {
+                id: 'center',
+                label: 'Center',
+                type: 'select',
+                selectType: 'multiple',
+                options: getFilterOptions('center'),
+                value: activeFilters.center
+              },
+              {
+                id: 'line',
+                label: 'Line',
+                type: 'select',
+                selectType: 'multiple',
+                options: getFilterOptions('line'),
+                value: activeFilters.line
+              },
+              {
+                id: 'source',
+                label: 'Source',
+                type: 'select',
+                selectType: 'multiple',
+                options: getFilterOptions('source'),
+                value: activeFilters.source
+              },
+              {
+                id: 'ropApiStatus',
+                label: 'ROP API Status',
+                type: 'select',
+                selectType: 'multiple',
+                options: getFilterOptions('ropApiStatus'),
+                value: activeFilters.ropApiStatus
+              }
+            ]}
+            onChange={(updated) => setActiveFilters(updated)}
+          />
+        }
+        
         rightElement={
-          <div className="flex items-center gap-3 mr-8">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => {
+                void jobsApi.fetchList();
+                toast.success('Queue refreshed');
+              }}
+              className="p-1.5 text-[#344054] hover:text-neutral-800 hover:bg-neutral-100 rounded-xl transition-all cursor-pointer shrink-0"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+            </button>
             <PermissionGate permission={PERMISSIONS.JOBS_CREATE}>
               <button
-                onClick={() => setShowNewJobModal(true)}
+                onClick={handleOpenNewJob}
                 className="inline-flex items-center gap-1.5 px-5 py-2 bg-[#171717] hover:bg-neutral-800 text-white font-semibold text-[13.5px] rounded-xl transition-all cursor-pointer shadow-sm shrink-0"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
@@ -334,186 +320,106 @@ const JobManagementPage: React.FC = () => {
                 <span>New Job</span>
               </button>
             </PermissionGate>
-            <button
-              onClick={() => {
-                void jobsApi.fetchList();
-                toast.success('Queue refreshed');
-              }}
-              className="inline-flex items-center gap-1.5 px-5 py-2 bg-white border border-[#D0D5DD] hover:bg-neutral-50 text-[#344054] font-semibold text-[13.5px] rounded-xl transition-all cursor-pointer shadow-sm shrink-0"
-            >
-              <svg className="w-4 h-4 text-[#344054]" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-              </svg>
-            </button>
+            
           </div>
         }
       />
 
-      {/* MODAL: New Job Entry Form */}
-      {showNewJobModal && (
-        <div className="fixed inset-0 flex items-center justify-center z-50 transition-all" style={{ backgroundColor: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(4px)' }}>
-          <div
-            style={{
-              width: '460px',
-              maxWidth: '95%',
-              maxHeight: '90vh',
-              overflow: 'visible',
-              backgroundColor: '#ffffff',
-              borderRadius: '20px',
-              padding: '24px 28px',
-              position: 'relative',
-              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
-              border: '1px solid #f3f4f6'
-            }}
-          >
-            {/* Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '18px', fontWeight: 700, color: '#111827', margin: 0 }}>New Inspection Job</h3>
-              <button
-                type="button"
-                onClick={() => setShowNewJobModal(false)}
-                style={{
-                  width: '26px',
-                  height: '26px',
-                  borderRadius: '50%',
-                  border: '1.5px solid #6b7280',
-                  background: 'transparent',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: 0,
-                  color: '#4b5563'
-                }}
-              >
-                <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateJob} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-
-              {/* Vehicle */}
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#4b5563', marginBottom: '4px' }}>Vehicle (Plate) *</label>
-                <input
-                  type="text"
-                  placeholder="Enter Plate (e.g. OM-1000)"
-                  value={newVehicle}
-                  onChange={(e) => setNewVehicle(e.target.value)}
-                  required
-                  style={{
-                    width: '100%',
-                    border: '1px solid #d1d5db',
-                    borderRadius: '8px',
-                    padding: '8px 12px',
-                    fontSize: '13px',
-                    color: '#1f2937',
-                    outline: 'none',
-                    boxSizing: 'border-box',
-                    backgroundColor: '#ffffff'
-                  }}
-                />
-              </div>
-
-              {/* Customer */}
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#4b5563', marginBottom: '4px' }}>Customer Name *</label>
-                <input
-                  type="text"
-                  placeholder="Enter Name"
-                  value={newCustomer}
-                  onChange={(e) => setNewCustomer(e.target.value)}
-                  required
-                  style={{
-                    width: '100%',
-                    border: '1px solid #d1d5db',
-                    borderRadius: '8px',
-                    padding: '8px 12px',
-                    fontSize: '13px',
-                    color: '#1f2937',
-                    outline: 'none',
-                    boxSizing: 'border-box',
-                    backgroundColor: '#ffffff'
-                  }}
-                />
-              </div>
-
-              {/* Center */}
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#4b5563', marginBottom: '4px' }}>Center *</label>
-                <CustomSelect
-                  label="Select Center"
-                  value={newCenter}
-                  onChange={setNewCenter}
-                  options={[
-                    { label: 'Muscat', value: 'Muscat' },
-                    { label: 'Sohar', value: 'Sohar' },
-                    { label: 'Nizwa', value: 'Nizwa' },
-                    { label: 'Salalah', value: 'Salalah' },
-                  ]}
-                />
-              </div>
-
-              {/* Line */}
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#4b5563', marginBottom: '4px' }}>Line *</label>
-                <CustomSelect
-                  label="Select Line"
-                  value={newLine}
-                  onChange={setNewLine}
-                  options={[
-                    { label: 'Line 1', value: 'Line 1' },
-                    { label: 'Line 2', value: 'Line 2' },
-                    { label: 'Line 3', value: 'Line 3' },
-                    { label: 'Muscat', value: 'Muscat' },
-                  ]}
-                />
-              </div>
-
-              {/* Action Buttons */}
-              <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '16px' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowNewJobModal(false)}
-                  style={{
-                    flex: 1,
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #d1d5db',
-                    color: '#4b5563',
-                    fontWeight: 600,
-                    fontSize: '13px',
-                    padding: '10px 0',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  style={{
-                    flex: 1,
-                    backgroundColor: '#111827',
-                    border: 'none',
-                    color: '#ffffff',
-                    fontWeight: 600,
-                    fontSize: '13px',
-                    padding: '10px 0',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  Create Job
-                </button>
-              </div>
-            </form>
+      {/* SideDrawer: New Job Entry Form */}
+      <SideDrawer
+        open={showNewJobModal}
+        onOpenChange={setShowNewJobModal}
+        title="New Inspection Job"
+        size="sm"
+        showCloseButton={false}
+        bodyClassName="pt-6"
+        footer={
+          <div className="flex items-center justify-end gap-3 w-full">
+            <button
+              type="button"
+              onClick={() => setShowNewJobModal(false)}
+              className="px-6 py-2 border border-slate-200 text-slate-500 hover:bg-neutral-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="new-job-form"
+              className="px-6 py-2 bg-[#111827] hover:bg-neutral-800 text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+            >
+              Create Job
+            </button>
           </div>
-        </div>
-      )}
+        }
+      >
+        <form onSubmit={handleCreateJob} className="space-y-4" id="new-job-form">
+          {/* Vehicle */}
+          <div>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">
+              Vehicle (Plate) <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              placeholder="Enter Plate (e.g. OM-1000)"
+              value={newVehicle}
+              onChange={(e) => setNewVehicle(e.target.value)}
+              required
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[14px] focus:outline-none focus:border-slate-400 placeholder:text-slate-400 text-slate-800"
+            />
+          </div>
+
+          {/* Customer */}
+          <div>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">
+              Customer Name <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              placeholder="Enter Name"
+              value={newCustomer}
+              onChange={(e) => setNewCustomer(e.target.value)}
+              required
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[14px] focus:outline-none focus:border-slate-400 placeholder:text-slate-400 text-slate-800"
+            />
+          </div>
+
+          {/* Center */}
+          <div>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">
+              Center <span className="text-red-500">*</span>
+            </label>
+            <CustomSelect
+              label="Select Center"
+              value={newCenter}
+              onChange={setNewCenter}
+              options={[
+                { label: 'Muscat', value: 'Muscat' },
+                { label: 'Sohar', value: 'Sohar' },
+                { label: 'Nizwa', value: 'Nizwa' },
+                { label: 'Salalah', value: 'Salalah' },
+              ]}
+            />
+          </div>
+
+          {/* Line */}
+          <div>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">
+              Line <span className="text-red-500">*</span>
+            </label>
+            <CustomSelect
+              label="Select Line"
+              value={newLine}
+              onChange={setNewLine}
+              options={[
+                { label: 'Line 1', value: 'Line 1' },
+                { label: 'Line 2', value: 'Line 2' },
+                { label: 'Line 3', value: 'Line 3' },
+                { label: 'Muscat', value: 'Muscat' },
+              ]}
+            />
+          </div>
+        </form>
+      </SideDrawer>
     </div>
   );
 };

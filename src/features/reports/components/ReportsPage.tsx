@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { useAnimatedPlaceholder } from '@/hooks/useAnimatedPlaceholder';
 import { useAppStore } from '@/store/app.store';
+import type { InspectionReport, ChecklistItem } from '@/types/store.interface';
 import { toast } from 'sonner';
 import {
   Search,
@@ -67,13 +69,18 @@ const ReportsPage: React.FC = () => {
     handleExportCSV
   } = useAppStore();
 
+  const animatedPlaceholder = useAnimatedPlaceholder(
+    "Search by",
+    ['Plate', 'Job ID', 'Customer', 'Center', 'Status']
+  );
+
   // Dynamic calculations of KPIs based on filtered reports
   const totalCount = reports.length;
-  const passCount = reports.filter((r) => r.result === 'Pass').length;
-  const failCount = reports.filter((r) => r.result === 'Fail').length;
+  const passCount = reports.filter((r: InspectionReport) => r.result === 'Pass').length;
+  const failCount = reports.filter((r: InspectionReport) => r.result === 'Fail').length;
   const passRate = totalCount > 0 ? Math.round((passCount / totalCount) * 100) : 0;
 
-  const totalRevenue = reports.reduce((acc, r) => {
+  const totalRevenue = reports.reduce((acc: number, r: InspectionReport) => {
     const feeNum = parseFloat(r.fee.replace('OMR ', ''));
     return acc + feeNum;
   }, 0);
@@ -92,7 +99,7 @@ const ReportsPage: React.FC = () => {
   // Volume by Center comparative breakdown
   const centerData = useMemo(() => {
     const counts: Record<string, number> = { Muscat: 0, Seeb: 0, Sohar: 0, Salalah: 0 };
-    originalReports.forEach((r) => {
+    originalReports.forEach((r: InspectionReport) => {
       if (counts[r.centre] !== undefined) {
         counts[r.centre]++;
       }
@@ -125,11 +132,11 @@ const ReportsPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-3 flex-1">
 
             {/* Search Input */}
-            <div className="relative w-full sm:w-65">
+            <div className="relative w-full sm:w-80">
               <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-gray-400" />
               <input
                 type="text"
-                placeholder="Search Plate, Job ID, Customer..."
+                placeholder={animatedPlaceholder}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full h-9.5 pl-10 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-xl text-[13.5px] font-medium text-slate-800 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-slate-500 focus:ring-1 focus:ring-slate-500/20 transition-all"
@@ -545,7 +552,7 @@ const ReportsPage: React.FC = () => {
 
             <tbody className="divide-y divide-neutral-100 text-[13.5px] font-medium text-slate-700">
               {paginatedReports.length > 0 ? (
-                paginatedReports.map((report) => (
+                paginatedReports.map((report: InspectionReport) => (
                   <tr
                     key={report.id}
                     onClick={() => setSelectedReport(report)}
@@ -701,7 +708,7 @@ const ReportsPage: React.FC = () => {
                 <h4 className="text-[13.5px] font-bold text-slate-800 uppercase tracking-wide border-b border-neutral-100 pb-1.5">System Checklists</h4>
 
                 <div className="flex flex-col border border-neutral-100 rounded-xl overflow-hidden divide-y divide-neutral-100 shadow-sm bg-white">
-                  {selectedReport.checklist.map((item, idx) => (
+                  {selectedReport.checklist.map((item: ChecklistItem, idx: number) => (
                     <div key={idx} className="flex justify-between items-center px-4 py-3 text-[13px] hover:bg-neutral-50/20 transition-colors">
                       <div>
                         <p className="font-bold text-slate-800">{item.name}</p>
