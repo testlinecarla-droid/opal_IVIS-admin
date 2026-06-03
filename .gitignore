@@ -34,6 +34,10 @@ npm-debug.log*
 *.tsbuildinfo
 
 
+# Documentation
+docs/
+
+
 #md
 
 AGENT.md
