@@ -230,9 +230,10 @@ const TestMasterPage: React.FC = () => {
         data={tests}
         columns={columns}
         loading={isLoading}
+        showColumnVisibility={false}
         searchPlaceholder="Search manual tests..."
         defaultPageSize={8}
-        leftElement={
+        rightElement={
           <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
             <button
             onClick={handleOpenAddModal}

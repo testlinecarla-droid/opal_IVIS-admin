@@ -1,4 +1,4 @@
-import type { ApiCentre } from './centre.interface';
+import type { ApiCentre } from './center.interface';
 
 export interface ApiAdminPc {
   id: string;
@@ -7,7 +7,7 @@ export interface ApiAdminPc {
   code: string;
   ip_address: string;
   centre_id: string;
-  centre?: ApiCentre;
+  center?: ApiCentre;
   description?: string;
   status: 'Active' | 'Inactive';
   created_by?: string;

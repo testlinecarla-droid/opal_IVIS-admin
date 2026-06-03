@@ -80,8 +80,8 @@ const UserDetailPage: React.FC = () => {
               <dd className="text-slate-800">{user.role}</dd>
             </div>
             <div>
-              <dt className="font-semibold text-slate-500">Centre</dt>
-              <dd className="text-slate-800">{user.centre}</dd>
+              <dt className="font-semibold text-slate-500">Center</dt>
+              <dd className="text-slate-800">{user.center}</dd>
             </div>
             <div>
               <dt className="font-semibold text-slate-500">Line</dt>

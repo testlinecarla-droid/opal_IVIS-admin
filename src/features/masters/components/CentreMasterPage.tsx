@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { masterService } from '@/features/masters/api/masters.api';
-import type { ApiCentre } from '@/types/centre.interface';
+import type { ApiCentre } from '@/types/center.interface';
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { toastLoadApiError } from '@/utils/apiErrorToast';
 import { toast } from 'sonner';
@@ -41,7 +41,7 @@ const CentreMasterPage: React.FC = () => {
       });
       setCentres(result.data);
     } catch (err) {
-      toastLoadApiError(err, 'Failed to retrieve centre records.');
+      toastLoadApiError(err, 'Failed to retrieve center records.');
     } finally {
       setIsLoading(false);
     }
@@ -95,9 +95,9 @@ const CentreMasterPage: React.FC = () => {
       setShowNewModal(false);
       resetForm();
       fetchCentres();
-      toast.success('Centre master record created successfully.');
+      toast.success('Center master record created successfully.');
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to create centre record.'));
+      toast.error(getApiErrorMessage(err, 'Failed to create center record.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -118,9 +118,9 @@ const CentreMasterPage: React.FC = () => {
       setShowEditModal(false);
       setSelectedItem(null);
       fetchCentres();
-      toast.success('Centre master record updated successfully.');
+      toast.success('Center master record updated successfully.');
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to update centre record.'));
+      toast.error(getApiErrorMessage(err, 'Failed to update center record.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -139,9 +139,9 @@ const CentreMasterPage: React.FC = () => {
       setShowDeleteModal(false);
       setDeleteId(null);
       fetchCentres();
-      toast.success('Centre record deleted successfully.');
+      toast.success('Center record deleted successfully.');
     } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to delete centre record.'));
+      toast.error(getApiErrorMessage(err, 'Failed to delete center record.'));
       setShowDeleteModal(false);
     } finally {
       setIsSubmitting(false);
@@ -249,7 +249,7 @@ const CentreMasterPage: React.FC = () => {
         data={centres}
         columns={columns}
         loading={isLoading}
-        searchPlaceholder="Search centre by name or code"
+        searchPlaceholder="Search center by name or code"
         defaultPageSize={8}
         leftElement={
           <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
@@ -260,7 +260,7 @@ const CentreMasterPage: React.FC = () => {
             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5H4.5" />
             </svg>
-            <span>Add Centre</span>
+            <span>Add Center</span>
           </button>
           </PermissionGate>
         }
@@ -271,7 +271,7 @@ const CentreMasterPage: React.FC = () => {
         <div className="fixed inset-0 bg-[#0b0f19]/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-125 border border-neutral-200 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-6 py-4.5 border-b border-neutral-100 flex items-center justify-between">
-              <h3 className="text-[17px] font-bold text-neutral-800">Centre Master Details</h3>
+              <h3 className="text-[17px] font-bold text-neutral-800">Center Master Details</h3>
               <button
                 onClick={() => setShowViewModal(false)}
                 className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-neutral-100 cursor-pointer"
@@ -287,7 +287,7 @@ const CentreMasterPage: React.FC = () => {
                 <span className="col-span-2 text-neutral-800 font-mono font-bold">{selectedItem.id}</span>
               </div>
               <div className="grid grid-cols-3 gap-2 py-1.5 border-b border-neutral-50">
-                <span className="text-gray-400 font-medium">Centre ID</span>
+                <span className="text-gray-400 font-medium">Center ID</span>
                 <span className="col-span-2 text-neutral-800 font-bold">{selectedItem.centre_id}</span>
               </div>
               <div className="grid grid-cols-3 gap-2 py-1.5 border-b border-neutral-50">
@@ -295,7 +295,7 @@ const CentreMasterPage: React.FC = () => {
                 <span className="col-span-2 text-neutral-800 font-bold">{selectedItem.name}</span>
               </div>
               <div className="grid grid-cols-3 gap-2 py-1.5 border-b border-neutral-50">
-                <span className="text-gray-400 font-medium">Centre Code</span>
+                <span className="text-gray-400 font-medium">Center Code</span>
                 <span className="col-span-2 text-neutral-800 font-mono font-semibold">{selectedItem.code}</span>
               </div>
               <div className="grid grid-cols-3 gap-2 py-1.5 border-b border-neutral-50">
@@ -338,7 +338,7 @@ const CentreMasterPage: React.FC = () => {
         <div className="fixed inset-0 bg-[#0b0f19]/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] w-full max-w-125 border border-neutral-100 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-6 py-5 border-b border-neutral-100 flex items-center justify-between bg-white">
-              <h3 className="text-[18px] font-bold text-[#101828]">Add Centre</h3>
+              <h3 className="text-[18px] font-bold text-[#101828]">Add Center</h3>
               <button
                 type="button"
                 onClick={() => setShowNewModal(false)}
@@ -394,7 +394,7 @@ const CentreMasterPage: React.FC = () => {
                 <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
                   <div className="flex flex-col">
                     <span className="text-[14px] font-semibold text-[#344054]">Status</span>
-                    <span className="text-[12.5px] text-[#667085]">Set the operational status of the centre</span>
+                    <span className="text-[12.5px] text-[#667085]">Set the operational status of the center</span>
                   </div>
                   <button
                     type="button"
@@ -451,7 +451,7 @@ const CentreMasterPage: React.FC = () => {
         <div className="fixed inset-0 bg-[#0b0f19]/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-3xl shadow-[0_8px_32px_rgba(0,0,0,0.08)] w-full max-w-125 border border-neutral-100 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-6 py-5 border-b border-neutral-100 flex items-center justify-between bg-white">
-              <h3 className="text-[18px] font-bold text-[#101828]">Edit Centre</h3>
+              <h3 className="text-[18px] font-bold text-[#101828]">Edit Center</h3>
               <button
                 type="button"
                 disabled={isSubmitting}
@@ -510,7 +510,7 @@ const CentreMasterPage: React.FC = () => {
                 <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
                   <div className="flex flex-col">
                     <span className="text-[14px] font-semibold text-[#344054]">Status</span>
-                    <span className="text-[12.5px] text-[#667085]">Set the operational status of the centre</span>
+                    <span className="text-[12.5px] text-[#667085]">Set the operational status of the center</span>
                   </div>
                   <button
                     type="button"
@@ -575,7 +575,7 @@ const CentreMasterPage: React.FC = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
               </div>
-              <h3 className="text-[17px] font-bold text-neutral-800 mb-1">Delete Centre Master</h3>
+              <h3 className="text-[17px] font-bold text-neutral-800 mb-1">Delete Center Master</h3>
               <p className="text-[13px] text-gray-500 max-w-70 mx-auto">Are you sure you want to delete this record? This action cannot be undone.</p>
             </div>
             <div className="px-6 py-4 bg-neutral-50 border-t border-neutral-100 flex items-center justify-center gap-3">

@@ -17,7 +17,7 @@ export interface ApiAppointment {
   notes?: string;
   created_at: string;
   updated_at?: string;
-  centre?: { id: string; name: string; code?: string };
+  center?: { id: string; name: string; code?: string };
   line?: { id: string; name: string; code?: string };
   anprCapture?: { id: string; plate_number?: string };
 }

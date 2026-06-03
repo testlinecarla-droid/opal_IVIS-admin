@@ -19,7 +19,7 @@ import type {
   CreateCentrePayload,
   UpdateCentrePayload,
   CentreListParams,
-} from '@/types/centre.interface';
+} from '@/types/center.interface';
 import type {
   ApiLine,
   CreateLinePayload,

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { masterService } from '@/features/masters/api/masters.api';
 import type { ApiAdminPc } from '@/types/admin-pc.interface';
-import type { ApiCentre } from '@/types/centre.interface';
+import type { ApiCentre } from '@/types/center.interface';
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { toastLoadApiError } from '@/utils/apiErrorToast';
 import { toast } from 'sonner';
@@ -169,7 +169,7 @@ const AdminPcMasterPage: React.FC = () => {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.centre_id) {
-      toast.error('Please assign a centre.');
+      toast.error('Please assign a center.');
       return;
     }
     setIsSubmitting(true);
@@ -198,7 +198,7 @@ const AdminPcMasterPage: React.FC = () => {
     e.preventDefault();
     if (!selectedItem) return;
     if (!formData.centre_id) {
-      toast.error('Please assign a centre.');
+      toast.error('Please assign a center.');
       return;
     }
     setIsSubmitting(true);
@@ -275,9 +275,9 @@ const AdminPcMasterPage: React.FC = () => {
       enableSorting: true,
     },
     {
-      id: 'centre',
-      header: 'Centre',
-      cell: ({ row }) => <span className="text-gray-600 font-semibold">{row.centre?.name || '—'}</span>,
+      id: 'center',
+      header: 'Center',
+      cell: ({ row }) => <span className="text-gray-600 font-semibold">{row.center?.name || '—'}</span>,
       enableSorting: false,
     },
     {
@@ -398,8 +398,8 @@ const AdminPcMasterPage: React.FC = () => {
                 <span className="col-span-2 text-neutral-800 font-mono font-semibold">{selectedItem.ip_address}</span>
               </div>
               <div className="grid grid-cols-3 gap-2 py-1.5 border-b border-neutral-50">
-                <span className="text-gray-400 font-medium">Assigned Centre</span>
-                <span className="col-span-2 text-neutral-800 font-bold">{selectedItem.centre?.name || '—'}</span>
+                <span className="text-gray-400 font-medium">Assigned Center</span>
+                <span className="col-span-2 text-neutral-800 font-bold">{selectedItem.center?.name || '—'}</span>
               </div>
               <div className="grid grid-cols-3 gap-2 py-1.5 border-b border-neutral-50">
                 <span className="text-gray-400 font-medium">Description</span>
@@ -496,9 +496,9 @@ const AdminPcMasterPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Centre</label>
+                    <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Center</label>
                     <CustomSelect
-                      label={centres.length === 0 ? "No active centres available" : "Select Centre"}
+                      label={centres.length === 0 ? "No active centres available" : "Select Center"}
                       value={formData.centre_id}
                       onChange={(val) => setFormData({ ...formData, centre_id: val })}
                       options={centres.map((c) => ({ label: c.name, value: c.id }))}
@@ -636,9 +636,9 @@ const AdminPcMasterPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Centre</label>
+                    <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Center</label>
                     <CustomSelect
-                      label={centres.length === 0 ? "No active centres available" : "Select Centre"}
+                      label={centres.length === 0 ? "No active centres available" : "Select Center"}
                       value={formData.centre_id}
                       onChange={(val) => setFormData({ ...formData, centre_id: val })}
                       options={centres.map((c) => ({ label: c.name, value: c.id }))}

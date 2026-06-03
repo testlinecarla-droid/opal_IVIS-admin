@@ -100,8 +100,8 @@ const ReportsPage: React.FC = () => {
   const centerData = useMemo(() => {
     const counts: Record<string, number> = { Muscat: 0, Seeb: 0, Sohar: 0, Salalah: 0 };
     originalReports.forEach((r: InspectionReport) => {
-      if (counts[r.centre] !== undefined) {
-        counts[r.centre]++;
+      if (counts[r.center] !== undefined) {
+        counts[r.center]++;
       }
     });
     const maxVal = Math.max(...Object.values(counts));
@@ -171,7 +171,7 @@ const ReportsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Centre Filter */}
+            {/* Center Filter */}
             <div className="relative">
               <MapPin className="absolute left-3 top-2.5 w-4 h-4 text-gray-400 pointer-events-none" />
               <select
@@ -429,10 +429,10 @@ const ReportsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right: Centre Distribution Comparative Horizontal Bars */}
+        {/* Right: Center Distribution Comparative Horizontal Bars */}
         <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-sm flex flex-col justify-between">
           <div>
-            <h3 className="text-[15.5px] font-bold text-slate-800">Operational Density by Centre</h3>
+            <h3 className="text-[15.5px] font-bold text-slate-800">Operational Density by Center</h3>
             <p className="text-[12px] text-gray-500 mt-0.5">Total processed vehicle records per terminal</p>
           </div>
 
@@ -519,13 +519,13 @@ const ReportsPage: React.FC = () => {
                 </th>
 
                 <th
-                  onClick={() => toggleSort('centre')}
+                  onClick={() => toggleSort('center')}
                   className="px-5 py-3 cursor-pointer hover:bg-neutral-100 transition-colors"
                   style={{ padding: '12px 20px' }}
                 >
                   <div className="flex items-center gap-1.5">
-                    <span>Testing Centre</span>
-                    {sortField === 'centre' && (
+                    <span>Testing Center</span>
+                    {sortField === 'center' && (
                       <span className="text-slate-700 text-[10px]">{sortDirection === 'asc' ? '▲' : '▼'}</span>
                     )}
                   </div>
@@ -563,7 +563,7 @@ const ReportsPage: React.FC = () => {
                     </td>
                     <td className="px-5 py-4" style={{ padding: '15px 20px' }}>{report.plate}</td>
                     <td className="px-5 py-4 font-semibold text-slate-800" style={{ padding: '15px 20px' }}>{report.customer}</td>
-                    <td className="px-5 py-4" style={{ padding: '15px 20px' }}>{report.centre}</td>
+                    <td className="px-5 py-4" style={{ padding: '15px 20px' }}>{report.center}</td>
                     <td className="px-5 py-4 font-semibold text-neutral-500" style={{ padding: '15px 20px' }}>{report.date}</td>
                     <td className="px-5 py-4" style={{ padding: '15px 20px' }}>
                       <span
@@ -693,8 +693,8 @@ const ReportsPage: React.FC = () => {
                     <span className="text-slate-800 font-bold mt-0.5 block">{selectedReport.plate}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 font-semibold block">Testing Centre</span>
-                    <span className="text-slate-800 font-bold mt-0.5 block">{selectedReport.centre}</span>
+                    <span className="text-slate-400 font-semibold block">Testing Center</span>
+                    <span className="text-slate-800 font-bold mt-0.5 block">{selectedReport.center}</span>
                   </div>
                   <div>
                     <span className="text-slate-400 font-semibold block">Inspection Fee</span>

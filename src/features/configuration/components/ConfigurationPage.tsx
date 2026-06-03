@@ -91,7 +91,7 @@ const ConfigurationPage: React.FC = () => {
               id: 'edit',
               label: 'Edit',
               icon: <Pencil className="w-4 h-4 text-slate-500" />,
-              onClick: () => setSearchParams({ tab: 'Centre Setup' }),
+              onClick: () => setSearchParams({ tab: 'Center Setup' }),
             },
             {
               id: 'delete',
@@ -521,7 +521,7 @@ const ConfigurationPage: React.FC = () => {
   );
 
   const renderContent = () => {
-    if (activeTab === 'Centre Setup') {
+    if (activeTab === 'Center Setup') {
       return <CentreSetupForm />;
     }
     if (activeTab === 'Line') {
@@ -545,7 +545,7 @@ const ConfigurationPage: React.FC = () => {
   let pageTitle = activeTab;
   let pageSubtitle = "Manage global application configurations and system parameters.";
 
-  if (activeTab === 'Centre Setup') {
+  if (activeTab === 'Center Setup') {
     pageTitle = "Configuration";
     pageSubtitle = "System-wide settings and module configuration";
   } else if (activeTab === 'Line') {

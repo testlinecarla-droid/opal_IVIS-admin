@@ -11,7 +11,7 @@ const MOCK_REPORTS: InspectionReport[] = [
     chassis: 'JT2BF22K0W0123456',
     customer: 'Ahmed Al-Said',
     phone: '+986 9123 4567',
-    centre: 'Muscat',
+    center: 'Muscat',
     date: '2026-05-28 09:10',
     testType: 'Periodic Renewal',
     result: 'Pass',
@@ -33,7 +33,7 @@ const MOCK_REPORTS: InspectionReport[] = [
     chassis: 'SADFC239AJ9283192',
     customer: 'Fatima Al-Balushi',
     phone: '+986 9234 5678',
-    centre: 'Seeb',
+    center: 'Seeb',
     date: '2026-05-28 11:30',
     testType: 'Periodic Renewal',
     result: 'Pass',
@@ -55,7 +55,7 @@ const MOCK_REPORTS: InspectionReport[] = [
     chassis: 'WBA5A3C56EG489234',
     customer: 'Said Al-Riyami',
     phone: '+986 9456 7890',
-    centre: 'Sohar',
+    center: 'Sohar',
     date: '2026-05-27 14:45',
     testType: 'Import Registration',
     result: 'Fail',
@@ -77,7 +77,7 @@ const MOCK_REPORTS: InspectionReport[] = [
     chassis: '1FMCU0G76DK293819',
     customer: 'Salim Al-Harthy',
     phone: '+986 9876 5432',
-    centre: 'Muscat',
+    center: 'Muscat',
     date: '2026-05-26 10:20',
     testType: 'Periodic Renewal',
     result: 'Pass',
@@ -99,7 +99,7 @@ const MOCK_REPORTS: InspectionReport[] = [
     chassis: 'KMHDU41D7FU103982',
     customer: 'Ali Al-Sadi',
     phone: '+986 9501 0203',
-    centre: 'Salalah',
+    center: 'Salalah',
     date: '2026-05-25 15:40',
     testType: 'Safety Inspection',
     result: 'Pass',
@@ -121,7 +121,7 @@ const MOCK_REPORTS: InspectionReport[] = [
     chassis: 'SALFV228XAG239103',
     customer: 'Khalfan Al-Nabi',
     phone: '+986 9911 2233',
-    centre: 'Seeb',
+    center: 'Seeb',
     date: '2026-05-24 09:55',
     testType: 'Periodic Renewal',
     result: 'Fail',
@@ -143,7 +143,7 @@ const MOCK_REPORTS: InspectionReport[] = [
     chassis: 'YV1FW2849D1039821',
     customer: 'Mona Al-Masrouri',
     phone: '+986 9321 4321',
-    centre: 'Sohar',
+    center: 'Sohar',
     date: '2026-05-22 13:10',
     testType: 'Periodic Renewal',
     result: 'Pass',
@@ -165,7 +165,7 @@ const MOCK_REPORTS: InspectionReport[] = [
     chassis: 'JN8AS0MT5BU182931',
     customer: 'Yasmin Al-Zadjali',
     phone: '+986 9612 3412',
-    centre: 'Muscat',
+    center: 'Muscat',
     date: '2026-05-20 16:30',
     testType: 'Periodic Renewal',
     result: 'Pass',
@@ -289,7 +289,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     // Center Filter
     if (centerFilter !== 'All') {
-      filtered = filtered.filter((r) => r.centre === centerFilter);
+      filtered = filtered.filter((r) => r.center === centerFilter);
     }
 
     // Result status Filter

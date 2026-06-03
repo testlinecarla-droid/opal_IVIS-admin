@@ -29,7 +29,7 @@ export interface InspectionReport {
   chassis: string;
   customer: string;
   phone: string;
-  centre: string;
+  center: string;
   date: string;
   testType: string;
   result: 'Pass' | 'Fail';
@@ -63,7 +63,7 @@ export interface AppState {
   isExportingPDF: boolean;
   isExportingCSV: boolean;
   isRefreshing: boolean;
-  sortField: 'id' | 'plate' | 'customer' | 'centre' | 'date';
+  sortField: 'id' | 'plate' | 'customer' | 'center' | 'date';
   sortDirection: 'asc' | 'desc';
 
   // Reports Actions
@@ -73,7 +73,7 @@ export interface AppState {
   setDateFilter: (date: string) => void;
   setCurrentPage: (page: number) => void;
   setSelectedReport: (report: InspectionReport | null) => void;
-  toggleSort: (field: 'id' | 'plate' | 'customer' | 'centre' | 'date') => void;
+  toggleSort: (field: 'id' | 'plate' | 'customer' | 'center' | 'date') => void;
   
   // Reports Async Actions
   handleRefresh: () => Promise<void>;

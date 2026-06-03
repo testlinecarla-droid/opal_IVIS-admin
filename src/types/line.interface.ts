@@ -1,4 +1,4 @@
-import type { ApiCentre } from './centre.interface';
+import type { ApiCentre } from './center.interface';
 
 export interface ApiLine {
   id: string;
@@ -6,7 +6,7 @@ export interface ApiLine {
   name: string;
   code: string;
   centre_id: string;
-  centre?: ApiCentre;
+  center?: ApiCentre;
   display_order: number;
   description?: string;
   status: 'Active' | 'Inactive';
