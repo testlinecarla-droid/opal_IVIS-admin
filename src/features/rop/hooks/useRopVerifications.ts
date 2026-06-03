@@ -1,8 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ropVerificationService } from '../../../api/services/rop-verification.service';
-import { queryKeys } from '../../../api/queryKeys';
-import { getLoadApiErrorMessage } from '../../../api/apiResponse';
-import { useDebounce } from '../../../hooks/useDebounce';
+import { ropVerificationService } from '@/features/rop/api/rop.api';
+import { queryKeys } from '@/lib/queryKeys';
+import { getLoadApiErrorMessage } from '@/lib/apiResponse';
+import { useDebounce } from '@/hooks/useDebounce';
 import { toRopVerificationListItem } from '../mappers';
 import type { RopVerificationListItem } from '../types';
 import { useEffect, useState } from 'react';

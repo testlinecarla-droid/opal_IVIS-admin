@@ -3,7 +3,7 @@ import SwirlingEffectSpinner from './SwirlingEffectSpinner';
 import { cn } from '../../utils/cn';
 import { DropdownMenu } from './DropdownMenu';
 import noDataImg from '../../assets/images/no_data_premium.png';
-import type { ColumnDef, DataTableProps, DropdownMenuSection } from '../../interfaces/ui.interfaces';
+import type { ColumnDef, DataTableProps, DropdownMenuSection } from '@/types/ui.interfaces';
 import { useAnimatedPlaceholder } from '../../hooks/useAnimatedPlaceholder';
 
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from 'react';
 import { cn } from '../../utils/cn';
-import type { DropdownMenuProps } from '../../interfaces/ui.interfaces';
+import type { DropdownMenuProps } from '@/types/ui.interfaces';
 
 export function DropdownMenu({
   trigger,

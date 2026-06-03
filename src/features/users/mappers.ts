@@ -1,11 +1,11 @@
-import type { ApiUser, CreateUserPayload, UpdateUserPayload } from '../../interfaces/user.interface';
-import type { ApiRole } from '../../interfaces/role.interface';
+import type { ApiUser, CreateUserPayload, UpdateUserPayload } from '@/types/user.interface';
+import type { ApiRole } from '@/types/role.interface';
 import type { UserFormData, UserListItem, RoleListItem, RoleFormData } from './types';
 import {
   matrixFromFlatPermissions,
   resolveFlatPermissionsFromMatrix,
-} from '../../constants/roleAccessMatrix';
-import type { CreatePermissionProfilePayload, UpdatePermissionProfilePayload } from '../../interfaces/permission-profile.interface';
+} from '@/constants/roleAccessMatrix';
+import type { CreatePermissionProfilePayload, UpdatePermissionProfilePayload } from '@/types/permission-profile.interface';
 
 function resolveRoleName(user: ApiUser): string {
   return user.role?.role_name ?? user.roleAccess?.role_name ?? '—';

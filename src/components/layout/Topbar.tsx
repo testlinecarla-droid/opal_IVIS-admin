@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { ROUTES } from '../../router/routes';
+import { ROUTES } from '@/constants/routes';
 import topNavIcon from '../../assets/images/top_nav_icon.svg';
 import { usePermissions } from '../../hooks/usePermissions';
 import { MENU_PERMISSIONS } from '../../constants/navPermissions';

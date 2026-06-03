@@ -2,10 +2,10 @@
 
 import React from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ROUTES } from '../../router/routes';
+import { ROUTES } from '@/constants/routes';
 import opalLogo from '../../assets/images/opal_logo.svg';
 import { getUser, clearAuth } from '../../utils/storage';
-import { authService } from '../../api/services/auth.service';
+import { authService } from '@/features/auth/api/auth.api';
 import { toast } from 'sonner';
 import { useAppStore } from '../../store/app.store';
 import { usePermissions } from '../../hooks/usePermissions';

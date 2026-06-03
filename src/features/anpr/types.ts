@@ -1,4 +1,4 @@
-import type { ApiAnprCapture } from '../../interfaces/anpr-capture.interface';
+import type { ApiAnprCapture } from '@/types/anpr-capture.interface';
 
 export interface AnprCaptureListItem {
   id: string;

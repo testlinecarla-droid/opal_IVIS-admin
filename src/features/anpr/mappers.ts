@@ -1,5 +1,5 @@
-import type { ApiAnprCapture } from '../../interfaces/anpr-capture.interface';
-import { formatDateTime } from '../../utils/format';
+import type { ApiAnprCapture } from '@/types/anpr-capture.interface';
+import { formatDateTime } from '@/utils/format';
 import type { AnprCaptureListItem } from './types';
 
 export function toAnprCaptureListItem(row: ApiAnprCapture): AnprCaptureListItem {

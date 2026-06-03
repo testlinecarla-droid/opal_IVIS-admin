@@ -1,23 +1,14 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Toaster } from 'sonner';
-import { AuthProvider } from '@/features/auth/AuthProvider';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createQueryClient } from '@/lib/queryClient';
+import { AppToaster } from '@/components/feedback/AppToaster';
+import { AuthProvider } from '@/features/auth/components/AuthProvider';
 import { resolveLandingRoute } from '@/utils/landingRoute';
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            refetchOnWindowFocus: false,
-            retry: false,
-          },
-        },
-      })
-  );
+  const [queryClient] = useState(() => createQueryClient());
 
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
@@ -44,21 +35,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         {children}
-      <Toaster
-        position="top-right"
-        richColors
-        invert
-        duration={3000}
-        toastOptions={{
-          style: {
-            width: '380px',
-            minHeight: '60px',
-            padding: '16px 20px',
-            borderRadius: '16px',
-            fontSize: '15px',
-          }
-        }}
-      />
+      <AppToaster />
       </AuthProvider>
     </QueryClientProvider>
   );

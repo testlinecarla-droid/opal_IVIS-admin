@@ -1,5 +1,5 @@
-import type { ApiJob, JobStatus } from '../../interfaces/job.interface';
-import { formatDateTime } from '../../utils/format';
+import type { ApiJob, JobStatus } from '@/types/job.interface';
+import { formatDateTime } from '@/utils/format';
 import type { JobDetailView, JobListItem, JobTabFilter } from './types';
 
 export function mapJobStatusToTab(status: JobStatus): JobTabFilter {

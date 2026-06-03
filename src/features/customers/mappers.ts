@@ -1,4 +1,4 @@
-import type { ApiTransactionCustomer } from '../../interfaces/customer-transaction.interface';
+import type { ApiTransactionCustomer } from '@/types/customer-transaction.interface';
 import type { CustomerListItem } from './types';
 
 export function toCustomerListItem(row: ApiTransactionCustomer): CustomerListItem {

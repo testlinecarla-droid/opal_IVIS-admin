@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { appointmentService } from '../../../api/services/appointment.service';
-import { getApiErrorMessage, getLoadApiErrorMessage } from '../../../api/apiResponse';
-import { useDebounce } from '../../../hooks/useDebounce';
+import { appointmentService } from '@/features/appointments/api/appointments.api';
+import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
+import { useDebounce } from '@/hooks/useDebounce';
 import type {
   CreateAppointmentPayload,
   UpdateAppointmentPayload,
-} from '../../../interfaces/appointment.interface';
-import type { ApiAppointment } from '../../../interfaces/appointment.interface';
+} from '@/types/appointment.interface';
+import type { ApiAppointment } from '@/types/appointment.interface';
 import { toAppointmentCalendarItem, toAppointmentListRow } from '../mappers';
 import type { AppointmentCalendarItem, AppointmentListRow } from '../types';
 

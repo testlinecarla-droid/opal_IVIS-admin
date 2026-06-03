@@ -1,4 +1,4 @@
-import type { ApiTransactionCustomer } from '../../interfaces/customer-transaction.interface';
+import type { ApiTransactionCustomer } from '@/types/customer-transaction.interface';
 
 export interface CustomerListItem {
   id: string;

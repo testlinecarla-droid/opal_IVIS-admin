@@ -1,5 +1,5 @@
 import { PERMISSIONS, type Permission } from './permissions';
-import { ROUTES } from '../router/routes';
+import { ROUTES } from '@/constants/routes';
 
 export type NavPermissionEntry = {
   permissions: Permission[];

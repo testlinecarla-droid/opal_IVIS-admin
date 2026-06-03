@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { roleService } from '../../../api/services/role.service';
-import { permissionProfileService } from '../../../api/services/permission-profile.service';
-import { getApiErrorMessage, getLoadApiErrorMessage } from '../../../api/apiResponse';
-import { useDebounce } from '../../../hooks/useDebounce';
+import { roleService } from '@/features/users/api/roles.api';
+import { permissionProfileService } from '@/features/users/api/permission-profiles.api';
+import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
+import { useDebounce } from '@/hooks/useDebounce';
 import {
   toRoleListItem,
   toCreatePermissionProfilePayload,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { dashboardService } from '../../../api/services/dashboard.service';
-import type { DashboardStats } from '../../../interfaces/dashboard.interface';
+import { dashboardService } from '@/features/dashboard/api/dashboard.api';
+import type { DashboardStats } from '@/types/dashboard.interface';
 
 export interface DashboardStatCard {
   title: string;

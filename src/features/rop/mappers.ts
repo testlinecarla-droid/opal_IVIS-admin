@@ -1,4 +1,4 @@
-import type { ApiRopVerification } from '../../interfaces/rop-verification.interface';
+import type { ApiRopVerification } from '@/types/rop-verification.interface';
 import type { RopVerificationListItem } from './types';
 
 export function toRopVerificationListItem(row: ApiRopVerification): RopVerificationListItem {

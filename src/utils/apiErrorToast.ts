@@ -1,5 +1,5 @@
 import { toast } from 'sonner';
-import { getApiErrorMessage, shouldShowApiErrorToast } from '@/api/apiResponse';
+import { getApiErrorMessage, shouldShowApiErrorToast } from '@/lib/apiResponse';
 
 export function toastApiError(
   error: unknown,

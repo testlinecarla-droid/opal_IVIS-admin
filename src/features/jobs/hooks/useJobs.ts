@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { jobService } from '../../../api/services/job.service';
-import { getApiErrorMessage, getLoadApiErrorMessage } from '../../../api/apiResponse';
-import { useDebounce } from '../../../hooks/useDebounce';
-import type { ApiJob } from '../../../interfaces/job.interface';
+import { jobService } from '@/features/jobs/api/jobs.api';
+import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
+import { useDebounce } from '@/hooks/useDebounce';
+import type { ApiJob } from '@/types/job.interface';
 import { toJobDetailView, toJobListItem } from '../mappers';
 import type { JobDetailView, JobListItem, JobTabFilter } from '../types';
 

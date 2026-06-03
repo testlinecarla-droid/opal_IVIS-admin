@@ -1,4 +1,4 @@
-import type { ApiPaymentTransaction } from '../../interfaces/payment-transaction.interface';
+import type { ApiPaymentTransaction } from '@/types/payment-transaction.interface';
 
 export interface PaymentTransactionListItem {
   id: string;

@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { DayPicker } from "react-day-picker";
 import { cn } from "../../utils/cn";
-import type { CalendarProps } from "../../interfaces/ui.interfaces";
+import type { CalendarProps } from '@/types/ui.interfaces';
 
 export function Calendar({
   className,

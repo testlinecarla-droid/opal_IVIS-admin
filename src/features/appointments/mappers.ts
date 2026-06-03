@@ -1,5 +1,5 @@
-import type { ApiAppointment } from '../../interfaces/appointment.interface';
-import { formatDateShort, formatTime12h } from '../../utils/format';
+import type { ApiAppointment } from '@/types/appointment.interface';
+import { formatDateShort, formatTime12h } from '@/utils/format';
 import type { AppointmentCalendarItem, AppointmentListRow } from './types';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

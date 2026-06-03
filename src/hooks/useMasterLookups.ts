@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { masterService } from '../api/services/master.service';
-import type { ApiAdminPc } from '../interfaces/admin-pc.interface';
-import type { ApiCamera } from '../interfaces/camera.interface';
-import type { ApiCentre } from '../interfaces/centre.interface';
-import type { ApiLine } from '../interfaces/line.interface';
-import type { ApiPayment } from '../interfaces/payment.interface';
+import { masterService } from '@/features/masters/api/masters.api';
+import type { ApiAdminPc } from '@/types/admin-pc.interface';
+import type { ApiCamera } from '@/types/camera.interface';
+import type { ApiCentre } from '@/types/centre.interface';
+import type { ApiLine } from '@/types/line.interface';
+import type { ApiPayment } from '@/types/payment.interface';
 
 export function useMasterLookups() {
   const [centres, setCentres] = useState<ApiCentre[]>([]);

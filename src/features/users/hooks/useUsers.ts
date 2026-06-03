@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { userService } from '../../../api/services/user.service';
-import { getApiErrorMessage, getLoadApiErrorMessage } from '../../../api/apiResponse';
-import { useDebounce } from '../../../hooks/useDebounce';
+import { userService } from '@/features/users/api/users.api';
+import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
+import { useDebounce } from '@/hooks/useDebounce';
 import { toUserListItem, toCreatePayload, toUpdatePayload } from '../mappers';
 import type { UserFormData, UserListItem } from '../types';
 

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
-import type { AppState, InspectionReport } from '../interfaces/store.interface';
+import type { AppState, InspectionReport } from '@/types/store.interface';
 
 // --- MOCK DATABASE ENTRIES ---
 const MOCK_REPORTS: InspectionReport[] = [

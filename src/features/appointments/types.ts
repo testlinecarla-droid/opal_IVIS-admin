@@ -1,4 +1,4 @@
-import type { ApiAppointment } from '../../interfaces/appointment.interface';
+import type { ApiAppointment } from '@/types/appointment.interface';
 
 export interface AppointmentCalendarItem {
   id: string;

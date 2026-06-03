@@ -1,6 +1,6 @@
 "use client";
 
-import UnauthorizedPage from '@/views/UnauthorizedPage';
+import UnauthorizedPage from '@/components/feedback/UnauthorizedPage';
 
 export default function Unauthorized() {
   return <UnauthorizedPage />;

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { cn } from '../../utils/cn';
-import type { FilterDropdownProps } from '../../interfaces/ui.interfaces';
+import type { FilterDropdownProps } from '@/types/ui.interfaces';
 
 export function FilterDropdown({
   fields,

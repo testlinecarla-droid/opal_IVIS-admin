@@ -1,6 +1,6 @@
 import type { Permission } from '../constants/permissions';
 import { resolvePermissionsForRole } from '../constants/rolePermissions';
-import type { LoginResponse } from '../interfaces/auth.interface';
+import type { LoginResponse } from '@/types/auth.interface';
 import { setPermissions, setRefreshToken, setToken, setUser, type StoredAuthUser } from './storage';
 
 export const AUTH_SESSION_UPDATED_EVENT = 'ivis-auth-session-updated';

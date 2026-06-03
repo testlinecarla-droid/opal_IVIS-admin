@@ -9,7 +9,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer';
-import type { SideDrawerProps, SideDrawerSize } from '@/interfaces/ui.interfaces';
+import type { SideDrawerProps, SideDrawerSize } from '@/types/ui.interfaces';
 
 const sizeClassName: Record<SideDrawerSize, string> = {
   sm: 'sm:max-w-[min(480px,95vw)]',

@@ -1,8 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { ApiAnprCapture } from '../../interfaces/anpr-capture.interface';
-import type { ApiAppointment } from '../../interfaces/appointment.interface';
-import type { ApiPaymentTransaction } from '../../interfaces/payment-transaction.interface';
-import { clearIntakeSession, loadIntakeSession, saveIntakeSession } from '../../utils/intakeStorage';
+import type { ApiAnprCapture } from '@/types/anpr-capture.interface';
+import type { ApiAppointment } from '@/types/appointment.interface';
+import type { ApiPaymentTransaction } from '@/types/payment-transaction.interface';
+import { clearIntakeSession, loadIntakeSession, saveIntakeSession } from '@/utils/intakeStorage';
 
 export interface IntakeState {
   anprCaptureId?: string;

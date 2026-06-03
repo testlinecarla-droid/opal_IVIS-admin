@@ -1,4 +1,4 @@
-import type { ApiRopVerification } from '../../interfaces/rop-verification.interface';
+import type { ApiRopVerification } from '@/types/rop-verification.interface';
 
 export interface RopVerificationListItem {
   id: string;

@@ -1,4 +1,4 @@
-import type { RoleAccessMatrix } from '../../constants/roleAccessMatrix';
+import type { RoleAccessMatrix } from '@/constants/roleAccessMatrix';
 
 export interface UserListItem {
   id: string;

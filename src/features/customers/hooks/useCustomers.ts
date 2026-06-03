@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { customerTransactionService } from '../../../api/services/customer-transaction.service';
-import { getApiErrorMessage, getLoadApiErrorMessage } from '../../../api/apiResponse';
-import { useDebounce } from '../../../hooks/useDebounce';
+import { customerTransactionService } from '@/features/customers/api/customers.api';
+import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
+import { useDebounce } from '@/hooks/useDebounce';
 import type {
   CreateTransactionCustomerPayload,
   UpdateTransactionCustomerPayload,
-} from '../../../interfaces/customer-transaction.interface';
+} from '@/types/customer-transaction.interface';
 import { toCustomerListItem } from '../mappers';
 import type { CustomerListItem } from '../types';
 

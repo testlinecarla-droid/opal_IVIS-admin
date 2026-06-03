@@ -1,4 +1,4 @@
-import type { ApiJob, JobStatus } from '../../interfaces/job.interface';
+import type { ApiJob, JobStatus } from '@/types/job.interface';
 
 export type JobTabFilter = 'Job Queue' | 'Pending' | 'In progress' | 'Redo Test' | 'Completed';
 

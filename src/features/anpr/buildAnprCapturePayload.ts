@@ -1,4 +1,4 @@
-import type { CreateAnprCapturePayload } from '@/interfaces/anpr-capture.interface';
+import type { CreateAnprCapturePayload } from '@/types/anpr-capture.interface';
 
 export function buildAnprCapturePayload(
   plateNumber: string,

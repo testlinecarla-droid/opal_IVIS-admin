@@ -3,8 +3,8 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { AuthRouteFallback } from '@/components/ui/AuthRouteFallback';
-import { useAuth } from '@/features/auth/AuthProvider';
-import { ROUTES } from '@/router/routes';
+import { useAuth } from '@/features/auth/components/AuthProvider';
+import { ROUTES } from '@/constants/routes';
 import { resolveLandingRoute } from '@/utils/landingRoute';
 
 export default function RootPage() {

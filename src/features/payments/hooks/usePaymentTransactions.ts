@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { paymentTransactionService } from '../../../api/services/payment-transaction.service';
-import { getApiErrorMessage, getLoadApiErrorMessage } from '../../../api/apiResponse';
-import { useDebounce } from '../../../hooks/useDebounce';
+import { paymentTransactionService } from '@/features/payments/api/payments.api';
+import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
+import { useDebounce } from '@/hooks/useDebounce';
 import type {
   ApiPaymentTransaction,
   CreatePaymentTransactionPayload,
-} from '../../../interfaces/payment-transaction.interface';
+} from '@/types/payment-transaction.interface';
 import { toPaymentTransactionListItem } from '../mappers';
 import type { PaymentTransactionListItem } from '../types';
 

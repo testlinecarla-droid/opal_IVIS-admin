@@ -2,8 +2,8 @@
 
 import React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { IntakeProvider } from '../../features/intake/IntakeContext';
-import { ROUTES } from '../../router/routes';
+import { IntakeProvider } from '@/features/intake/IntakeContext';
+import { ROUTES } from '@/constants/routes';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 
