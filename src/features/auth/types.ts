@@ -8,5 +8,7 @@ export interface AuthContextValue {
   user: StoredAuthUser | null;
   permissions: Permission[];
   bootstrap: () => Promise<void>;
+  /** Re-read tokens from storage after login (same tab). */
+  refreshSession: () => void;
   logout: () => Promise<void>;
 }

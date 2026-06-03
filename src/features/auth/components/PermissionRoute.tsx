@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { AuthRouteFallback } from '@/components/ui/AuthRouteFallback';
 import { ROUTES } from '@/constants/routes';
 import type { Permission } from '@/constants/permissions';
+import { useAuth } from '@/features/auth/components/AuthProvider';
 import { usePermissions } from '@/hooks/usePermissions';
+import { resolveLandingRoute } from '@/utils/landingRoute';
 
 interface PermissionRouteProps {
   children: React.ReactNode;
@@ -14,21 +17,41 @@ interface PermissionRouteProps {
 
 const PermissionRoute = ({ children, required, match = 'any' }: PermissionRouteProps) => {
   const router = useRouter();
+  const pathname = usePathname();
+  const { status } = useAuth();
   const { hasAnyPermission, hasAllPermissions } = usePermissions();
   const [isAllowed, setIsAllowed] = useState<boolean | null>(null);
 
   useEffect(() => {
+    if (status === 'loading') {
+      return;
+    }
+    if (status === 'unauthenticated') {
+      return;
+    }
+
     const keys = Array.isArray(required) ? required : [required];
     const allowed = match === 'all' ? hasAllPermissions(...keys) : hasAnyPermission(...keys);
-    if (!allowed) {
-      router.replace(ROUTES.UNAUTHORIZED);
-    } else {
+    if (allowed) {
       setIsAllowed(true);
+      return;
     }
-  }, [required, match, hasAnyPermission, hasAllPermissions, router]);
 
-  if (isAllowed === null) {
-    return null;
+    const landing = resolveLandingRoute();
+    if (landing !== ROUTES.UNAUTHORIZED && landing !== pathname) {
+      window.location.replace(landing);
+      return;
+    }
+
+    router.replace(ROUTES.UNAUTHORIZED);
+  }, [required, match, hasAnyPermission, hasAllPermissions, router, status, pathname]);
+
+  if (status === 'loading' || isAllowed === null) {
+    return <AuthRouteFallback message="Checking access..." />;
+  }
+
+  if (!isAllowed) {
+    return <AuthRouteFallback message="Redirecting..." />;
   }
 
   return <>{children}</>;

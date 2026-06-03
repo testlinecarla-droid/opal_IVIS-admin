@@ -10,10 +10,12 @@ export function applyAuthSession(data: LoginResponse): void {
   setRefreshToken(data.refreshToken);
   setUser(data.user as StoredAuthUser);
 
-  const fromApi = data.permissions ?? [];
+  const fromApi = (data.permissions ?? []).filter(
+    (key): key is Permission => typeof key === 'string' && key.length > 0,
+  );
   const permissions: Permission[] =
     fromApi.length > 0
-      ? (fromApi as Permission[])
+      ? fromApi
       : resolvePermissionsForRole(data.user.role);
 
   setPermissions(permissions);

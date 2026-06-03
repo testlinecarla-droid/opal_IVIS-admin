@@ -56,18 +56,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('loading');
 
     const refreshToken = getRefreshToken();
+    const accessToken = getToken();
+
     if (!refreshToken) {
-      if (getToken()) {
+      if (accessToken) {
         clearAuth();
       }
       applyUnauthenticated();
       return;
     }
 
+    if (accessToken) {
+      applyAuthenticated();
+    }
+
     try {
       await authService.restoreSession(refreshToken);
       applyAuthenticated();
     } catch {
+      if (accessToken) {
+        applyAuthenticated();
+        return;
+      }
       clearAuth();
       applyUnauthenticated();
     }
@@ -99,15 +109,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(AUTH_SESSION_UPDATED_EVENT, onSessionUpdated);
   }, [applyAuthenticated, applyUnauthenticated]);
 
+  const refreshSession = useCallback(() => {
+    if (getToken() && getRefreshToken()) {
+      applyAuthenticated();
+    } else {
+      applyUnauthenticated();
+    }
+  }, [applyAuthenticated, applyUnauthenticated]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
       user,
       permissions,
       bootstrap,
+      refreshSession,
       logout,
     }),
-    [status, user, permissions, bootstrap, logout],
+    [status, user, permissions, bootstrap, refreshSession, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

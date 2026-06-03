@@ -1,24 +1,25 @@
 "use client";
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import { AuthRouteFallback } from '@/components/ui/AuthRouteFallback';
 import { useAuth } from '@/features/auth/components/AuthProvider';
-import { resolveLandingRoute } from '@/utils/landingRoute';
+import { redirectAfterLogin } from '@/utils/authRedirect';
 
 interface PublicRouteProps {
   children: React.ReactNode;
 }
 
 const PublicRoute = ({ children }: PublicRouteProps) => {
-  const router = useRouter();
   const { status } = useAuth();
+  const redirectStarted = useRef(false);
 
   useEffect(() => {
-    if (status === 'authenticated') {
-      router.replace(resolveLandingRoute());
+    if (status !== 'authenticated' || redirectStarted.current) {
+      return;
     }
-  }, [status, router]);
+    redirectStarted.current = true;
+    redirectAfterLogin();
+  }, [status]);
 
   if (status === 'loading') {
     return <AuthRouteFallback message="Checking session..." />;

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AuthRouteFallback } from '@/components/ui/AuthRouteFallback';
 import { useAuth } from '@/features/auth/components/AuthProvider';
 import { ROUTES } from '@/constants/routes';
-import { resolveLandingRoute } from '@/utils/landingRoute';
+import { redirectAfterLogin } from '@/utils/authRedirect';
 
 export default function RootPage() {
   const router = useRouter();
@@ -15,9 +15,11 @@ export default function RootPage() {
     if (status === 'loading') {
       return;
     }
-    router.replace(
-      status === 'authenticated' ? resolveLandingRoute() : ROUTES.LOGIN,
-    );
+    if (status === 'authenticated') {
+      redirectAfterLogin();
+    } else {
+      router.replace(ROUTES.LOGIN);
+    }
   }, [status, router]);
 
   return <AuthRouteFallback message="Starting application..." />;

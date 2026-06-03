@@ -1,55 +1,36 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback } from 'react';
 import { PERMISSIONS, type Permission } from '../constants/permissions';
-import { AUTH_SESSION_UPDATED_EVENT } from '../utils/authSession';
-import { getToken, getUser, getPermissions } from '../utils/storage';
+import { useAuth } from '@/features/auth/components/AuthProvider';
 
 /**
- * Hook to check user permissions from stored auth session (permission profile via login API).
+ * Permission checks from AuthProvider session (login / refresh / storage).
  */
 export function usePermissions() {
-  const [revision, setRevision] = useState(0);
-
-  useEffect(() => {
-    const onSessionUpdated = () => setRevision((n) => n + 1);
-    window.addEventListener(AUTH_SESSION_UPDATED_EVENT, onSessionUpdated);
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === 'auth_permissions' || e.key === 'auth_token') {
-        setRevision((n) => n + 1);
-      }
-    };
-    window.addEventListener('storage', onStorage);
-    return () => {
-      window.removeEventListener(AUTH_SESSION_UPDATED_EVENT, onSessionUpdated);
-      window.removeEventListener('storage', onStorage);
-    };
-  }, []);
-
-  const isAuthenticated = useMemo(() => !!getToken(), [revision]);
-  const user = useMemo(() => getUser(), [revision]);
-  const permissions = useMemo(() => getPermissions(), [revision]);
+  const { status, user, permissions } = useAuth();
+  const isAuthenticated = status === 'authenticated';
 
   const hasPermission = useCallback(
     (permission: Permission): boolean => {
-      if (!getToken()) return false;
+      if (!isAuthenticated) return false;
       return permissions.includes(permission);
     },
-    [permissions],
+    [isAuthenticated, permissions],
   );
 
   const hasAnyPermission = useCallback(
     (...keys: Permission[]): boolean => {
-      if (!getToken()) return false;
+      if (!isAuthenticated) return false;
       return keys.some((key) => permissions.includes(key));
     },
-    [permissions],
+    [isAuthenticated, permissions],
   );
 
   const hasAllPermissions = useCallback(
     (...keys: Permission[]): boolean => {
-      if (!getToken()) return false;
+      if (!isAuthenticated) return false;
       return keys.every((key) => permissions.includes(key));
     },
-    [permissions],
+    [isAuthenticated, permissions],
   );
 
   const hasRole = useCallback(

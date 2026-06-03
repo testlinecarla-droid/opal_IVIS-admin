@@ -24,53 +24,69 @@ export interface StoredAuthUser {
   line_ids?: string[];
 }
 
+function canUseStorage(): boolean {
+  return typeof window !== 'undefined';
+}
+
 export const getToken = (): string | null => {
+  if (!canUseStorage()) return null;
   return localStorage.getItem(TOKEN_KEY);
 };
 
 export const setToken = (token: string): void => {
+  if (!canUseStorage()) return;
   localStorage.setItem(TOKEN_KEY, token);
 };
 
 export const removeToken = (): void => {
+  if (!canUseStorage()) return;
   localStorage.removeItem(TOKEN_KEY);
 };
 
 export const getRefreshToken = (): string | null => {
+  if (!canUseStorage()) return null;
   return localStorage.getItem(REFRESH_TOKEN_KEY);
 };
 
 export const setRefreshToken = (token: string): void => {
+  if (!canUseStorage()) return;
   localStorage.setItem(REFRESH_TOKEN_KEY, token);
 };
 
 export const removeRefreshToken = (): void => {
+  if (!canUseStorage()) return;
   localStorage.removeItem(REFRESH_TOKEN_KEY);
 };
 
 export const getUser = (): StoredAuthUser | null => {
+  if (!canUseStorage()) return null;
   const user = localStorage.getItem(USER_KEY);
   return user ? JSON.parse(user) : null;
 };
 
 export const setUser = (user: StoredAuthUser): void => {
+  if (!canUseStorage()) return;
   localStorage.setItem(USER_KEY, JSON.stringify(user));
 };
 
 export const removeUser = (): void => {
+  if (!canUseStorage()) return;
   localStorage.removeItem(USER_KEY);
 };
 
 export const getPermissions = (): Permission[] => {
+  if (!canUseStorage()) return [];
   const raw = localStorage.getItem(PERMISSIONS_KEY);
   return raw ? JSON.parse(raw) : [];
 };
 
 export const setPermissions = (permissions: Permission[]): void => {
+  if (!canUseStorage()) return;
   localStorage.setItem(PERMISSIONS_KEY, JSON.stringify(permissions));
 };
 
 export const removePermissions = (): void => {
+  if (!canUseStorage()) return;
   localStorage.removeItem(PERMISSIONS_KEY);
 };
 
@@ -79,5 +95,7 @@ export const clearAuth = (): void => {
   removeRefreshToken();
   removeUser();
   removePermissions();
-  window.dispatchEvent(new Event('ivis-auth-session-updated'));
+  if (canUseStorage()) {
+    window.dispatchEvent(new Event('ivis-auth-session-updated'));
+  }
 };

@@ -2,11 +2,11 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ROUTES } from '@/constants/routes';
 import { authService } from '@/features/auth/api/auth.api';
-import { resolveLandingRoute } from '@/utils/landingRoute';
+import { useAuth } from '@/features/auth/components/AuthProvider';
+import { redirectAfterLogin } from '@/utils/authRedirect';
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { isEmail, isRequired } from '@/utils/validators';
 import { staticAssetUrl } from '@/utils/staticAsset';
@@ -18,8 +18,7 @@ const OPAL_LOGO_URL = staticAssetUrl(opalImg);
 const LOGIN_BG_URL = staticAssetUrl(loginRightBg);
 
 const LoginPage: React.FC = () => {
-  const router = useRouter();
-  const navigate = (path: string) => router.push(path);
+  const { refreshSession } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -57,8 +56,11 @@ const LoginPage: React.FC = () => {
 
     try {
       await authService.login({ email: email.trim(), password });
+      refreshSession();
       toast.success('Successfully signed in.');
-      navigate(resolveLandingRoute());
+      setIsLoading(false);
+      redirectAfterLogin();
+      return;
     } catch (err: unknown) {
       const status =
         err &&
