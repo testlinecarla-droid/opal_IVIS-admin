@@ -84,7 +84,7 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
         <h3 className="text-base font-bold text-[#111827]">Entry details</h3>
 
         <div>
-          <label className={labelClass}>Plate Number *</label>
+          <label className={labelClass}>Plate Number <span className="text-red-500">*</span></label>
           <input
             type="text"
             value={form.plate}
@@ -96,7 +96,7 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
         </div>
 
         <div>
-          <label className={labelClass}>Appointment Day *</label>
+          <label className={labelClass}>Appointment Day <span className="text-red-500">*</span></label>
           <select
             value={form.day}
             onChange={(e) => onFormChange('day', e.target.value)}
@@ -111,7 +111,7 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
         </div>
 
         <div>
-          <label className={labelClass}>Customer Name *</label>
+          <label className={labelClass}>Customer Name <span className="text-red-500">*</span></label>
           <input
             type="text"
             value={form.customerName}
@@ -123,7 +123,7 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
         </div>
 
         <div>
-          <label className={labelClass}>Phone Number *</label>
+          <label className={labelClass}>Phone Number <span className="text-red-500">*</span></label>
           <input
             type="tel"
             value={form.phoneNumber}
@@ -135,7 +135,7 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
         </div>
 
         <div>
-          <label className={labelClass}>Vehicle Type *</label>
+          <label className={labelClass}>Vehicle Type <span className="text-red-500">*</span></label>
           <select
             value={form.type}
             onChange={(e) => onFormChange('type', e.target.value)}
@@ -153,7 +153,7 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
         </div>
 
         <div>
-          <label className={labelClass}>Vehicle No *</label>
+          <label className={labelClass}>Vehicle No <span className="text-red-500">*</span></label>
           <input
             type="text"
             value={form.vehicleNo}
@@ -193,7 +193,7 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
         <h3 className="text-base font-bold text-[#111827]">Add Payment</h3>
 
         <div>
-          <label className={labelClass}>Phone *</label>
+          <label className={labelClass}>Phone <span className="text-red-500">*</span></label>
           <input
             type="tel"
             value={payment.phone}

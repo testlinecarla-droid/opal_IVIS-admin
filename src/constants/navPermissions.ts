@@ -39,7 +39,7 @@ export const MENU_PERMISSIONS: Record<string, NavPermissionEntry> = {
   'Admin PC': { permissions: [PERMISSIONS.MASTERS_VIEW] },
   'Camera / ANPR': { permissions: [PERMISSIONS.MASTERS_VIEW] },
   'Center Setup': { permissions: [PERMISSIONS.CONFIGURATION_VIEW] },
-  Charges: { permissions: [PERMISSIONS.CONFIGURATION_VIEW] },
+  Charges: { permissions: [PERMISSIONS.MASTERS_VIEW] },
   'Manual Tests': { permissions: [PERMISSIONS.CONFIGURATION_VIEW] },
   ANPR: { permissions: [PERMISSIONS.CONFIGURATION_VIEW] },
 };
@@ -65,6 +65,7 @@ export const ROUTE_PERMISSIONS: Record<string, NavPermissionEntry> = {
   [ROUTES.USERS_MANAGEMENT]: MENU_PERMISSIONS.Users,
   [ROUTES.USERS_ROLES]: MENU_PERMISSIONS.Roles,
   [ROUTES.CONFIGURATION]: MENU_PERMISSIONS.Configuration,
+  [ROUTES.MASTER_CHARGES]: MENU_PERMISSIONS.Charges,
 };
 
 /** Priority order for post-login landing when user lacks dashboard access */

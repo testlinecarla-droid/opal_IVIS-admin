@@ -312,7 +312,7 @@ export function DataTable<TData>({
                       className={cn(
                         "px-6 py-3.5 text-[12.5px] text-[#667085] select-none",
                         headerWeightClassName,
-                        isSortable ? "cursor-pointer hover:text-neutral-900 transition-colors" : ""
+                        isSortable ? "cursor-pointer" : ""
                       )}
                     >
                       <span className="inline-flex items-center gap-1">
