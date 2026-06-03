@@ -1,6 +1,6 @@
 /**
  * Mirrors IVIS-Backend `common/auth/role-permissions.ts` module map.
- * Keeps admin role UI aligned with `core.role_access.access` JSON.
+ * Keeps admin role UI aligned with `core.permissions.access` JSON.
  */
 export const ROLE_ACCESS_MODULES = [
   'job_management',

@@ -4,7 +4,7 @@ import { AUTH_SESSION_UPDATED_EVENT } from '../utils/authSession';
 import { getToken, getUser, getPermissions } from '../utils/storage';
 
 /**
- * Hook to check user permissions from stored auth session (DB role_access via login API).
+ * Hook to check user permissions from stored auth session (permission profile via login API).
  */
 export function usePermissions() {
   const [revision, setRevision] = useState(0);

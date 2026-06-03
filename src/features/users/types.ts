@@ -18,6 +18,7 @@ export interface UserListItem {
 
 export interface RoleListItem {
   id: string;
+  permissionId: string;
   name: string;
   created: string;
   permissions: string[];

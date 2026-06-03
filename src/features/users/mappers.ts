@@ -1,17 +1,21 @@
-import type { ApiUser, CreateUserPayload, UpdateUserPayload } from '../../api/services/user.service';
-import type { ApiRoleAccess } from '../../api/services/role.service';
+import type { ApiUser, CreateUserPayload, UpdateUserPayload } from '../../interfaces/user.interface';
+import type { ApiRole } from '../../interfaces/role.interface';
 import type { UserFormData, UserListItem, RoleListItem, RoleFormData } from './types';
 import {
   matrixFromFlatPermissions,
   resolveFlatPermissionsFromMatrix,
 } from '../../constants/roleAccessMatrix';
-import type { CreateRoleAccessPayload, UpdateRoleAccessPayload } from '../../interfaces/role.interface';
+import type { CreatePermissionProfilePayload, UpdatePermissionProfilePayload } from '../../interfaces/permission-profile.interface';
+
+function resolveRoleName(user: ApiUser): string {
+  return user.role?.role_name ?? user.roleAccess?.role_name ?? '—';
+}
 
 export function toUserListItem(user: ApiUser): UserListItem {
   const created = user.created_at
     ? new Date(user.created_at).toISOString().split('T')[0]
     : '—';
-  const roleName = user.roleAccess?.role_name ?? '—';
+  const roleName = resolveRoleName(user);
   const primaryLine = user.lines?.[0];
   const lineNames = user.lines?.map((l) => l.name).filter(Boolean).join(', ') ?? '—';
 
@@ -32,59 +36,73 @@ export function toUserListItem(user: ApiUser): UserListItem {
   };
 }
 
-export function toRoleListItem(role: ApiRoleAccess): RoleListItem {
+const EMPTY_ACCESS_MATRIX = matrixFromFlatPermissions([]);
+
+export function toRoleListItem(role: ApiRole): RoleListItem {
   const created = role.created_at
     ? new Date(role.created_at).toISOString().split('T')[0]
     : '—';
-  const permissions = resolveFlatPermissionsFromMatrix(role.access);
+  const access = role.permission?.access ?? EMPTY_ACCESS_MATRIX;
+  const permissions = resolveFlatPermissionsFromMatrix(access);
 
   return {
     id: role.id,
+    permissionId: role.permission_id,
     name: role.role_name,
     created,
     permissions,
-    access: role.access,
+    access,
   };
 }
 
-export function toCreateRolePayload(form: RoleFormData): CreateRoleAccessPayload {
+export function toCreatePermissionProfilePayload(form: RoleFormData): CreatePermissionProfilePayload {
   return {
-    role_name: form.role_name.trim(),
+    name: `${form.role_name.trim()} Access`,
     access: matrixFromFlatPermissions(form.permissions),
   };
 }
 
-export function toUpdateRolePayload(form: RoleFormData): UpdateRoleAccessPayload {
+export function toUpdatePermissionProfilePayload(form: RoleFormData): UpdatePermissionProfilePayload {
   return {
-    role_name: form.role_name.trim(),
+    name: `${form.role_name.trim()} Access`,
     access: matrixFromFlatPermissions(form.permissions),
   };
 }
 
-export function toCreatePayload(
-  form: UserFormData,
-  roleAccessId: string,
-): CreateUserPayload {
+export function toCreateRolePayload(
+  form: RoleFormData,
+  permissionId: string,
+): { role_name: string; permission_id: string } {
+  return {
+    role_name: form.role_name.trim(),
+    permission_id: permissionId,
+  };
+}
+
+export function toUpdateRolePayload(form: RoleFormData): { role_name: string } {
+  return {
+    role_name: form.role_name.trim(),
+  };
+}
+
+export function toCreatePayload(form: UserFormData, roleId: string): CreateUserPayload {
   return {
     user_code: form.user_code.trim().toUpperCase(),
     user_name: form.name.trim(),
     email: form.email.trim().toLowerCase(),
-    role_access_id: roleAccessId,
+    role_id: roleId,
     password: form.password,
     center_id: form.centre || undefined,
     line_ids: form.line ? [form.line] : undefined,
   };
 }
 
-export function toUpdatePayload(
-  form: UserFormData,
-  roleAccessId?: string,
-): UpdateUserPayload {
+export function toUpdatePayload(form: UserFormData, roleId?: string): UpdateUserPayload {
   return {
     user_name: form.name.trim(),
     email: form.email.trim().toLowerCase(),
     user_code: form.user_code.trim().toUpperCase(),
-    ...(roleAccessId ? { role_access_id: roleAccessId } : {}),
+    ...(roleId ? { role_id: roleId } : {}),
     center_id: form.centre || null,
     line_ids: form.line ? [form.line] : [],
   };

@@ -44,4 +44,8 @@ export const authService = {
       clearAuth();
     }
   },
+
+  forgotPassword: async (email: string): Promise<void> => {
+    await axiosInstance.post(ENDPOINTS.AUTH.FORGOT_PASSWORD, { email });
+  },
 };

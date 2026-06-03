@@ -3,6 +3,7 @@ node_modules/
 
 # Build output
 dist/
+.next/
 
 # Environment files
 .env
@@ -14,6 +15,10 @@ dist/
 # Editor
 .vscode/
 .idea/
+.cursor/
+.agents/
+.gemini/
+.gemini.md
 *.swp
 *.swo
 

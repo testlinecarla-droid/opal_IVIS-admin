@@ -47,11 +47,11 @@ export function useUsers() {
     setPage(1);
   }, [debouncedSearch]);
 
-  const createUser = async (form: UserFormData, roleAccessId: string): Promise<boolean> => {
+  const createUser = async (form: UserFormData, roleId: string): Promise<boolean> => {
     setIsSubmitting(true);
     setError(null);
     try {
-      await userService.create(toCreatePayload(form, roleAccessId));
+      await userService.create(toCreatePayload(form, roleId));
       await fetchUsers();
       return true;
     } catch (err) {
@@ -65,12 +65,12 @@ export function useUsers() {
   const updateUser = async (
     id: string,
     form: UserFormData,
-    roleAccessId?: string,
+    roleId?: string,
   ): Promise<boolean> => {
     setIsSubmitting(true);
     setError(null);
     try {
-      await userService.update(id, toUpdatePayload(form, roleAccessId));
+      await userService.update(id, toUpdatePayload(form, roleId));
       await fetchUsers();
       return true;
     } catch (err) {

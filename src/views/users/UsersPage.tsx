@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ROUTES } from '../../router/routes';
 import { useUsers } from '../../features/users/hooks/useUsers';
 import { FilterDropdown } from '../../components/ui/FilterDropdown';
@@ -228,6 +228,7 @@ const UsersPage: React.FC = () => {
   const usersHook = useUsers();
   const rolesHook = useRoles();
   const pathname = usePathname() || '';
+  const router = useRouter();
 
   const activeTab = pathname === ROUTES.USERS_ROLES ? 'roles' : 'users';
 
@@ -513,8 +514,7 @@ const UsersPage: React.FC = () => {
   };
 
   const handleOpenView = (user: UserListItem) => {
-    setSelectedUser(user);
-    setShowViewModal(true);
+    router.push(ROUTES.USER_DETAIL.replace(':id', user.id));
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -564,9 +564,9 @@ const UsersPage: React.FC = () => {
     }
 
     const selectedRole = rolesHook.roles.find((r) => r.name === formData.role);
-    const roleAccessId = selectedRole?.id;
+    const roleId = selectedRole?.id;
 
-    const ok = await usersHook.updateUser(selectedUser.id, formData, roleAccessId);
+    const ok = await usersHook.updateUser(selectedUser.id, formData, roleId);
     if (ok) {
       setShowEditModal(false);
       setSelectedUser(null);
@@ -631,7 +631,11 @@ const UsersPage: React.FC = () => {
     e.preventDefault();
     if (!roleToEdit) return;
     setFormError(null);
-    const ok = await rolesHook.updateRole(roleToEdit.id, roleFormData);
+    const ok = await rolesHook.updateRole(
+      roleToEdit.id,
+      roleFormData,
+      roleToEdit.permissionId,
+    );
     if (ok) {
       setShowEditRoleModal(false);
       setRoleToEdit(null);

@@ -1,5 +1,8 @@
+"use client";
+
 import React, { useEffect, useState } from 'react';
 import incressingLogo from '../../assets/images/Png/incressing_logo.png';
+import { useDashboard } from '../../features/dashboard/hooks/useDashboard';
 
 // AnimatedNumber component for count-up effect
 const AnimatedNumber = ({ target }: { target: number }) => {
@@ -64,13 +67,7 @@ const DASH_PAGE_SIZE = 10;
 
 const DashboardPage: React.FC = () => {
   const [dashPage, setDashPage] = React.useState(1);
-  const stats = [
-    { title: 'Vehicles Today', value: '184', subText: 'yesterday-130', trend: '+12%', showTrendIcon: true },
-    { title: 'Pass', value: '184', subText: 'yesterday-130', trend: '+12%', showTrendIcon: true },
-    { title: 'Fail', value: '184', subText: 'yesterday-130', trend: '+12%', showTrendIcon: true },
-    { title: 'In-Progress', value: '184', subText: 'yesterday-130', trend: '+12%', showTrendIcon: true },
-    { title: 'Camera Status', value: '10/15', subText: 'Active', trend: '+12%', showTrendIcon: true },
-  ];
+  const { stats, isLoading, error, usingFallback } = useDashboard();
 
   const vehicles: VehicleRecord[] = [
     { plate: 'OM-1004', type: 'Sedan', stage: 'Emissions', waiting: '4m', priority: 'High' },
@@ -135,8 +132,13 @@ const DashboardPage: React.FC = () => {
 
   return (
     <div className="w-full" style={{ paddingLeft: '20px', paddingRight: '20px', boxSizing: 'border-box' }}>
+      {usingFallback && error && (
+        <p className="mb-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          {error}
+        </p>
+      )}
       {/* Stats Grid */}
-      <div className="grid grid-cols-5 gap-4 mb-3">
+      <div className={`grid grid-cols-5 gap-4 mb-3 ${isLoading ? 'opacity-60 pointer-events-none' : ''}`}>
         {stats.map((item) => (
           <div
             key={item.title}

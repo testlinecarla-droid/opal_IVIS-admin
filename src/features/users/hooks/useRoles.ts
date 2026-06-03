@@ -1,8 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import { roleService } from '../../../api/services/role.service';
+import { permissionProfileService } from '../../../api/services/permission-profile.service';
 import { getApiErrorMessage } from '../../../api/apiResponse';
 import { useDebounce } from '../../../hooks/useDebounce';
-import { toRoleListItem, toCreateRolePayload, toUpdateRolePayload } from '../mappers';
+import {
+  toRoleListItem,
+  toCreatePermissionProfilePayload,
+  toUpdatePermissionProfilePayload,
+  toCreateRolePayload,
+  toUpdateRolePayload,
+} from '../mappers';
 import type { RoleFormData, RoleListItem } from '../types';
 
 const PAGE_SIZE = 50;
@@ -53,7 +60,10 @@ export function useRoles() {
     setIsSubmitting(true);
     setError(null);
     try {
-      await roleService.create(toCreateRolePayload(form));
+      const profile = await permissionProfileService.create(
+        toCreatePermissionProfilePayload(form),
+      );
+      await roleService.create(toCreateRolePayload(form, profile.id));
       await fetchRoles();
       return true;
     } catch (err) {
@@ -64,10 +74,18 @@ export function useRoles() {
     }
   };
 
-  const updateRole = async (id: string, form: RoleFormData): Promise<boolean> => {
+  const updateRole = async (
+    id: string,
+    form: RoleFormData,
+    permissionId: string,
+  ): Promise<boolean> => {
     setIsSubmitting(true);
     setError(null);
     try {
+      await permissionProfileService.update(
+        permissionId,
+        toUpdatePermissionProfilePayload(form),
+      );
       await roleService.update(id, toUpdateRolePayload(form));
       await fetchRoles();
       return true;

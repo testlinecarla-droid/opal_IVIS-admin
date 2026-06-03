@@ -14,12 +14,17 @@ export const ENDPOINTS = {
     BASE: '/users',
     BY_ID: (id: string) => `/users/${id}`,
   },
-  /** Role access matrix (core.role_access) — replaces legacy masters/roles */
+  /** Permission access profiles (core.permissions) — create before roles */
   PERMISSIONS: {
     BASE: '/permissions',
     KEYS: '/permissions/keys',
     BY_ID: (id: string) => `/permissions/${id}`,
-    BY_NAME: (roleName: string) => `/permissions/by-name/${encodeURIComponent(roleName)}`,
+  },
+  /** Roles (core.roles) — each role links to one permission profile */
+  ROLES: {
+    BASE: '/roles',
+    BY_ID: (id: string) => `/roles/${id}`,
+    BY_NAME: (roleName: string) => `/roles/by-name/${encodeURIComponent(roleName)}`,
   },
   VEHICLES: {
     BASE: '/masters/vehicles',

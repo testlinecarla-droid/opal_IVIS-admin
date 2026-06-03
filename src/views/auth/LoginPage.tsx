@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ROUTES } from '../../router/routes';
@@ -8,10 +9,13 @@ import { authService } from '../../api/services/auth.service';
 import { resolveLandingRoute } from '../../utils/landingRoute';
 import { getApiErrorMessage } from '../../api/apiResponse';
 import { isEmail, isRequired } from '../../utils/validators';
+import { staticAssetUrl } from '../../utils/staticAsset';
 
-// Import local assets
 import opalImg from '../../assets/images/opal_img.svg';
 import loginRightBg from '../../assets/images/login_right_background.svg';
+
+const OPAL_LOGO_URL = staticAssetUrl(opalImg);
+const LOGIN_BG_URL = staticAssetUrl(loginRightBg);
 
 const LoginPage: React.FC = () => {
   const router = useRouter();
@@ -78,7 +82,7 @@ const LoginPage: React.FC = () => {
         className="flex-none flex flex-col items-center justify-center p-8 bg-neutral-50 relative overflow-hidden select-none border-r border-neutral-100"
         style={{
           width: '50%',
-          backgroundImage: `url(${loginRightBg.src || loginRightBg})`,
+          backgroundImage: LOGIN_BG_URL ? `url(${LOGIN_BG_URL})` : undefined,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
@@ -91,7 +95,7 @@ const LoginPage: React.FC = () => {
           {/* Main Opal Centered Card */}
           <div className="w-full max-w-105 aspect-[1.6] flex items-center justify-center transition-all duration-300">
             <img
-              src={opalImg.src || opalImg}
+              src={OPAL_LOGO_URL}
               alt="OPAL Banner"
               className="max-h-40 w-auto object-contain"
             />
@@ -104,7 +108,7 @@ const LoginPage: React.FC = () => {
         <div className="w-full max-w-100">
           {/* Logo */}
           <div className="mb-8 flex justify-center">
-            <img src={opalImg.src || opalImg} alt="OPAL IVPMS Logo" className="h-13 w-auto object-contain" />
+            <img src={OPAL_LOGO_URL} alt="OPAL IVPMS Logo" className="h-13 w-auto object-contain" />
           </div>
 
           {/* Form */}
@@ -178,12 +182,12 @@ const LoginPage: React.FC = () => {
             </div>
 
             <div className="flex items-center justify-end text-sm">
-              <a
+              <Link
                 href={ROUTES.FORGOT_PASSWORD}
                 className="font-medium text-neutral-600 hover:text-neutral-900 transition-colors"
               >
                 Forgot Password?
-              </a>
+              </Link>
             </div>
 
             <div className="pt-2">

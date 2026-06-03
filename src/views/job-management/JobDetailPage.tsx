@@ -26,7 +26,7 @@ const JobDetailPage: React.FC = () => {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
 
 
-  // Form states for Step 1
+  // Local mock customer picker until job-customer API is available (see docs/MOCK_SCREENS.md)
   const [customers, setCustomers] = useState([
     { name: 'Ramesh', contact: '+968 91000001', id: 'ID20000001' },
     { name: 'Suresh', contact: '+968 91000002', id: 'ID20000002' },

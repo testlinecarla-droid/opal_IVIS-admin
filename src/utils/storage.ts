@@ -15,6 +15,8 @@ export interface StoredAuthUser {
   user_name: string;
   email: string;
   role: string;
+  role_id?: string;
+  /** @deprecated Alias of role_id from auth API */
   role_access_id?: string;
   center?: string;
   line?: string;
