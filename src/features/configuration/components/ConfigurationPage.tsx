@@ -374,96 +374,6 @@ const ConfigurationPage: React.FC = () => {
     );
   };
 
-  const ChargesTab = () => {
-    const [charges, setCharges] = useState([
-      { id: 1, name: 'Sedan', no: '25', date: '23/06/26' },
-      { id: 2, name: 'SUV', no: '30', date: '25/07/26' },
-      { id: 3, name: 'Pickup', no: '28', date: '28/08/26' },
-    ]);
-
-    const handleAdd = () => {
-      const newId = charges.length > 0 ? Math.max(...charges.map(c => c.id)) + 1 : 1;
-      setCharges([...charges, { id: newId, name: '', no: '', date: '' }]);
-    };
-
-    const handleDelete = (id: number) => {
-      setCharges(charges.filter(c => c.id !== id));
-    };
-
-    const updateCharge = (id: number, field: string, value: string) => {
-      setCharges(charges.map(c => c.id === id ? { ...c, [field]: value } : c));
-    };
-
-    const sum = charges.reduce((acc, curr) => acc + (parseFloat(curr.no) || 0), 0);
-
-    return (
-      <div className="bg-white p-8 rounded-2xl w-full max-w-4xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] border border-neutral-100">
-        <div className="flex justify-between items-end mb-4 px-1">
-          <div className="grid grid-cols-[1fr_120px_150px_40px] gap-4 flex-1 items-center">
-            <span className="text-[15px] font-bold text-gray-800">Charges Name</span>
-            <span className="text-[14px] font-bold text-gray-800">Charges No</span>
-            <span className="text-[14px] font-bold text-gray-800">Valid Date</span>
-            <span></span>
-          </div>
-          <button
-            onClick={handleAdd}
-            className="px-6 py-2 bg-[#1a1a1a] text-white rounded-lg text-[13px] font-medium hover:bg-black transition-colors"
-          >
-            Add
-          </button>
-        </div>
-
-        <div className="flex flex-col gap-3">
-          {charges.map((charge) => (
-            <div key={charge.id} className="grid grid-cols-[1fr_120px_150px_40px] gap-4 items-center">
-              <div>
-                <input
-                  type="text"
-                  value={charge.name}
-                  onChange={(e) => updateCharge(charge.id, 'name', e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px] focus:outline-none focus:border-neutral-400 bg-white"
-                />
-              </div>
-              <div>
-                <input
-                  type="number"
-                  value={charge.no}
-                  onChange={(e) => updateCharge(charge.id, 'no', e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px] focus:outline-none focus:border-neutral-400 bg-white"
-                />
-              </div>
-              <div>
-                <input
-                  type="text"
-                  value={charge.date}
-                  onChange={(e) => updateCharge(charge.id, 'date', e.target.value)}
-                  placeholder="DD/MM/YY"
-                  className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px] focus:outline-none focus:border-neutral-400 bg-white"
-                />
-              </div>
-              <div className="flex justify-end">
-                <button
-                  onClick={() => handleDelete(charge.id)}
-                  disabled={charges.length === 1}
-                  className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-gray-400"
-                  title="Delete row"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-6 px-1 text-[14px] font-medium text-gray-800">
-          Total items: {charges.length} • Sum: OMR {sum.toFixed(2)}
-        </div>
-      </div>
-    );
-  };
-
   const ManualTestsTab = () => {
     const [tests, setTests] = useState([
       { id: 'brake', name: 'Brake', active: true },
@@ -530,9 +440,6 @@ const ConfigurationPage: React.FC = () => {
     if (activeTab === 'ANPR') {
       return <AnprTab />;
     }
-    if (activeTab === 'Charges') {
-      return <ChargesTab />;
-    }
     if (activeTab === 'Manual Tests') {
       return <ManualTestsTab />;
     }
@@ -554,9 +461,6 @@ const ConfigurationPage: React.FC = () => {
   } else if (activeTab === 'ANPR') {
     pageTitle = "Camera Setup";
     pageSubtitle = "System-wide settings and module configuration";
-  } else if (activeTab === 'Charges') {
-    pageTitle = "Charges";
-    pageSubtitle = "Manage global application configurations and system parameters.";
   } else if (activeTab === 'Manual Tests') {
     pageTitle = "Configuration";
     pageSubtitle = "System-wide settings and module configuration";

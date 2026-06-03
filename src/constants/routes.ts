@@ -23,6 +23,7 @@ export const ROUTES = {
   MASTER_PCS: '/master-management/pcs',
   MASTER_CAMERAS: '/master-management/cameras',
   MASTER_PAYMENTS: '/master-management/payments',
+  MASTER_CHARGES: '/master-management/charges',
   USERS_MANAGEMENT: '/users-management',
   USERS_ROLES: '/users-management/roles',
   USER_DETAIL: '/users-management/:id',
