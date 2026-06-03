@@ -5,6 +5,7 @@ import type { Permission } from '../constants/permissions';
 
 const TOKEN_KEY = 'auth_token';
 const REFRESH_TOKEN_KEY = 'auth_refresh_token';
+const EXPIRES_AT_KEY = 'auth_expires_at';
 const USER_KEY = 'auth_user';
 const PERMISSIONS_KEY = 'auth_permissions';
 
@@ -58,6 +59,21 @@ export const removeRefreshToken = (): void => {
   localStorage.removeItem(REFRESH_TOKEN_KEY);
 };
 
+export const getAccessExpiresAt = (): string | null => {
+  if (!canUseStorage()) return null;
+  return localStorage.getItem(EXPIRES_AT_KEY);
+};
+
+export const setAccessExpiresAt = (iso: string): void => {
+  if (!canUseStorage()) return;
+  localStorage.setItem(EXPIRES_AT_KEY, iso);
+};
+
+export const removeAccessExpiresAt = (): void => {
+  if (!canUseStorage()) return;
+  localStorage.removeItem(EXPIRES_AT_KEY);
+};
+
 export const getUser = (): StoredAuthUser | null => {
   if (!canUseStorage()) return null;
   const user = localStorage.getItem(USER_KEY);
@@ -93,6 +109,7 @@ export const removePermissions = (): void => {
 export const clearAuth = (): void => {
   removeToken();
   removeRefreshToken();
+  removeAccessExpiresAt();
   removeUser();
   removePermissions();
   if (canUseStorage()) {

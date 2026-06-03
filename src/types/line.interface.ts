@@ -40,4 +40,5 @@ export interface LineListParams {
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC';
   nonPaginated?: boolean;
+  centre_id?: string;
 }

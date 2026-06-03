@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { masterService } from '@/features/masters/api/masters.api';
 import type { ApiAdminPc } from '@/types/admin-pc.interface';
-import type { ApiCentre } from '@/types/center.interface';
+import type { ApiLine } from '@/types/line.interface';
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { toastLoadApiError } from '@/utils/apiErrorToast';
 import { toast } from 'sonner';
@@ -91,7 +91,7 @@ type DrawerMode = 'create' | 'edit' | 'view' | null;
 
 const AdminPcMasterPage: React.FC = () => {
   const [pcs, setPcs] = useState<ApiAdminPc[]>([]);
-  const [centres, setCentres] = useState<ApiCentre[]>([]);
+  const [lines, setLines] = useState<ApiLine[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -105,17 +105,17 @@ const AdminPcMasterPage: React.FC = () => {
     name: '',
     code: '',
     ip_address: '',
-    centre_id: '',
+    line_id: '',
     description: '',
     status: 'Active' as 'Active' | 'Inactive',
   });
 
-  const fetchCentres = async () => {
+  const fetchLines = async () => {
     try {
-      const response = await masterService.centres.getAll({ nonPaginated: true });
-      setCentres(response.data.filter((c) => c.status === 'Active'));
+      const response = await masterService.lines.getAll({ nonPaginated: true });
+      setLines(response.data.filter((l) => l.status === 'Active'));
     } catch {
-      setCentres([]);
+      setLines([]);
     }
   };
 
@@ -135,7 +135,7 @@ const AdminPcMasterPage: React.FC = () => {
   };
 
   useEffect(() => {
-    void fetchCentres();
+    void fetchLines();
     fetchPcs();
   }, []);
 
@@ -144,7 +144,7 @@ const AdminPcMasterPage: React.FC = () => {
       name: '',
       code: '',
       ip_address: '',
-      centre_id: centres[0]?.id || '',
+      line_id: lines[0]?.id || '',
       description: '',
       status: 'Active',
     });
@@ -167,7 +167,7 @@ const AdminPcMasterPage: React.FC = () => {
       name: item.name,
       code: item.code,
       ip_address: item.ip_address,
-      centre_id: item.centre_id,
+      line_id: item.line_id,
       description: item.description || '',
       status: item.status,
     });
@@ -181,8 +181,8 @@ const AdminPcMasterPage: React.FC = () => {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.centre_id) {
-      toast.error('Please assign a center.');
+    if (!formData.line_id) {
+      toast.error('Please assign a line.');
       return;
     }
     setIsSubmitting(true);
@@ -192,7 +192,7 @@ const AdminPcMasterPage: React.FC = () => {
         name: formData.name.trim(),
         code: formData.code.trim(),
         ip_address: formData.ip_address.trim(),
-        centre_id: formData.centre_id,
+        line_id: formData.line_id,
         description: formData.description.trim() || undefined,
         status: formData.status,
       });
@@ -209,8 +209,8 @@ const AdminPcMasterPage: React.FC = () => {
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
-    if (!formData.centre_id) {
-      toast.error('Please assign a center.');
+    if (!formData.line_id) {
+      toast.error('Please assign a line.');
       return;
     }
     setIsSubmitting(true);
@@ -220,7 +220,7 @@ const AdminPcMasterPage: React.FC = () => {
         name: formData.name.trim(),
         code: formData.code.trim(),
         ip_address: formData.ip_address.trim(),
-        centre_id: formData.centre_id,
+        line_id: formData.line_id,
         description: formData.description.trim() || undefined,
         status: formData.status,
       });
@@ -287,9 +287,15 @@ const AdminPcMasterPage: React.FC = () => {
       enableSorting: true,
     },
     {
-      id: 'center',
-      header: 'Center',
-      cell: ({ row }) => <span className="text-gray-600 font-semibold">{row.center?.name || '—'}</span>,
+      id: 'line',
+      header: 'Line / Centre',
+      cell: ({ row }) => (
+        <span className="text-gray-600 font-semibold">
+          {row.line?.name
+            ? `${row.line.name}${row.line.center?.name ? ` (${row.line.center.name})` : ''}`
+            : '—'}
+        </span>
+      ),
       enableSorting: false,
     },
     {
@@ -436,10 +442,10 @@ const AdminPcMasterPage: React.FC = () => {
         <div>
           <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Center</label>
           <CustomSelect
-            label={centres.length === 0 ? "Select Center" : "Select Center"}
-            value={formData.centre_id}
-            onChange={(val) => setFormData({ ...formData, centre_id: val })}
-            options={centres.map((c) => ({ label: c.name, value: c.id }))}
+            label={lines.length === 0 ? "Select Line" : "Select Line"}
+            value={formData.line_id}
+            onChange={(val) => setFormData({ ...formData, line_id: val })}
+            options={lines.map((l) => ({ label: l.name, value: l.id }))}
             disabled={isReadOnly}
           />
         </div>

@@ -1,4 +1,4 @@
-import type { ApiCentre } from './center.interface';
+import type { ApiLine } from './line.interface';
 
 export interface ApiAdminPc {
   id: string;
@@ -6,8 +6,8 @@ export interface ApiAdminPc {
   name: string;
   code: string;
   ip_address: string;
-  centre_id: string;
-  center?: ApiCentre;
+  line_id: string;
+  line?: ApiLine;
   description?: string;
   status: 'Active' | 'Inactive';
   created_by?: string;
@@ -19,7 +19,7 @@ export interface CreateAdminPcPayload {
   name: string;
   code: string;
   ip_address: string;
-  centre_id: string;
+  line_id: string;
   description?: string;
   status?: 'Active' | 'Inactive';
 }
@@ -28,7 +28,7 @@ export interface UpdateAdminPcPayload {
   name?: string;
   code?: string;
   ip_address?: string;
-  centre_id?: string;
+  line_id?: string;
   description?: string;
   status?: 'Active' | 'Inactive';
 }

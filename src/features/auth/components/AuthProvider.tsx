@@ -12,6 +12,7 @@ import {
 import { authService } from '@/features/auth/api/auth.api';
 import type { Permission } from '@/constants/permissions';
 import { AUTH_SESSION_UPDATED_EVENT } from '@/utils/authSession';
+import { shouldRefreshAccessToken } from '@/utils/accessToken';
 import {
   clearAuth,
   getPermissions,
@@ -53,8 +54,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const bootstrap = useCallback(async () => {
-    setStatus('loading');
-
     const refreshToken = getRefreshToken();
     const accessToken = getToken();
 
@@ -66,18 +65,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    if (accessToken && !shouldRefreshAccessToken()) {
+      applyAuthenticated();
+      return;
+    }
+
     if (accessToken) {
       applyAuthenticated();
+    } else {
+      setStatus('loading');
     }
 
     try {
       await authService.restoreSession(refreshToken);
       applyAuthenticated();
     } catch {
-      if (accessToken) {
-        applyAuthenticated();
-        return;
-      }
       clearAuth();
       applyUnauthenticated();
     }

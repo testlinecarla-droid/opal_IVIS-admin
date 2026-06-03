@@ -470,26 +470,44 @@ const UsersPage: React.FC = () => {
   const [lineOptions, setLineOptions] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
-    const fetchOptions = async () => {
+    const fetchCentres = async () => {
       try {
         const centresRes = await masterService.centres.getAll({ nonPaginated: true });
-        const linesRes = await masterService.lines.getAll({ nonPaginated: true });
         setCentreOptions(
           centresRes.data
-              .filter((c) => c.status === 'Active')
-              .map((c) => ({ id: c.id, name: c.name }))
-        );
-        setLineOptions(
-          linesRes.data
-              .filter((l) => l.status === 'Active')
-              .map((l) => ({ id: l.id, name: l.name }))
+            .filter((c) => c.status === 'Active')
+            .map((c) => ({ id: c.id, name: c.name })),
         );
       } catch (err) {
-        console.error('Failed to load center or line options:', err);
+        console.error('Failed to load centre options:', err);
       }
     };
-    fetchOptions();
+    void fetchCentres();
   }, []);
+
+  useEffect(() => {
+    const fetchLinesForCentre = async () => {
+      if (!formData.center) {
+        setLineOptions([]);
+        return;
+      }
+      try {
+        const linesRes = await masterService.lines.getAll({
+          nonPaginated: true,
+          centre_id: formData.center,
+        });
+        setLineOptions(
+          linesRes.data
+            .filter((l) => l.status === 'Active')
+            .map((l) => ({ id: l.id, name: l.name })),
+        );
+      } catch (err) {
+        console.error('Failed to load line options:', err);
+        setLineOptions([]);
+      }
+    };
+    void fetchLinesForCentre();
+  }, [formData.center]);
 
 
   const handleOpenAdd = () => {
@@ -537,6 +555,10 @@ const UsersPage: React.FC = () => {
       setFormError('Please select a valid role');
       return;
     }
+    if (!formData.center) {
+      setFormError('Centre is required');
+      return;
+    }
 
     const ok = await usersHook.createUser(formData, selectedRole.id);
     if (ok) setShowNewModal(false);
@@ -559,6 +581,10 @@ const UsersPage: React.FC = () => {
 
     const selectedRole = rolesHook.roles.find((r) => r.name === formData.role);
     const roleId = selectedRole?.id;
+    if (!formData.center) {
+      setFormError('Centre is required');
+      return;
+    }
 
     const ok = await usersHook.updateUser(selectedUser.id, formData, roleId);
     if (ok) {
@@ -899,13 +925,13 @@ const UsersPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Center</label>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Centre <span className="text-red-500">*</span></label>
             <CustomSelect
-              label="Select (optional)"
+              label="Select centre"
               value={formData.center}
-              onChange={(val) => setFormData({ ...formData, center: val })}
+              onChange={(val) => setFormData({ ...formData, center: val, line: '' })}
               options={[
-                { label: 'Select (optional)', value: '' },
+                { label: 'Select centre', value: '' },
                 ...centreOptions.map((c) => ({ label: c.name, value: c.id }))
               ]}
             />
@@ -914,11 +940,11 @@ const UsersPage: React.FC = () => {
           <div>
             <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Line</label>
             <CustomSelect
-              label="Select (optional)"
+              label={formData.center ? 'Select line (optional)' : 'Select centre first'}
               value={formData.line}
               onChange={(val) => setFormData({ ...formData, line: val })}
               options={[
-                { label: 'Select (optional)', value: '' },
+                { label: formData.center ? 'Select line (optional)' : 'Select centre first', value: '' },
                 ...lineOptions.map((l) => ({ label: l.name, value: l.id }))
               ]}
             />
@@ -1019,13 +1045,13 @@ const UsersPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Center</label>
+              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Centre <span className="text-red-500">*</span></label>
               <CustomSelect
-                label="Select (optional)"
+                label="Select centre"
                 value={formData.center}
-                onChange={(val) => setFormData({ ...formData, center: val })}
+                onChange={(val) => setFormData({ ...formData, center: val, line: '' })}
                 options={[
-                  { label: 'Select (optional)', value: '' },
+                  { label: 'Select centre', value: '' },
                   ...centreOptions.map((c) => ({ label: c.name, value: c.id }))
                 ]}
               />
@@ -1034,11 +1060,11 @@ const UsersPage: React.FC = () => {
             <div>
               <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Line</label>
               <CustomSelect
-                label="Select (optional)"
+                label={formData.center ? 'Select line (optional)' : 'Select centre first'}
                 value={formData.line}
                 onChange={(val) => setFormData({ ...formData, line: val })}
                 options={[
-                  { label: 'Select (optional)', value: '' },
+                  { label: formData.center ? 'Select line (optional)' : 'Select centre first', value: '' },
                   ...lineOptions.map((l) => ({ label: l.name, value: l.id }))
                 ]}
               />

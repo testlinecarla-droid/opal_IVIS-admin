@@ -5,28 +5,40 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createQueryClient } from '@/lib/queryClient';
 import { AppToaster } from '@/components/feedback/AppToaster';
 import { AuthProvider } from '@/features/auth/components/AuthProvider';
+import { AUTH_SESSION_UPDATED_EVENT } from '@/utils/authSession';
+import { ROUTES } from '@/constants/routes';
 import { resolveLandingRoute } from '@/utils/landingRoute';
+
+const AUTH_STORAGE_KEYS = new Set([
+  'auth_token',
+  'auth_refresh_token',
+  'auth_expires_at',
+  'auth_user',
+  'auth_permissions',
+]);
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => createQueryClient());
 
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'auth_token' && !e.newValue) {
-        window.location.href = '/login';
+      if (!e.key || !AUTH_STORAGE_KEYS.has(e.key)) {
         return;
       }
-      if (
-        (e.key === 'auth_token' || e.key === 'auth_permissions') &&
-        e.newValue &&
-        window.location.pathname === '/login'
-      ) {
-        window.location.href = resolveLandingRoute();
+
+      if (e.key === 'auth_refresh_token' && !e.newValue) {
+        window.location.href = ROUTES.LOGIN;
+        return;
       }
-      if (e.key === 'auth_permissions') {
-        window.dispatchEvent(new Event('ivis-auth-session-updated'));
+
+      if (e.newValue) {
+        window.dispatchEvent(new Event(AUTH_SESSION_UPDATED_EVENT));
+        if (window.location.pathname === ROUTES.LOGIN) {
+          window.location.href = resolveLandingRoute();
+        }
       }
     };
+
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
@@ -35,7 +47,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         {children}
-      <AppToaster />
+        <AppToaster />
       </AuthProvider>
     </QueryClientProvider>
   );

@@ -39,7 +39,7 @@ const PermissionRoute = ({ children, required, match = 'any' }: PermissionRouteP
 
     const landing = resolveLandingRoute();
     if (landing !== ROUTES.UNAUTHORIZED && landing !== pathname) {
-      window.location.replace(landing);
+      router.replace(landing);
       return;
     }
 

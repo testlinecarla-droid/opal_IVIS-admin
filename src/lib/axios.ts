@@ -1,13 +1,9 @@
 import axios from 'axios';
 import { ENV_CONFIG } from '../constants/config';
-import {
-  getToken,
-  getRefreshToken,
-  clearAuth,
-} from '../utils/storage';
-import { applyAuthSession } from '../utils/authSession';
-import type { LoginResponse } from '@/types/auth.interface';
-import { ENDPOINTS } from '@/constants/endpoints';
+import { isAccessTokenExpired, shouldRefreshAccessToken } from '../utils/accessToken';
+import { getToken, getRefreshToken, clearAuth } from '../utils/storage';
+import { refreshAccessToken } from './authRefresh';
+import { ROUTES } from '@/constants/routes';
 
 const axiosInstance = axios.create({
   baseURL: ENV_CONFIG.API_BASE_URL,
@@ -17,99 +13,94 @@ const axiosInstance = axios.create({
   },
 });
 
-// Request interceptor — attach auth token
+function isAuthPublicUrl(url?: string): boolean {
+  if (!url) return false;
+  return url.includes('/auth/login') || url.includes('/auth/refresh');
+}
+
 axiosInstance.interceptors.request.use(
   (config) => {
-    const token = getToken();
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (!isAuthPublicUrl(config.url)) {
+      const token = getToken();
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
     }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
-let isRefreshing = false;
-let failedQueue: any[] = [];
+function redirectToLogin(): void {
+  if (typeof window === 'undefined') return;
+  if (window.location.pathname === ROUTES.LOGIN) return;
+  window.location.href = ROUTES.LOGIN;
+}
 
-const processQueue = (error: any, token: string | null = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
-};
+function isSessionMismatch401(error: unknown): boolean {
+  const message =
+    typeof error === 'object' &&
+    error !== null &&
+    'response' in error &&
+    typeof (error as { response?: { data?: { message?: string } } }).response?.data
+      ?.message === 'string'
+      ? (error as { response: { data: { message: string } } }).response.data.message
+      : '';
+  return /no active session|invalid authorisation token/i.test(message);
+}
 
-// Response interceptor — handle errors globally and perform silent token refreshes
+function canAttemptTokenRefresh(error: unknown): boolean {
+  if (!getRefreshToken()) return false;
+  if (shouldRefreshAccessToken()) return true;
+  return isSessionMismatch401(error);
+}
+
 axiosInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
     const isLoginRequest = originalRequest?.url?.includes('/auth/login');
     const isRefreshRequest = originalRequest?.url?.includes('/auth/refresh');
-    const isLoginPage = window.location.pathname === '/login';
+    const isLoginPage =
+      typeof window !== 'undefined' && window.location.pathname === ROUTES.LOGIN;
 
     if (
       error.response?.status === 401 &&
+      originalRequest &&
       !originalRequest._retry &&
       !isLoginRequest &&
       !isRefreshRequest &&
-      !isLoginPage
+      !isLoginPage &&
+      canAttemptTokenRefresh(error)
     ) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
-            return axiosInstance(originalRequest);
-          })
-          .catch((err) => Promise.reject(err));
-      }
-
       originalRequest._retry = true;
-      isRefreshing = true;
-
-      const refreshToken = getRefreshToken();
-      if (!refreshToken) {
-        clearAuth();
-        window.location.href = '/login';
-        return Promise.reject(error);
-      }
 
       try {
-        const response = await axios.post(
-          `${ENV_CONFIG.API_BASE_URL}${ENDPOINTS.AUTH.REFRESH}`,
-          { refreshToken }
-        );
-        const loginResponse = response.data?.data as LoginResponse | undefined;
-        if (!loginResponse?.accessToken) {
-          throw new Error('No access token in refresh response');
-        }
-
-        applyAuthSession(loginResponse);
-        const newAccessToken = loginResponse.accessToken;
-
-        axiosInstance.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
-        processQueue(null, newAccessToken);
+        const loginResponse = await refreshAccessToken();
+        originalRequest.headers.Authorization = `Bearer ${loginResponse.accessToken}`;
         return axiosInstance(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError, null);
+      } catch {
         clearAuth();
-        window.location.href = '/login';
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
+        redirectToLogin();
+        return Promise.reject(error);
       }
     }
 
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !isLoginRequest &&
+      !isRefreshRequest &&
+      !isLoginPage &&
+      getToken() &&
+      !isAccessTokenExpired()
+    ) {
+      clearAuth();
+      redirectToLogin();
+    }
+
     return Promise.reject(error);
-  }
+  },
 );
 
 export default axiosInstance;

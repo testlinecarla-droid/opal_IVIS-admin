@@ -1,8 +1,9 @@
 import axiosInstance from '@/lib/axios';
+import { refreshAccessToken } from '@/lib/authRefresh';
 import { ENDPOINTS } from '@/constants/endpoints';
 import { unwrapData } from '@/lib/apiResponse';
 import type { ApiEnvelope } from '@/types/api.types';
-import { clearAuth } from '@/utils/storage';
+import { clearAuth, getRefreshToken } from '@/utils/storage';
 import { applyAuthSession } from '@/utils/authSession';
 import type {
   LoginPayload,
@@ -17,13 +18,11 @@ export type {
 };
 
 async function refreshSession(refreshToken: string): Promise<LoginResponse> {
-  const response = await axiosInstance.post<ApiEnvelope<LoginResponse>>(
-    ENDPOINTS.AUTH.REFRESH,
-    { refreshToken },
-  );
-  const data = unwrapData(response);
-  applyAuthSession(data);
-  return data;
+  const stored = getRefreshToken();
+  if (!stored || stored !== refreshToken) {
+    throw new Error('Refresh token mismatch');
+  }
+  return refreshAccessToken();
 }
 
 export const authService = {

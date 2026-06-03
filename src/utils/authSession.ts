@@ -1,13 +1,23 @@
 import type { Permission } from '../constants/permissions';
 import { resolvePermissionsForRole } from '../constants/rolePermissions';
 import type { LoginResponse } from '@/types/auth.interface';
-import { setPermissions, setRefreshToken, setToken, setUser, type StoredAuthUser } from './storage';
+import {
+  setAccessExpiresAt,
+  setPermissions,
+  setRefreshToken,
+  setToken,
+  setUser,
+  type StoredAuthUser,
+} from './storage';
 
 export const AUTH_SESSION_UPDATED_EVENT = 'ivis-auth-session-updated';
 
 export function applyAuthSession(data: LoginResponse): void {
   setToken(data.accessToken);
   setRefreshToken(data.refreshToken);
+  if (data.expiresAt) {
+    setAccessExpiresAt(data.expiresAt);
+  }
   setUser(data.user as StoredAuthUser);
 
   const fromApi = (data.permissions ?? []).filter(
