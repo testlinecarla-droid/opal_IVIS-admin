@@ -1,13 +1,6 @@
 /**
- * UI Store — manages theme and sidebar state.
- * Replace with Redux/Zustand when you integrate a state manager.
+ * @deprecated UI state lives in `store/app.store.ts` (Zustand: sidebarCollapsed, theme).
+ * This file remains for type re-exports only.
  */
-export interface UIState {
-  sidebarOpen: boolean;
-  theme: 'light' | 'dark';
-}
-
-export const initialUIState: UIState = {
-  sidebarOpen: true,
-  theme: 'light',
-};
+export type { UIState } from '@/types/store.interface';
+export { useAppStore as useUiStore } from './app.store';

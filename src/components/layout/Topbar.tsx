@@ -3,7 +3,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { ROUTES } from '@/constants/routes';
-import topNavIcon from '../../assets/images/top_nav_icon.svg';
+import topNavIcon from '@/assets/images/top_nav_icon.svg';
+import { staticAssetUrl } from '@/utils/staticAsset';
 import { usePermissions } from '../../hooks/usePermissions';
 import { MENU_PERMISSIONS } from '../../constants/navPermissions';
 import { canAccessMenu } from '../../utils/landingRoute';
@@ -117,7 +118,7 @@ const Topbar = ({ title, subtitle, isSidebarHidden = false }: TopbarProps) => {
           onClick={() => setIsMenuOpen((prev) => !prev)}
           className="w-10 h-10 flex items-center justify-center rounded-md hover:bg-neutral-100 active:bg-neutral-200 transition-all cursor-pointer border border-transparent"
         >
-          <img src={typeof topNavIcon === 'string' ? topNavIcon : topNavIcon.src} alt="Apps Menu" className="w-8.5 h-8.5" />
+          <img src={staticAssetUrl(topNavIcon)} alt="Apps Menu" className="w-8.5 h-8.5" />
         </button>
 
         {/* Dropdown Menu */}

@@ -1,6 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useEffect, useState } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { userService } from '@/features/users/api/users.api';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
+import { queryKeys } from '@/lib/queryKeys';
 import { useDebounce } from '@/hooks/useDebounce';
 import { toUserListItem, toCreatePayload, toUpdatePayload } from '../mappers';
 import type { UserFormData, UserListItem } from '../types';
@@ -8,59 +10,83 @@ import type { UserFormData, UserListItem } from '../types';
 const PAGE_SIZE = 10;
 
 export function useUsers() {
-  const [users, setUsers] = useState<UserListItem[]>([]);
+  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
+  const [mutationError, setMutationError] = useState<string | null>(null);
   const debouncedSearch = useDebounce(searchQuery, 300);
-
-  const fetchUsers = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const result = await userService.getAll({
-        page,
-        limit: PAGE_SIZE,
-        search: debouncedSearch.trim() || undefined,
-      });
-      setUsers(result.data.map(toUserListItem));
-      setTotal(result.meta.total);
-      setTotalPages(result.meta.totalPages);
-    } catch (err) {
-      setError(
-        getLoadApiErrorMessage(err, 'Failed to load users'),
-      );
-      setUsers([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [page, debouncedSearch]);
-
-  useEffect(() => {
-    fetchUsers();
-  }, [fetchUsers]);
 
   useEffect(() => {
     setPage(1);
   }, [debouncedSearch]);
 
+  const listQuery = useQuery({
+    queryKey: queryKeys.users.list(page, debouncedSearch),
+    queryFn: () =>
+      userService.getAll({
+        page,
+        limit: PAGE_SIZE,
+        search: debouncedSearch.trim() || undefined,
+      }),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: ({ form, roleId }: { form: UserFormData; roleId: string }) =>
+      userService.create(toCreatePayload(form, roleId)),
+    onSuccess: () => {
+      setMutationError(null);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
+    },
+    onError: (err) => {
+      setMutationError(getApiErrorMessage(err, 'Failed to create user'));
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({
+      id,
+      form,
+      roleId,
+    }: {
+      id: string;
+      form: UserFormData;
+      roleId?: string;
+    }) => userService.update(id, toUpdatePayload(form, roleId)),
+    onSuccess: () => {
+      setMutationError(null);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
+    },
+    onError: (err) => {
+      setMutationError(getApiErrorMessage(err, 'Failed to update user'));
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => userService.delete(id),
+    onSuccess: () => {
+      setMutationError(null);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
+    },
+    onError: (err) => {
+      setMutationError(getApiErrorMessage(err, 'Failed to delete user'));
+    },
+  });
+
+  const users: UserListItem[] = listQuery.data?.data.map(toUserListItem) ?? [];
+  const listError =
+    listQuery.error != null
+      ? getLoadApiErrorMessage(listQuery.error, 'Failed to load users')
+      : null;
+
   const createUser = async (form: UserFormData, roleId: string): Promise<boolean> => {
-    setIsSubmitting(true);
-    setError(null);
+    setMutationError(null);
     try {
-      await userService.create(toCreatePayload(form, roleId));
-      await fetchUsers();
+      await createMutation.mutateAsync({ form, roleId });
       return true;
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to create user'));
+    } catch {
       return false;
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -69,32 +95,22 @@ export function useUsers() {
     form: UserFormData,
     roleId?: string,
   ): Promise<boolean> => {
-    setIsSubmitting(true);
-    setError(null);
+    setMutationError(null);
     try {
-      await userService.update(id, toUpdatePayload(form, roleId));
-      await fetchUsers();
+      await updateMutation.mutateAsync({ id, form, roleId });
       return true;
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to update user'));
+    } catch {
       return false;
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   const deleteUser = async (id: string): Promise<boolean> => {
-    setIsSubmitting(true);
-    setError(null);
+    setMutationError(null);
     try {
-      await userService.delete(id);
-      await fetchUsers();
+      await deleteMutation.mutateAsync(id);
       return true;
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to delete user'));
+    } catch {
       return false;
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -104,14 +120,16 @@ export function useUsers() {
     setSearchQuery,
     page,
     setPage,
-    total,
-    totalPages,
+    total: listQuery.data?.meta.total ?? 0,
+    totalPages: listQuery.data?.meta.totalPages ?? 0,
     pageSize: PAGE_SIZE,
-    isLoading,
-    isSubmitting,
-    error,
-    setError,
-    fetchUsers,
+    isLoading: listQuery.isLoading,
+    isSubmitting:
+      createMutation.isPending || updateMutation.isPending || deleteMutation.isPending,
+    error: mutationError || listError,
+    setError: setMutationError,
+    fetchUsers: () => listQuery.refetch(),
+    refetch: () => listQuery.refetch(),
     createUser,
     updateUser,
     deleteUser,

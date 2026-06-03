@@ -2,7 +2,8 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import SwirlingEffectSpinner from './SwirlingEffectSpinner';
 import { cn } from '../../utils/cn';
 import { DropdownMenu } from './DropdownMenu';
-import { Inbox } from 'lucide-react';
+import noDataImg from '@/assets/images/opal_img.svg';
+import { staticAssetUrl } from '@/utils/staticAsset';
 import type { ColumnDef, DataTableProps, DropdownMenuSection } from '@/types/ui.interfaces';
 import { useAnimatedPlaceholder } from '../../hooks/useAnimatedPlaceholder';
 
@@ -359,106 +360,111 @@ export function DataTable<TData>({
                 <tr>
                   <td colSpan={visibleColumns.length} className="px-6 py-16 text-center select-none bg-white">
                     <div className="flex flex-col items-center justify-center gap-4 max-w-sm mx-auto">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-50 border border-neutral-200/60 mb-1">
-                        <Inbox className="w-6 h-6 text-neutral-400" strokeWidth={1.75} />
-                      </div>
+                      <img
+                        src={staticAssetUrl(noDataImg)}
+                        alt="No records found"
+                        className="w-36 h-36 object-contain opacity-95 drop-shadow-[0_4px_12px_rgba(0,0,0,0.03)]"
+                      />
                       <div>
                         <h4 className="text-[15.5px] font-bold text-[#101828] mb-0.5">No results found</h4>
                       </div>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                    </div >
+                  </td >
+                </tr >
+              )
+              }
+            </tbody >
+          </table >
+        </div >
 
         {/* Custom Premium Pagination Footer (Matching User Mockup) */}
-        {showPagination && (
-          <div className="flex items-center justify-between px-6 py-4 border-t border-neutral-100 bg-[#FCFCFD] text-[13.5px] text-[#475467] select-none font-medium">
-            {/* Left side: Showing X of Y row(s) */}
-            <div>
-              Showing <span className="font-semibold text-[#101828]">{paginatedData.length}</span> of <span className="font-semibold text-[#101828]">{displayTotalRows}</span> row(s).
-            </div>
-
-            {/* Right side controls */}
-            <div className="flex items-center gap-6">
-              {/* Rows per page selector */}
-              {!isServerSide && (
-                <div className="flex items-center gap-2">
-                  <span className="text-[#344054]">Rows per page</span>
-                  <div className="relative">
-                    <select
-                      value={pageSize}
-                      onChange={(e) => {
-                        setPageSize(Number(e.target.value));
-                        setCurrentPage(1);
-                      }}
-                      className="appearance-none bg-white border border-[#d0d5dd] rounded-lg px-3 py-1.5 pr-8 text-[13px] font-semibold text-[#344054] focus:outline-none focus:border-neutral-400 cursor-pointer shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
-                    >
-                      {[5, 10, 15, 20, 30, 50, 100].map((size) => (
-                        <option key={size} value={size}>
-                          {size}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="absolute inset-y-0 right-2.5 flex items-center pointer-events-none text-gray-400">
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* Page indicator */}
+        {
+          showPagination && (
+            <div className="flex items-center justify-between px-6 py-4 border-t border-neutral-100 bg-[#FCFCFD] text-[13.5px] text-[#475467] select-none font-medium">
+              {/* Left side: Showing X of Y row(s) */}
               <div>
-                Page <span className="font-semibold text-[#101828]">{displayCurrentPage}</span> of <span className="font-semibold text-[#101828]">{displayTotalPages}</span>
+                Showing <span className="font-semibold text-[#101828]">{paginatedData.length}</span> of <span className="font-semibold text-[#101828]">{displayTotalRows}</span> row(s).
               </div>
 
-              {/* Navigation buttons */}
-              <div className="flex items-center gap-1.5">
-                {/* First page */}
-                <button
-                  onClick={() => handlePageChange(1)}
-                  disabled={displayCurrentPage === 1}
-                  className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] text-[15px] font-bold"
-                  title="First Page"
-                >
-                  «
-                </button>
-                {/* Previous */}
-                <button
-                  onClick={() => handlePageChange(displayCurrentPage - 1)}
-                  disabled={displayCurrentPage === 1}
-                  className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] text-[15px] font-bold"
-                  title="Previous Page"
-                >
-                  ‹
-                </button>
-                {/* Next */}
-                <button
-                  onClick={() => handlePageChange(displayCurrentPage + 1)}
-                  disabled={displayCurrentPage === displayTotalPages}
-                  className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] text-[15px] font-bold"
-                  title="Next Page"
-                >
-                  ›
-                </button>
-                {/* Last page */}
-                <button
-                  onClick={() => handlePageChange(displayTotalPages)}
-                  disabled={displayCurrentPage === displayTotalPages}
-                  className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] text-[15px] font-bold"
-                  title="Last Page"
-                >
-                  »
-                </button>
+              {/* Right side controls */}
+              <div className="flex items-center gap-6">
+                {/* Rows per page selector */}
+                {!isServerSide && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-[#344054]">Rows per page</span>
+                    <div className="relative">
+                      <select
+                        value={pageSize}
+                        onChange={(e) => {
+                          setPageSize(Number(e.target.value));
+                          setCurrentPage(1);
+                        }}
+                        className="appearance-none bg-white border border-[#d0d5dd] rounded-lg px-3 py-1.5 pr-8 text-[13px] font-semibold text-[#344054] focus:outline-none focus:border-neutral-400 cursor-pointer shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
+                      >
+                        {[5, 10, 15, 20, 30, 50, 100].map((size) => (
+                          <option key={size} value={size}>
+                            {size}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="absolute inset-y-0 right-2.5 flex items-center pointer-events-none text-gray-400">
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Page indicator */}
+                <div>
+                  Page <span className="font-semibold text-[#101828]">{displayCurrentPage}</span> of <span className="font-semibold text-[#101828]">{displayTotalPages}</span>
+                </div>
+
+                {/* Navigation buttons */}
+                <div className="flex items-center gap-1.5">
+                  {/* First page */}
+                  <button
+                    onClick={() => handlePageChange(1)}
+                    disabled={displayCurrentPage === 1}
+                    className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] text-[15px] font-bold"
+                    title="First Page"
+                  >
+                    «
+                  </button>
+                  {/* Previous */}
+                  <button
+                    onClick={() => handlePageChange(displayCurrentPage - 1)}
+                    disabled={displayCurrentPage === 1}
+                    className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] text-[15px] font-bold"
+                    title="Previous Page"
+                  >
+                    ‹
+                  </button>
+                  {/* Next */}
+                  <button
+                    onClick={() => handlePageChange(displayCurrentPage + 1)}
+                    disabled={displayCurrentPage === displayTotalPages}
+                    className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] text-[15px] font-bold"
+                    title="Next Page"
+                  >
+                    ›
+                  </button>
+                  {/* Last page */}
+                  <button
+                    onClick={() => handlePageChange(displayTotalPages)}
+                    disabled={displayCurrentPage === displayTotalPages}
+                    className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] text-[15px] font-bold"
+                    title="Last Page"
+                  >
+                    »
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-      </div>
-    </div>
+          )
+        }
+      </div >
+    </div >
   );
 }

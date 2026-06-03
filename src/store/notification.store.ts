@@ -1,20 +1,5 @@
 /**
- * Notification Store — manages toasts and alert state.
- * Replace with Redux/Zustand when you integrate a state manager.
+ * @deprecated Notifications use Sonner toasts in UI; legacy queue types live on `AppState`.
+ * In-app notification queue: `useAppStore` → addNotification / removeNotification.
  */
-export type NotificationType = 'success' | 'error' | 'warning' | 'info';
-
-export interface Notification {
-  id: string;
-  type: NotificationType;
-  message: string;
-  duration?: number;
-}
-
-export interface NotificationState {
-  notifications: Notification[];
-}
-
-export const initialNotificationState: NotificationState = {
-  notifications: [],
-};
+export type { Notification, NotificationType } from '@/types/store.interface';

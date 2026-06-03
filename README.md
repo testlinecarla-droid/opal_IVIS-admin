@@ -58,6 +58,10 @@ npm run lint     # ESLint
 
 **API:** Single Axios instance (`lib/axios.ts`) with interceptors; envelope helpers in `lib/apiResponse.ts`; endpoint paths in `constants/endpoints.ts`.
 
+**Server state (TanStack Query):** `QueryClientProvider` in `app/providers.tsx`. Lists use `useQuery` + `keepPreviousData`; writes use `useMutation` + `queryClient.invalidateQueries()`. Manual refresh: `refetch()` or invalidate — see `useAnprCaptures` / `useUsers`. Query keys in `lib/queryKeys.ts`.
+
+**Client state (Zustand):** `store/app.store.ts` — sidebar, theme, reports mock/filters, notification queue. Not for API list data (that belongs in React Query).
+
 ### Conventions
 
 | Area | Rule |
@@ -66,6 +70,8 @@ npm run lint     # ESLint
 | **styles/** | Global CSS and Tailwind entry only (`globals.css`, `tailwind.css`, shared table/calendar tokens). Component styles stay in Tailwind classes or colocated modules under `components/` / `features/`. |
 | **types/** | Global envelopes and cross-cutting DTOs (`api.types.ts`, `ui.interfaces.ts`). Prefer `features/<domain>/types.ts` for new domain types; legacy `*.interface.ts` files here can move over time. |
 | **hooks/** | Shared only: `useDebounce`, `usePagination`, `usePermissions`, `useMasterLookups`, etc. Feature hooks live in `features/<domain>/hooks/`. |
+| **Data fetching** | Prefer `useQuery` / `useMutation` in feature hooks; avoid `useEffect` + manual `fetch` for lists. After mutations, `invalidateQueries({ queryKey })`. |
+| **Zustand** | `useAppStore` for UI and client-only slices (reports page mock data, sidebar). Do not duplicate server list state in Zustand. |
 
 ## Folder structure
 

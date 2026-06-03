@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { dashboardService } from '@/features/dashboard/api/dashboard.api';
+import { queryKeys } from '@/lib/queryKeys';
 import type { DashboardStats } from '@/types/dashboard.interface';
 
 export interface DashboardStatCard {
@@ -59,28 +60,22 @@ function statsFromApi(data: DashboardStats): DashboardStatCard[] {
 }
 
 export function useDashboard() {
-  const [stats, setStats] = useState<DashboardStatCard[]>(FALLBACK_STATS);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const fetchStats = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const data = await dashboardService.getStats();
-      setStats(statsFromApi(data));
-    } catch {
-      setStats(FALLBACK_STATS);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchStats();
-  }, [fetchStats]);
+  const statsQuery = useQuery({
+    queryKey: queryKeys.dashboard.stats(),
+    queryFn: async () => {
+      try {
+        const data = await dashboardService.getStats();
+        return statsFromApi(data);
+      } catch {
+        return FALLBACK_STATS;
+      }
+    },
+    staleTime: 60_000,
+  });
 
   return {
-    stats,
-    isLoading,
-    refetch: fetchStats,
+    stats: statsQuery.data ?? FALLBACK_STATS,
+    isLoading: statsQuery.isLoading,
+    refetch: () => statsQuery.refetch(),
   };
 }

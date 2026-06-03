@@ -3,15 +3,16 @@
 import React from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ROUTES } from '@/constants/routes';
-import opalLogo from '../../assets/images/opal_logo.svg';
-import { getUser, clearAuth } from '../../utils/storage';
+import opalLogo from '@/assets/images/opal_logo.svg';
+import { getUser, clearAuth } from '@/utils/storage';
 import { authService } from '@/features/auth/api/auth.api';
 import { toast } from 'sonner';
-import { useAppStore } from '../../store/app.store';
-import { usePermissions } from '../../hooks/usePermissions';
-import { MENU_PERMISSIONS } from '../../constants/navPermissions';
-import { canAccessMenu } from '../../utils/landingRoute';
-import { formatRoleName, getDisplayInitials } from '../../utils/format';
+import { useAppStore } from '@/store/app.store';
+import { usePermissions } from '@/hooks/usePermissions';
+import { MENU_PERMISSIONS } from '@/constants/navPermissions';
+import { canAccessMenu } from '@/utils/landingRoute';
+import { formatRoleName, getDisplayInitials } from '@/utils/format';
+import { staticAssetUrl } from '@/utils/staticAsset';
 
 const AVATAR_COLOR_PALETTES = [
   { bg: 'bg-indigo-50 border border-indigo-200 text-indigo-700' },
@@ -364,7 +365,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
             />
           </div>
         ) : (
-          <img src={typeof opalLogo === 'string' ? opalLogo : opalLogo.src} alt="OPAL IVPMS Logo" className="w-40 h-auto object-contain" />
+          <img src={staticAssetUrl(opalLogo)} alt="OPAL IVPMS Logo" className="w-40 h-auto object-contain" />
         )}
       </div>
 

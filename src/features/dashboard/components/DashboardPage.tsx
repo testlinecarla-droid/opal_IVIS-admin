@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import incressingLogo from '@/assets/images/Png/incressing_logo.png';
 import { useDashboard } from '../hooks/useDashboard';
 
 // AnimatedNumber component for count-up effect
@@ -169,7 +168,9 @@ const DashboardPage: React.FC = () => {
                 </h2>
                 <span className="flex items-center gap-1.5 text-[#334155] font-bold text-[14px]">
                   {item.showTrendIcon && (
-                    <img src={typeof incressingLogo === 'string' ? incressingLogo : incressingLogo.src} alt="Increasing trend" className="w-[18px] h-[18px] object-contain" />
+                    <span className="text-emerald-600 text-[16px] leading-none" aria-hidden>
+                      ↑
+                    </span>
                   )}
                   {item.trend}
                 </span>

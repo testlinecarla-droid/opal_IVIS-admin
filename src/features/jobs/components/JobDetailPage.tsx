@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import carImage from '@/assets/images/Png/car.png';
 import tickImg from '@/assets/icons/tick_img.svg';
 import { jobService } from '@/features/jobs/api/jobs.api';
 import { toJobDetailView } from '../mappers';
@@ -887,7 +886,9 @@ const JobDetailPage: React.FC = () => {
 
               <div className="grid grid-cols-3 gap-4">
                 <div className="aspect-video rounded-lg overflow-hidden border border-gray-200 bg-gray-50">
-                  <img src={typeof carImage === 'string' ? carImage : carImage.src} alt="Car" className="w-full h-full object-cover" />
+                  <div className="w-full h-full flex items-center justify-center text-xs text-gray-400 font-medium">
+                    Vehicle image
+                  </div>
                 </div>
                 <div className="aspect-video rounded-lg border border-gray-200 bg-[#EFEFEF]"></div>
                 <div className="aspect-video rounded-lg border border-gray-200 bg-[#EFEFEF]"></div>

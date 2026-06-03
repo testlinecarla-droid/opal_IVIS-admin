@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { customerTransactionService } from '@/features/customers/api/customers.api';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
+import { queryKeys } from '@/lib/queryKeys';
 import { useDebounce } from '@/hooks/useDebounce';
 import type {
   CreateTransactionCustomerPayload,
@@ -12,86 +14,104 @@ import type { CustomerListItem } from '../types';
 const PAGE_SIZE = 10;
 
 export function useCustomers() {
-  const [items, setItems] = useState<CustomerListItem[]>([]);
+  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
+  const [mutationError, setMutationError] = useState<string | null>(null);
   const debouncedSearch = useDebounce(searchQuery, 300);
-
-  const fetchList = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const result = await customerTransactionService.getAll({
-        page,
-        limit: PAGE_SIZE,
-        search: debouncedSearch.trim() || undefined,
-        sortBy: 'created_at',
-        sortOrder: 'DESC',
-      });
-      setItems(result.data.map(toCustomerListItem));
-      setTotal(result.meta.total);
-      setTotalPages(Math.max(1, result.meta.totalPages));
-    } catch (err) {
-      setError(getLoadApiErrorMessage(err, 'Failed to load customers'));
-      setItems([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [page, debouncedSearch]);
-
-  useEffect(() => {
-    fetchList();
-  }, [fetchList]);
 
   useEffect(() => {
     setPage(1);
   }, [debouncedSearch]);
 
+  const listQuery = useQuery({
+    queryKey: queryKeys.customers.list(page, debouncedSearch),
+    queryFn: () =>
+      customerTransactionService.getAll({
+        page,
+        limit: PAGE_SIZE,
+        search: debouncedSearch.trim() || undefined,
+        sortBy: 'created_at',
+        sortOrder: 'DESC',
+      }),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (payload: CreateTransactionCustomerPayload) =>
+      customerTransactionService.create(payload),
+    onSuccess: () => {
+      setMutationError(null);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.customers.all });
+    },
+    onError: (err) => {
+      setMutationError(getApiErrorMessage(err, 'Failed to create customer'));
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: UpdateTransactionCustomerPayload;
+    }) => customerTransactionService.update(id, payload),
+    onSuccess: () => {
+      setMutationError(null);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.customers.all });
+    },
+    onError: (err) => {
+      setMutationError(getApiErrorMessage(err, 'Failed to update customer'));
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => customerTransactionService.delete(id),
+    onSuccess: () => {
+      setMutationError(null);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.customers.all });
+    },
+    onError: (err) => {
+      setMutationError(getApiErrorMessage(err, 'Failed to delete customer'));
+    },
+  });
+
+  const items: CustomerListItem[] =
+    listQuery.data?.data.map(toCustomerListItem) ?? [];
+  const listError =
+    listQuery.error != null
+      ? getLoadApiErrorMessage(listQuery.error, 'Failed to load customers')
+      : null;
+
   const createCustomer = async (payload: CreateTransactionCustomerPayload) => {
-    setIsSubmitting(true);
+    setMutationError(null);
     try {
-      await customerTransactionService.create(payload);
-      await fetchList();
+      await createMutation.mutateAsync(payload);
       return true;
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to create customer'));
+    } catch {
       return false;
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   const updateCustomer = async (id: string, payload: UpdateTransactionCustomerPayload) => {
-    setIsSubmitting(true);
+    setMutationError(null);
     try {
-      await customerTransactionService.update(id, payload);
-      await fetchList();
+      await updateMutation.mutateAsync({ id, payload });
       return true;
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to update customer'));
+    } catch {
       return false;
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   const removeCustomer = async (id: string) => {
-    setIsSubmitting(true);
+    setMutationError(null);
     try {
-      await customerTransactionService.delete(id);
-      await fetchList();
+      await deleteMutation.mutateAsync(id);
       return true;
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to delete customer'));
+    } catch {
       return false;
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -101,13 +121,15 @@ export function useCustomers() {
     setSearchQuery,
     page,
     setPage,
-    total,
-    totalPages,
+    total: listQuery.data?.meta.total ?? 0,
+    totalPages: Math.max(1, listQuery.data?.meta.totalPages ?? 1),
     pageSize: PAGE_SIZE,
-    isLoading,
-    error,
-    isSubmitting,
-    fetchList,
+    isLoading: listQuery.isLoading,
+    error: mutationError || listError,
+    isSubmitting:
+      createMutation.isPending || updateMutation.isPending || deleteMutation.isPending,
+    fetchList: () => listQuery.refetch(),
+    refetch: () => listQuery.refetch(),
     createCustomer,
     updateCustomer,
     removeCustomer,
