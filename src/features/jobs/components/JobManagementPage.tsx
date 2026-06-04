@@ -269,9 +269,9 @@ const JobManagementPage: React.FC = () => {
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`px-5 py-2 text-sm font-medium transition-all cursor-pointer border-r border-[#D0D5DD] last:border-r-0 ${activeTab === tab
-                    ? 'bg-[#F8F9FC] text-[#1D2939]'
-                    : 'bg-white text-[#344054] hover:bg-[#F9FAFB]'
+                  className={`px-5 py-2 text-sm transition-all cursor-pointer border-r border-[#D0D5DD] last:border-r-0 ${activeTab === tab
+                    ? 'bg-[#E4E7EC] text-[#101828] font-semibold'
+                    : 'bg-white text-[#344054] hover:bg-[#F9FAFB] font-medium'
                     }`}
                 >
                   {tab}

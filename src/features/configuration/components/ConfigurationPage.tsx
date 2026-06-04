@@ -112,6 +112,7 @@ const ConfigurationPage: React.FC = () => {
       columns={columns}
       searchPlaceholder="Search centers..."
       defaultPageSize={8}
+      showColumnVisibility={false}
     />
   );
 
