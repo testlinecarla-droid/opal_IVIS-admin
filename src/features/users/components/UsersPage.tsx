@@ -309,24 +309,24 @@ const UsersPage: React.FC = () => {
             },
             ...(canEditUsers
               ? [
-                  {
-                    id: 'edit',
-                    label: 'Edit User',
-                    icon: <Pencil className="w-4 h-4 text-slate-500" />,
-                    onClick: () => handleOpenEdit(row),
-                  },
-                ]
+                {
+                  id: 'edit',
+                  label: 'Edit User',
+                  icon: <Pencil className="w-4 h-4 text-slate-500" />,
+                  onClick: () => handleOpenEdit(row),
+                },
+              ]
               : []),
             ...(canDeleteUsers
               ? [
-                  {
-                    id: 'delete',
-                    label: 'Delete',
-                    icon: <Trash2 className="w-4 h-4 text-rose-500" />,
-                    onClick: () => handleDelete(row.id),
-                    variant: 'danger' as const,
-                  },
-                ]
+                {
+                  id: 'delete',
+                  label: 'Delete',
+                  icon: <Trash2 className="w-4 h-4 text-rose-500" />,
+                  onClick: () => handleDelete(row.id),
+                  variant: 'danger' as const,
+                },
+              ]
               : [])
           ]}
         />
@@ -406,35 +406,35 @@ const UsersPage: React.FC = () => {
             },
             ...(canManageRoles
               ? [
-                  {
-                    id: 'edit',
-                    label: 'Edit Role',
-                    icon: <Pencil className="w-4 h-4 text-slate-500" />,
-                    onClick: () => {
-                      setRoleToEdit(role);
-                      setRoleFormData({
-                        role_name: role.name,
-                        permissions: role.permissions,
-                      });
-                      setFormError(null);
-                      setShowEditRoleModal(true);
-                    },
+                {
+                  id: 'edit',
+                  label: 'Edit Role',
+                  icon: <Pencil className="w-4 h-4 text-slate-500" />,
+                  onClick: () => {
+                    setRoleToEdit(role);
+                    setRoleFormData({
+                      role_name: role.name,
+                      permissions: role.permissions,
+                    });
+                    setFormError(null);
+                    setShowEditRoleModal(true);
                   },
-                ]
+                },
+              ]
               : []),
             ...(canDeleteRoles
               ? [
-                  {
-                    id: 'delete',
-                    label: 'Delete',
-                    icon: <Trash2 className="w-4 h-4 text-rose-500" />,
-                    onClick: () => {
-                      setRoleToDelete(role.id);
-                      setShowDeleteRoleModal(true);
-                    },
-                    variant: 'danger' as const,
+                {
+                  id: 'delete',
+                  label: 'Delete',
+                  icon: <Trash2 className="w-4 h-4 text-rose-500" />,
+                  onClick: () => {
+                    setRoleToDelete(role.id);
+                    setShowDeleteRoleModal(true);
                   },
-                ]
+                  variant: 'danger' as const,
+                },
+              ]
               : [])
           ]}
         />
@@ -779,7 +779,15 @@ const UsersPage: React.FC = () => {
 
       <SideDrawer
         open={showNewModal}
-        onOpenChange={setShowNewModal}
+        onOpenChange={(open) => {
+          setShowNewModal(open);
+          if (!open) {
+            setFormData(emptyUserForm());
+            setFormError(null);
+            setShowPassword(false);
+            setShowConfirmPassword(false);
+          }
+        }}
         title="Create New User"
         size="sm"
         showCloseButton={false}
@@ -804,15 +812,43 @@ const UsersPage: React.FC = () => {
           </div>
         }
       >
-        <form onSubmit={handleCreate} className="space-y-4" id="new-user-form">
+        <form
+          key={showNewModal ? 'new-user-form-open' : 'new-user-form-closed'}
+          onSubmit={handleCreate}
+          className="space-y-4"
+          id="new-user-form"
+          autoComplete="off"
+        >
+          <input
+            type="text"
+            name="fake-username"
+            autoComplete="username"
+            tabIndex={-1}
+            aria-hidden
+            className="pointer-events-none absolute h-0 w-0 opacity-0"
+          />
+          <input
+            type="password"
+            name="fake-password"
+            autoComplete="current-password"
+            tabIndex={-1}
+            aria-hidden
+            className="pointer-events-none absolute h-0 w-0 opacity-0"
+          />
 
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">
+            <label
+              htmlFor="create-user-code"
+              className="block text-[13.5px] font-semibold text-[#334155] mb-1.5"
+            >
               User Code <span className="text-red-500">*</span>
             </label>
             <input
+              id="create-user-code"
+              name="ivis-user-code"
               type="text"
               required
+              autoComplete="off"
               value={formData.user_code}
               onChange={(e) =>
                 setFormData({ ...formData, user_code: e.target.value.replace(/[^A-Za-z0-9]/g, '') })
@@ -837,7 +873,9 @@ const UsersPage: React.FC = () => {
             <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Email <span className="text-red-500">*</span></label>
             <input
               type="email"
+              name="ivis-new-user-email"
               required
+              autoComplete="off"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               placeholder="user@ivis.gov.om"
@@ -845,12 +883,20 @@ const UsersPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Password <span className="text-red-500">*</span></label>
+            <label
+              htmlFor="create-user-password"
+              className="block text-[13.5px] font-semibold text-[#334155] mb-1.5"
+            >
+              Password <span className="text-red-500">*</span>
+            </label>
             <div className="relative flex items-center">
               <input
-                type={showPassword ? "text" : "password"}
+                id="create-user-password"
+                name="ivis-new-user-password"
+                type={showPassword ? 'text' : 'password'}
                 required
                 minLength={8}
+                autoComplete="new-password"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 placeholder="Min 8 characters"
@@ -875,11 +921,19 @@ const UsersPage: React.FC = () => {
             </div>
           </div>
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Confirm Password <span className="text-red-500">*</span></label>
+            <label
+              htmlFor="create-user-confirm-password"
+              className="block text-[13.5px] font-semibold text-[#334155] mb-1.5"
+            >
+              Confirm Password <span className="text-red-500">*</span>
+            </label>
             <div className="relative flex items-center">
               <input
-                type={showConfirmPassword ? "text" : "password"}
+                id="create-user-confirm-password"
+                name="ivis-new-user-confirm-password"
+                type={showConfirmPassword ? 'text' : 'password'}
                 required
+                autoComplete="new-password"
                 value={formData.confirmPassword}
                 onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                 className="w-full pl-3 pr-10 py-2 border border-slate-200 rounded-lg text-[14px] focus:outline-none focus:border-slate-400 text-slate-800"
@@ -910,7 +964,7 @@ const UsersPage: React.FC = () => {
                 label="Select role"
                 value={formData.role}
                 onChange={(val) => setFormData({ ...formData, role: val })}
-                options={rolesHook.roleOptions.map((r) => ({ label: r, value: r }))}
+                options={rolesHook.roleOptions.map((r: any) => ({ label: r, value: r }))}
               />
             ) : (
               <input
@@ -1031,7 +1085,7 @@ const UsersPage: React.FC = () => {
                   label="Select role"
                   value={formData.role}
                   onChange={(val) => setFormData({ ...formData, role: val })}
-                  options={rolesHook.roleOptions.map((r) => ({ label: r, value: r }))}
+                  options={rolesHook.roleOptions.map((r: any) => ({ label: r, value: r }))}
                 />
               ) : (
                 <input

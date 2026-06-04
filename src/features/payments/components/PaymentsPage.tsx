@@ -207,7 +207,7 @@ const PaymentsPage: React.FC = () => {
               type="button"
               className="transition-all cursor-pointer hover:bg-opacity-95 bg-[#1c1c1e] text-white border-none rounded-[10px] px-[18px] py-2 text-[13px] font-semibold flex items-center justify-center gap-1 shadow-[0_1px_2px_rgba(0,0,0,0.08)] h-[38px]"
             >
-              <span className="text-[18px] font-normal leading-none inline-block relative -top-[1px]">
+              <span className="text-[18px] font-normal leading-none inline-block relative -top-px">
                 +
               </span>
               <span>New Payment</span>
