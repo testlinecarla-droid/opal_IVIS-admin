@@ -14,7 +14,37 @@ const STATUS_CONFIG: Record<string, { ping: string; dot: string; text: string }>
     dot: 'bg-emerald-500',
     text: 'text-neutral-700',
   },
+  Paid: {
+    ping: 'bg-emerald-400',
+    dot: 'bg-emerald-500',
+    text: 'text-neutral-700',
+  },
+  Processed: {
+    ping: 'bg-emerald-400',
+    dot: 'bg-emerald-500',
+    text: 'text-neutral-700',
+  },
+  Success: {
+    ping: 'bg-emerald-400',
+    dot: 'bg-emerald-500',
+    text: 'text-neutral-700',
+  },
+  Validated: {
+    ping: 'bg-emerald-400',
+    dot: 'bg-emerald-500',
+    text: 'text-neutral-700',
+  },
   Inactive: {
+    ping: 'bg-rose-400',
+    dot: 'bg-rose-500',
+    text: 'text-neutral-700',
+  },
+  Cancelled: {
+    ping: 'bg-rose-400',
+    dot: 'bg-rose-500',
+    text: 'text-neutral-700',
+  },
+  Failed: {
     ping: 'bg-rose-400',
     dot: 'bg-rose-500',
     text: 'text-neutral-700',
@@ -22,6 +52,21 @@ const STATUS_CONFIG: Record<string, { ping: string; dot: string; text: string }>
   Suspended: {
     ping: 'bg-amber-400',
     dot: 'bg-amber-500',
+    text: 'text-neutral-700',
+  },
+  Pending: {
+    ping: 'bg-amber-400',
+    dot: 'bg-amber-500',
+    text: 'text-neutral-700',
+  },
+  Processing: {
+    ping: 'bg-amber-400',
+    dot: 'bg-amber-500',
+    text: 'text-neutral-700',
+  },
+  FOC: {
+    ping: 'bg-sky-400',
+    dot: 'bg-sky-500',
     text: 'text-neutral-700',
   },
 };

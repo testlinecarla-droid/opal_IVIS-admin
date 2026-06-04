@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { useJobs } from '../hooks/useJobs';
 import type { JobTabFilter, JobListItem } from '../types';
 import { DataTable } from '@/components/ui/DataTable';
-import { SideDrawer } from '@/components/ui/SideDrawer';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { FilterDropdown } from '@/components/ui/FilterDropdown';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/utils/cn';
@@ -381,7 +381,7 @@ const JobManagementPage: React.FC = () => {
           {/* Vehicle */}
           <div>
             <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">
-              Vehicle (Plate) <span className="text-red-500">*</span>
+              Vehicle (Plate) <RequiredStar />
             </label>
             <input
               type="text"
@@ -396,7 +396,7 @@ const JobManagementPage: React.FC = () => {
           {/* Customer */}
           <div>
             <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">
-              Customer Name <span className="text-red-500">*</span>
+              Customer Name <RequiredStar />
             </label>
             <input
               type="text"
@@ -411,7 +411,7 @@ const JobManagementPage: React.FC = () => {
           {/* Center */}
           <div>
             <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">
-              Center <span className="text-red-500">*</span>
+              Center <RequiredStar />
             </label>
             <CustomSelect
               label="Select Center"
@@ -424,7 +424,7 @@ const JobManagementPage: React.FC = () => {
           {/* Line */}
           <div>
             <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">
-              Line <span className="text-red-500">*</span>
+              Line <RequiredStar />
             </label>
             <CustomSelect
               label="Select Line"

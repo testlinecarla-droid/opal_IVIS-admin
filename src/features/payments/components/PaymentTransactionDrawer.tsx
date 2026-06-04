@@ -1,5 +1,5 @@
 import React from 'react';
-import { SideDrawer } from '@/components/ui/SideDrawer';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { cn } from '@/utils/cn';
 import type { PaymentFormType } from '@/features/payments/types';
 import type { PaymentTransactionDrawerProps } from '@/types/payment-transaction.interface';
@@ -78,7 +78,7 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
     >
       <form id="new-payment-form" onSubmit={onSubmit} className="flex flex-col gap-4">
         <div className="pt-2.5">
-          <label className={labelClass}>Phone *</label>
+          <label className={labelClass}>Phone <RequiredStar /></label>
           <input
             type="tel"
             value={form.phone}
@@ -90,7 +90,7 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
         </div>
 
         <div>
-          <label className={labelClass}>Customer Name *</label>
+          <label className={labelClass}>Customer Name <RequiredStar /></label>
           <input
             type="text"
             value={form.customerName}
@@ -102,7 +102,7 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
         </div>
 
         <div>
-          <label className={labelClass}>Vehicle Number *</label>
+          <label className={labelClass}>Vehicle Number <RequiredStar /></label>
           <input
             type="text"
             value={form.vehicleNumber}

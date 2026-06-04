@@ -6,7 +6,7 @@ import { RowActions } from '@/components/ui/RowActions';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { PermissionGate } from '@/components/PermissionGate';
 import { PERMISSIONS } from '@/constants/permissions';
-import { SideDrawer } from '@/components/ui/SideDrawer';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { masterService } from '@/features/masters/api/masters.api';
 import type { ApiCentre } from '@/types/center.interface';
@@ -469,7 +469,7 @@ const ChargesMasterPage: React.FC = () => {
         </div>
 
         <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Vehicle Type</label>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Vehicle Type <RequiredStar /></label>
           {isReadOnly ? (
             <input
               type="text"
@@ -491,7 +491,7 @@ const ChargesMasterPage: React.FC = () => {
 
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Category</label>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Category <RequiredStar /></label>
           {isReadOnly ? (
             <input
               type="text"
@@ -511,7 +511,7 @@ const ChargesMasterPage: React.FC = () => {
         </div>
 
         <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Valid To</label>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Valid To <RequiredStar /></label>
           <input
             type="date"
             required
@@ -525,7 +525,7 @@ const ChargesMasterPage: React.FC = () => {
 
       <div className="grid grid-cols-3 gap-4">
         <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Center Charges (OMR)</label>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Center Charges (OMR) <RequiredStar /></label>
           <input
             type="number"
             step="0.001"
@@ -540,7 +540,7 @@ const ChargesMasterPage: React.FC = () => {
         </div>
 
         <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">ROP Charges (OMR)</label>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">ROP Charges (OMR) <RequiredStar /></label>
           <input
             type="number"
             step="0.001"
@@ -555,7 +555,7 @@ const ChargesMasterPage: React.FC = () => {
         </div>
 
         <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">VAT (%)</label>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">VAT (%) <RequiredStar /></label>
           <input
             type="number"
             step="0.1"

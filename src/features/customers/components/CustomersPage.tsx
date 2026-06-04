@@ -1,26 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { toast } from 'sonner';
+import { Trash2 } from 'lucide-react';
 import { shouldShowApiErrorToast } from '@/lib/apiResponse';
 import { DataTable } from '@/components/ui/DataTable';
+import { RowActions } from '@/components/ui/RowActions';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { useCustomers } from '../hooks/useCustomers';
 import type { CustomerListItem } from '../types';
 
 const CustomersPage: React.FC = () => {
   const { items: customers, removeCustomer, error, isLoading } = useCustomers();
-
-  const [activeDropdownId, setActiveDropdownId] = useState<string | null>(null);
-  const dropdownRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const handleOutsideClick = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setActiveDropdownId(null);
-      }
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, []);
 
   // Preset list of gorgeous background colors for customer initial avatars
   const avatarColors: { [key: string]: string } = {
@@ -104,45 +93,25 @@ const CustomersPage: React.FC = () => {
       header: 'Actions',
       enableSorting: false,
       enableHiding: false,
-      cell: ({ row }) => {
-        const isDropdownActive = activeDropdownId === row.id;
-        return (
-          <div className="relative text-right" onClick={(e) => e.stopPropagation()}>
-            <button
-              onClick={() => setActiveDropdownId(isDropdownActive ? null : row.id)}
-              className="w-8 h-8 rounded-lg hover:bg-neutral-100 flex items-center justify-center text-[#98a2b3] hover:text-[#475467] transition-all cursor-pointer ml-auto"
-            >
-              <svg className="w-5.5 h-5.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="currentColor"/>
-                <circle cx="6" cy="12" r="1.5" fill="currentColor" stroke="currentColor"/>
-                <circle cx="18" cy="12" r="1.5" fill="currentColor" stroke="currentColor"/>
-              </svg>
-            </button>
-
-            {isDropdownActive && (
-              <div
-                ref={dropdownRef}
-                className="absolute right-0 top-9 w-32 bg-white border border-neutral-200 rounded-xl shadow-lg py-1.5 z-50 animate-fadeInMenu text-left"
-              >
-                <div className="h-px bg-neutral-100 my-1"></div>
-                <button
-                  onClick={async () => {
-                    if (confirm(`Are you sure you want to delete customer ${row.name}?`)) {
-                      const ok = await removeCustomer(row.id);
-                      if (ok) toast.success('Customer deleted');
-                      else toast.error('Failed to delete customer');
-                    }
-                    setActiveDropdownId(null);
-                  }}
-                  className="w-full text-left px-4 py-2 text-[13px] font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
-                >
-                  Delete
-                </button>
-              </div>
-            )}
-          </div>
-        );
-      }
+      cell: ({ row }) => (
+        <RowActions
+          actions={[
+            {
+              id: 'delete',
+              label: 'Delete',
+              icon: <Trash2 className="w-4 h-4 text-rose-500" />,
+              onClick: async () => {
+                if (confirm(`Are you sure you want to delete customer ${row.name}?`)) {
+                  const ok = await removeCustomer(row.id);
+                  if (ok) toast.success('Customer deleted');
+                  else toast.error('Failed to delete customer');
+                }
+              },
+              variant: 'danger' as const,
+            },
+          ]}
+        />
+      ),
     }
   ];
 
@@ -153,13 +122,14 @@ const CustomersPage: React.FC = () => {
   }, [error]);
 
   return (
-    <div className="flex flex-col gap-2 min-h-full px-5 pt-0">
-
+    <div className="w-full flex flex-col relative">
       <DataTable
         loading={isLoading}
         data={customers}
         columns={columns}
-        searchPlaceholder="Search customers..."
+        showColumnVisibility={false}
+        searchPlaceholder="Search By"
+        animatedSearchHints={['Name', 'Phone', 'Plate', 'Vehicle']}
         filterColumnKey="vehicle"
         filterPlaceholder="All Vehicles"
         filterPosition="left"

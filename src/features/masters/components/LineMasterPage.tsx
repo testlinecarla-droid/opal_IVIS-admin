@@ -12,7 +12,7 @@ import type { ColumnDef } from '@/types/ui.interfaces';
 import { PermissionGate } from '@/components/PermissionGate';
 import { PERMISSIONS } from '@/constants/permissions';
 import { cn } from '@/utils/cn';
-import { SideDrawer } from '@/components/ui/SideDrawer';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
@@ -402,7 +402,7 @@ const LineMasterPage: React.FC = () => {
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name</label>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
           <input
             type="text"
             required
@@ -414,7 +414,7 @@ const LineMasterPage: React.FC = () => {
           />
         </div>
         <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code</label>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code <RequiredStar /></label>
           <input
             type="text"
             required
@@ -428,7 +428,7 @@ const LineMasterPage: React.FC = () => {
       </div>
 
       <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Center</label>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Center <RequiredStar /></label>
         <select
           required
           disabled={isReadOnly || isSubmitting || centres.length === 0}

@@ -10,7 +10,7 @@ import { RowActions } from '@/components/ui/RowActions';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { PermissionGate } from '@/components/PermissionGate';
 import { PERMISSIONS } from '@/constants/permissions';
-import { SideDrawer } from '@/components/ui/SideDrawer';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
@@ -281,7 +281,7 @@ const CentreMasterPage: React.FC = () => {
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name</label>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
           <input
             type="text"
             required
@@ -293,7 +293,7 @@ const CentreMasterPage: React.FC = () => {
           />
         </div>
         <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code</label>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code <RequiredStar /></label>
           <input
             type="text"
             required
