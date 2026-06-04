@@ -5,7 +5,7 @@ import type { ApiCentre } from '@/types/center.interface';
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { toastLoadApiError } from '@/utils/apiErrorToast';
 import { toast } from 'sonner';
-import { Eye, Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
 import type { ColumnDef } from '@/types/ui.interfaces';
@@ -14,6 +14,7 @@ import { PERMISSIONS } from '@/constants/permissions';
 import { cn } from '@/utils/cn';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 
 function CustomSelect({ label, options, value, onChange, disabled }: {
   label: string;
@@ -315,14 +316,7 @@ const LineMasterPage: React.FC = () => {
       id: 'status',
       header: 'Status',
       accessorKey: 'status',
-      cell: ({ value }) => (
-        <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[12.5px] font-semibold border select-none ${value === 'Active'
-          ? 'bg-[#ecfdf5] text-[#027a48] border-[#d1fae5]'
-          : 'bg-[#f9fafb] text-[#344054] border-[#eaecf0]'
-          }`}>
-          {value}
-        </span>
-      ),
+      cell: ({ value }) => <StatusBadge status={value} />,
       enableSorting: true,
     },
     {
@@ -344,12 +338,6 @@ const LineMasterPage: React.FC = () => {
       cell: ({ row: item }) => (
         <RowActions
           actions={[
-            {
-              id: 'view',
-              label: 'View Details',
-              icon: <Eye className="w-4 h-4 text-slate-500" />,
-              onClick: () => handleOpenView(item),
-            },
             {
               id: 'edit',
               label: 'Edit Record',
@@ -542,6 +530,7 @@ const LineMasterPage: React.FC = () => {
         searchPlaceholder="Search by"
         animatedSearchHints={['Name', 'Code', 'Center', 'Status']}
         defaultPageSize={8}
+        onRowClick={handleOpenView}
         rightElement={
           <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
             <button

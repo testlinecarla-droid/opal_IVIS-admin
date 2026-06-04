@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { toast } from 'sonner';
-import { Eye, Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
 import type { ColumnDef } from '@/types/ui.interfaces';
@@ -12,6 +12,7 @@ import { masterService } from '@/features/masters/api/masters.api';
 import type { ApiCentre } from '@/types/center.interface';
 import type { ApiVehicle } from '@/types/vehicle.interface';
 import { cn } from '@/utils/cn';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 
 export interface Charge {
   id: string;
@@ -362,14 +363,7 @@ const ChargesMasterPage: React.FC = () => {
       id: 'status',
       header: 'Status',
       accessorKey: 'status',
-      cell: ({ value }) => (
-        <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[12.5px] font-semibold border select-none ${value === 'Active'
-          ? 'bg-[#ecfdf5] text-[#027a48] border-[#d1fae5]'
-          : 'bg-[#f9fafb] text-[#344054] border-[#eaecf0]'
-          }`}>
-          {value}
-        </span>
-      ),
+      cell: ({ value }) => <StatusBadge status={value} />,
       enableSorting: true,
     },
     {
@@ -391,12 +385,6 @@ const ChargesMasterPage: React.FC = () => {
       cell: ({ row: item }) => (
         <RowActions
           actions={[
-            {
-              id: 'view',
-              label: 'View Details',
-              icon: <Eye className="w-4 h-4 text-slate-500" />,
-              onClick: () => handleOpenView(item),
-            },
             {
               id: 'edit',
               label: 'Edit Record',
@@ -688,6 +676,7 @@ const ChargesMasterPage: React.FC = () => {
         searchPlaceholder="Search by"
         animatedSearchHints={['Center Name', 'Vehicle Type', 'Category', 'Status']}
         defaultPageSize={8}
+        onRowClick={handleOpenView}
         rightElement={
           <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
             <button
