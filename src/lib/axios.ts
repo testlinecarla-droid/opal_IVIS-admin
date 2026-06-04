@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { ENV_CONFIG } from '../constants/config';
-import { isAccessTokenExpired, shouldRefreshAccessToken } from '../utils/accessToken';
+import { getApiErrorMessage } from './apiResponse';
+import { shouldRefreshAccessToken } from '../utils/accessToken';
 import { getToken, getRefreshToken, clearAuth } from '../utils/storage';
 import { refreshAccessToken } from './authRefresh';
 import { ROUTES } from '@/constants/routes';
@@ -12,6 +13,8 @@ const axiosInstance = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+let redirectingToLogin = false;
 
 function isAuthPublicUrl(url?: string): boolean {
   if (!url) return false;
@@ -31,28 +34,27 @@ axiosInstance.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
-function redirectToLogin(): void {
+function redirectToLoginOnce(): void {
   if (typeof window === 'undefined') return;
-  if (window.location.pathname === ROUTES.LOGIN) return;
-  window.location.href = ROUTES.LOGIN;
+  if (redirectingToLogin || window.location.pathname === ROUTES.LOGIN) return;
+  redirectingToLogin = true;
+  clearAuth();
+  window.location.replace(ROUTES.LOGIN);
 }
 
-function isSessionMismatch401(error: unknown): boolean {
-  const message =
-    typeof error === 'object' &&
-    error !== null &&
-    'response' in error &&
-    typeof (error as { response?: { data?: { message?: string } } }).response?.data
-      ?.message === 'string'
-      ? (error as { response: { data: { message: string } } }).response.data.message
-      : '';
-  return /no active session|invalid authorisation token/i.test(message);
+function isRecoverableSession401(error: unknown): boolean {
+  const message = getApiErrorMessage(error, '').toLowerCase();
+  if (/insufficient permissions/.test(message)) {
+    return false;
+  }
+  return /no active session|invalid authorisation token|invalid authorization token|authentication failed|authorization token missing/i.test(
+    message,
+  );
 }
 
 function canAttemptTokenRefresh(error: unknown): boolean {
   if (!getRefreshToken()) return false;
-  if (shouldRefreshAccessToken()) return true;
-  return isSessionMismatch401(error);
+  return shouldRefreshAccessToken() || isRecoverableSession401(error);
 }
 
 axiosInstance.interceptors.response.use(
@@ -80,23 +82,9 @@ axiosInstance.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${loginResponse.accessToken}`;
         return axiosInstance(originalRequest);
       } catch {
-        clearAuth();
-        redirectToLogin();
+        redirectToLoginOnce();
         return Promise.reject(error);
       }
-    }
-
-    if (
-      error.response?.status === 401 &&
-      originalRequest &&
-      !isLoginRequest &&
-      !isRefreshRequest &&
-      !isLoginPage &&
-      getToken() &&
-      !isAccessTokenExpired()
-    ) {
-      clearAuth();
-      redirectToLogin();
     }
 
     return Promise.reject(error);

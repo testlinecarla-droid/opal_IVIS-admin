@@ -2,6 +2,7 @@ import type { Permission } from '../constants/permissions';
 import { resolvePermissionsForRole } from '../constants/rolePermissions';
 import type { LoginResponse } from '@/types/auth.interface';
 import {
+  AUTH_SESSION_UPDATED_EVENT,
   setAccessExpiresAt,
   setPermissions,
   setRefreshToken,
@@ -10,7 +11,7 @@ import {
   type StoredAuthUser,
 } from './storage';
 
-export const AUTH_SESSION_UPDATED_EVENT = 'ivis-auth-session-updated';
+export { AUTH_SESSION_UPDATED_EVENT } from './storage';
 
 export function applyAuthSession(data: LoginResponse): void {
   setToken(data.accessToken);

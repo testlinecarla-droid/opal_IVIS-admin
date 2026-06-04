@@ -4,8 +4,8 @@ import React from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ROUTES } from '@/constants/routes';
 import opalLogo from '@/assets/images/opal_logo.svg';
-import { getUser, clearAuth } from '@/utils/storage';
-import { authService } from '@/features/auth/api/auth.api';
+import { getUser } from '@/utils/storage';
+import { useAuth } from '@/features/auth/components/AuthProvider';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store/app.store';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -48,6 +48,7 @@ interface MenuItem {
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
+  const { logout } = useAuth();
   const { sidebarCollapsed, toggleSidebarCollapsed } = useAppStore();
   const { permissions } = usePermissions();
 
@@ -91,13 +92,13 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
 
   const handleLogout = async () => {
     try {
-      await authService.logout();
+      await logout();
       toast.success('Successfully signed out.');
     } catch (err) {
       console.error('Logout failed:', err);
+      toast.error('Sign out failed. Session was cleared locally.');
     } finally {
-      clearAuth();
-      window.location.href = '/login';
+      window.location.href = ROUTES.LOGIN;
     }
   };
 

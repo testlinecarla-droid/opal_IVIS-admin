@@ -2,12 +2,27 @@
  * localStorage helper utilities
  */
 import type { Permission } from '../constants/permissions';
+import { clearTabSessionSync } from './sessionSync';
+
+export const AUTH_SESSION_UPDATED_EVENT = 'ivis-auth-session-updated';
 
 const TOKEN_KEY = 'auth_token';
 const REFRESH_TOKEN_KEY = 'auth_refresh_token';
 const EXPIRES_AT_KEY = 'auth_expires_at';
 const USER_KEY = 'auth_user';
 const PERMISSIONS_KEY = 'auth_permissions';
+
+/** Leftover keys from legacy apps on the same origin (e.g. localhost:3000). */
+const LEGACY_AUTH_STORAGE_KEYS = [
+  'accessToken',
+  'refreshToken',
+  'isAuthenticated',
+  'auth-storage',
+  'persist:auth',
+  'candata_access_token',
+  'candata_expires_at',
+  'candata_user',
+] as const;
 
 export interface StoredAuthUser {
   id: string;
@@ -107,12 +122,18 @@ export const removePermissions = (): void => {
 };
 
 export const clearAuth = (): void => {
+  if (!canUseStorage()) return;
+
   removeToken();
   removeRefreshToken();
   removeAccessExpiresAt();
   removeUser();
   removePermissions();
-  if (canUseStorage()) {
-    window.dispatchEvent(new Event('ivis-auth-session-updated'));
+
+  for (const key of LEGACY_AUTH_STORAGE_KEYS) {
+    localStorage.removeItem(key);
   }
+
+  clearTabSessionSync();
+  window.dispatchEvent(new Event(AUTH_SESSION_UPDATED_EVENT));
 };

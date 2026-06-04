@@ -14,6 +14,10 @@ import type { Permission } from '@/constants/permissions';
 import { AUTH_SESSION_UPDATED_EVENT } from '@/utils/authSession';
 import { shouldRefreshAccessToken } from '@/utils/accessToken';
 import {
+  isTabSessionSynced,
+  markTabSessionSynced,
+} from '@/utils/sessionSync';
+import {
   clearAuth,
   getPermissions,
   getRefreshToken,
@@ -53,6 +57,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('unauthenticated');
   }, []);
 
+  const syncSessionWithServer = useCallback(async () => {
+    await authService.restoreSession();
+    markTabSessionSynced();
+    applyAuthenticated();
+  }, [applyAuthenticated]);
+
   const bootstrap = useCallback(async () => {
     const refreshToken = getRefreshToken();
     const accessToken = getToken();
@@ -65,25 +75,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    if (accessToken && !shouldRefreshAccessToken()) {
+    const needsServerSync =
+      !accessToken ||
+      shouldRefreshAccessToken() ||
+      !isTabSessionSynced();
+
+    if (!needsServerSync) {
       applyAuthenticated();
       return;
     }
 
-    if (accessToken) {
-      applyAuthenticated();
-    } else {
-      setStatus('loading');
-    }
+    setStatus('loading');
 
     try {
-      await authService.restoreSession(refreshToken);
-      applyAuthenticated();
+      await syncSessionWithServer();
     } catch {
       clearAuth();
       applyUnauthenticated();
     }
-  }, [applyAuthenticated, applyUnauthenticated]);
+  }, [applyAuthenticated, applyUnauthenticated, syncSessionWithServer]);
 
   const logout = useCallback(async () => {
     try {
@@ -113,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshSession = useCallback(() => {
     if (getToken() && getRefreshToken()) {
+      markTabSessionSynced();
       applyAuthenticated();
     } else {
       applyUnauthenticated();

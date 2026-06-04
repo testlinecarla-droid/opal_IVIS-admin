@@ -3,6 +3,7 @@ import { refreshAccessToken } from '@/lib/authRefresh';
 import { ENDPOINTS } from '@/constants/endpoints';
 import { unwrapData } from '@/lib/apiResponse';
 import type { ApiEnvelope } from '@/types/api.types';
+import { markTabSessionSynced } from '@/utils/sessionSync';
 import { clearAuth, getRefreshToken } from '@/utils/storage';
 import { applyAuthSession } from '@/utils/authSession';
 import type {
@@ -17,17 +18,18 @@ export type {
   LoginResponse,
 };
 
-async function refreshSession(refreshToken: string): Promise<LoginResponse> {
-  const stored = getRefreshToken();
-  if (!stored || stored !== refreshToken) {
-    throw new Error('Refresh token mismatch');
+async function refreshSession(): Promise<LoginResponse> {
+  if (!getRefreshToken()) {
+    throw new Error('No refresh token');
   }
-  return refreshAccessToken();
+  const result = await refreshAccessToken();
+  markTabSessionSynced();
+  return result;
 }
 
 export const authService = {
   /** POST /auth/refresh — restores user + permissions (authz) on app load */
-  restoreSession: refreshSession,
+  restoreSession: () => refreshSession(),
 
   login: async (payload: LoginPayload): Promise<LoginResponse> => {
     const response = await axiosInstance.post<ApiEnvelope<LoginResponse>>(
@@ -36,6 +38,7 @@ export const authService = {
     );
     const data = unwrapData(response);
     applyAuthSession(data);
+    markTabSessionSynced();
     return data;
   },
 

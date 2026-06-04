@@ -8,6 +8,7 @@ import { AuthProvider } from '@/features/auth/components/AuthProvider';
 import { AUTH_SESSION_UPDATED_EVENT } from '@/utils/authSession';
 import { ROUTES } from '@/constants/routes';
 import { resolveLandingRoute } from '@/utils/landingRoute';
+import { markTabSessionSynced } from '@/utils/sessionSync';
 
 const AUTH_STORAGE_KEYS = new Set([
   'auth_token',
@@ -27,14 +28,17 @@ export function Providers({ children }: { children: React.ReactNode }) {
       }
 
       if (e.key === 'auth_refresh_token' && !e.newValue) {
-        window.location.href = ROUTES.LOGIN;
+        window.location.replace(ROUTES.LOGIN);
         return;
       }
 
       if (e.newValue) {
+        if (e.key === 'auth_token' || e.key === 'auth_refresh_token') {
+          markTabSessionSynced();
+        }
         window.dispatchEvent(new Event(AUTH_SESSION_UPDATED_EVENT));
         if (window.location.pathname === ROUTES.LOGIN) {
-          window.location.href = resolveLandingRoute();
+          window.location.replace(resolveLandingRoute());
         }
       }
     };
