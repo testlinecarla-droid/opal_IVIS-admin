@@ -4,7 +4,7 @@ import { shouldShowApiErrorToast } from '@/lib/apiResponse';
 import { buildAnprCapturePayload } from '@/features/anpr/buildAnprCapturePayload';
 import { useAppointments } from '../hooks/useAppointments';
 import { useIntake } from '@/features/intake/IntakeContext';
-import { useMasterLookups } from '@/hooks/useMasterLookups';
+import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
 import { anprCaptureService } from '@/features/anpr/api/anpr.api';
 import type { AppointmentCalendarItem } from '../types';
 import { MONTH_NAMES } from '@/constants/appointments';
@@ -29,7 +29,9 @@ const emptyWalkInForm = (plate = ''): WalkInFormState => ({
 
 const AppointmentsPage: React.FC = () => {
   const intake = useIntake();
-  const { centres, lines, cameras } = useMasterLookups();
+  const { centres, lines, cameras } = useMasterLookups({
+    include: MASTER_LOOKUP_PRESETS.appointments,
+  });
   const appointmentsApi = useAppointments();
 
   const [centreId, setCentreId] = useState('');

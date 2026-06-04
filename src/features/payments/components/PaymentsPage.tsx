@@ -10,7 +10,7 @@ import { customerTransactionService } from '@/features/customers/api/customers.a
 import { usePaymentTransactions } from '@/features/payments/hooks/usePaymentTransactions';
 import { emptyPaymentForm, type PaymentFormState } from '@/features/payments/types';
 import { useIntake } from '@/features/intake/IntakeContext';
-import { useMasterLookups } from '@/hooks/useMasterLookups';
+import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
 import { computePaymentAmounts } from '@/features/payments/paymentAmounts';
 import { DataTable } from '@/components/ui/DataTable';
 import type { ColumnDef } from '@/types/ui.interfaces';
@@ -23,7 +23,9 @@ const PaymentsPage: React.FC = () => {
   });
 
   const intake = useIntake();
-  const { centres, lines, cameras, adminPcs, paymentModes } = useMasterLookups();
+  const { centres, lines, cameras, adminPcs, paymentModes } = useMasterLookups({
+    include: MASTER_LOOKUP_PRESETS.payments,
+  });
   const paymentsApi = usePaymentTransactions();
 
   const columns = useMemo<ColumnDef<any>[]>(() => [

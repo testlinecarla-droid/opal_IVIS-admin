@@ -5,7 +5,7 @@ import { buildAnprCapturePayload } from '@/features/anpr/buildAnprCapturePayload
 import { useAnprCaptures } from '../hooks/useAnprCaptures';
 import { useRopVerifications } from '@/features/rop/hooks/useRopVerifications';
 import { useIntake } from '@/features/intake/IntakeContext';
-import { useMasterLookups } from '@/hooks/useMasterLookups';
+import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
 import { DataTable } from '@/components/ui/DataTable';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { cn } from '@/utils/cn';
@@ -84,7 +84,7 @@ const VehicleRecordsPage: React.FC = () => {
   const [activeDropdownId, setActiveDropdownId] = useState<string | null>(null);
 
   const intake = useIntake();
-  const { cameras } = useMasterLookups();
+  const { cameras } = useMasterLookups({ include: MASTER_LOOKUP_PRESETS.anpr });
   const anpr = useAnprCaptures({ enabled: activeTab === 'ANPR capture' });
   const rop = useRopVerifications({ enabled: activeTab === 'ROP verification' });
 

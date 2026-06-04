@@ -12,7 +12,7 @@ import { SideDrawer } from '@/components/ui/SideDrawer';
 import { FilterDropdown } from '@/components/ui/FilterDropdown';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/utils/cn';
-import { useMasterLookups } from '@/hooks/useMasterLookups';
+import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
 
 
 
@@ -96,7 +96,7 @@ const JobManagementPage: React.FC = () => {
   const [showNewJobModal, setShowNewJobModal] = useState(false);
 
   // Load master lookups dynamically
-  const { centres, lines } = useMasterLookups();
+  const { centres, lines } = useMasterLookups({ include: MASTER_LOOKUP_PRESETS.jobs });
   const activeCentres = (centres || []).filter(c => c.status === 'Active');
   const activeLines = (lines || []).filter(l => l.status === 'Active');
 
