@@ -1,5 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useMemo, useCallback } from 'react';
 import { toast } from 'sonner';
+import { DataTable } from '@/components/ui/DataTable';
+import { RowActions } from '@/components/ui/RowActions';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import type { ColumnDef } from '@/types/ui.interfaces';
 
 interface FileLog {
   id: string;
@@ -21,24 +25,11 @@ const FileProcessingPage: React.FC = () => {
     { id: 'FILE-305', fileName: 'ANPR_Nizwa_Weekly_Backup.zip', fileSize: '14.5 MB', uploadedBy: 'Khalfan Al-Nabhani', dateUploaded: '2026-05-15', totalRecords: 12400, status: 'Processed' },
   ]);
 
-  const [activeDropdownId, setActiveDropdownId] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [uploadFileName, setUploadFileName] = useState('');
   const [uploadState, setUploadState] = useState<'idle' | 'uploading' | 'processing' | 'done'>('idle');
   
-  const dropdownRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    const handleOutsideClick = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setActiveDropdownId(null);
-      }
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, []);
 
   const triggerFileSelect = () => {
     if (fileInputRef.current) {
@@ -99,24 +90,112 @@ const FileProcessingPage: React.FC = () => {
     }, 150);
   };
 
-  const handleDelete = (id: string) => {
-    setLogs(logs.filter(log => log.id !== id));
-    setActiveDropdownId(null);
-  };
+  const handleDelete = useCallback((id: string) => {
+    setLogs(prev => prev.filter(log => log.id !== id));
+  }, []);
 
-  const filteredLogs = logs.filter(log => {
-    const q = searchQuery.toLowerCase().trim();
-    if (!q) return true;
-    return (
-      log.fileName.toLowerCase().includes(q) ||
-      log.uploadedBy.toLowerCase().includes(q) ||
-      log.status.toLowerCase().includes(q)
-    );
-  });
+  const columns = useMemo<ColumnDef<FileLog>[]>(() => [
+    {
+      id: 'fileName',
+      header: 'File Name',
+      accessorKey: 'fileName',
+      cell: ({ row }) => (
+        <div className="flex flex-col">
+          <span className="font-semibold text-gray-900">{row.fileName}</span>
+          {row.status === 'Failed' && row.failureReason && (
+            <span className="text-[11.5px] text-rose-500 mt-1 font-semibold font-mono">{row.failureReason}</span>
+          )}
+        </div>
+      ),
+      enableSorting: true,
+      enableHiding: false,
+    },
+    {
+      id: 'fileSize',
+      header: 'Size',
+      accessorKey: 'fileSize',
+      cell: ({ value }) => <span className="text-gray-500 font-mono font-medium">{String(value)}</span>,
+      enableSorting: true,
+    },
+    {
+      id: 'uploadedBy',
+      header: 'Imported By',
+      accessorKey: 'uploadedBy',
+      cell: ({ value }) => <span className="text-gray-600 font-medium">{String(value)}</span>,
+      enableSorting: true,
+    },
+    {
+      id: 'dateUploaded',
+      header: 'Date Uploaded',
+      accessorKey: 'dateUploaded',
+      cell: ({ value }) => <span className="text-gray-500 font-medium">{String(value)}</span>,
+      enableSorting: true,
+    },
+    {
+      id: 'totalRecords',
+      header: 'Total Records',
+      accessorKey: 'totalRecords',
+      cell: ({ value }) => (
+        <span className="text-gray-600 font-mono font-medium">
+          {Number(value) > 0 ? Number(value).toLocaleString() : 'N/A'}
+        </span>
+      ),
+      enableSorting: true,
+    },
+    {
+      id: 'status',
+      header: 'Status',
+      accessorKey: 'status',
+      cell: ({ value }) => <StatusBadge status={String(value)} />,
+      enableSorting: true,
+    },
+    {
+      id: 'actions',
+      header: 'Actions',
+      enableSorting: false,
+      enableHiding: false,
+      cell: ({ row }) => (
+        <RowActions
+          actions={[
+            {
+              id: 'download',
+              label: 'Download Source',
+              icon: (
+                <svg className="w-4 h-4 text-gray-900" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+              ),
+              onClick: () => toast.success('Downloading source file...'),
+            },
+            {
+              id: 'summary',
+              label: 'View Summary Log',
+              icon: (
+                <svg className="w-4 h-4 text-gray-900" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                </svg>
+              ),
+              onClick: () => toast('Displaying import summary stats...'),
+            },
+            {
+              id: 'delete',
+              label: 'Delete Record',
+              icon: (
+                <svg className="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                </svg>
+              ),
+              onClick: () => handleDelete(row.id),
+              variant: 'danger' as const,
+            },
+          ]}
+        />
+      ),
+    },
+  ], [handleDelete]);
 
   return (
     <div className="w-full flex flex-col pt-3 pb-8">
-
       {/* Drag & Drop Upload Zone */}
       <div className="mb-6 bg-white border-2 border-dashed border-neutral-300 hover:border-neutral-400/80 rounded-2xl p-8 flex flex-col items-center justify-center text-center transition-all shadow-sm">
         <input 
@@ -189,129 +268,16 @@ const FileProcessingPage: React.FC = () => {
         )}
       </div>
 
-      {/* History log header and search */}
-      <div className="mb-5 flex items-center justify-between flex-wrap gap-4">
-        <h2 className="text-[16px] font-bold text-gray-800">Processing Activity History</h2>
-        
-        {/* Search */}
-        <div className="relative w-full max-w-70">
-          <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </span>
-          <input
-            type="text"
-            placeholder="Search files..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 text-[13px] bg-white border border-neutral-200 rounded-xl placeholder-gray-400 focus:outline-none focus:border-neutral-400 transition-all shadow-sm"
-          />
-        </div>
-      </div>
-
       {/* Logs Table */}
-      <div className="w-full bg-white border border-neutral-200/80 rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
-        <div className="w-full overflow-x-auto">
-          {filteredLogs.length === 0 ? (
-            <div className="w-full py-16 flex flex-col items-center justify-center text-center">
-              <p className="text-[15px] font-semibold text-[#1e293b] mb-0.5">No Import Logs Found</p>
-              <p className="text-[13px] text-[#64748b]">Try typing a different file name.</p>
-            </div>
-          ) : (
-            <table className="w-full text-left border-collapse font-sans">
-              <thead>
-                <tr className="border-b border-gray-100 bg-[#F9FAFB]">
-                  <th className="px-5 py-3 text-[13.5px] text-[#667085] font-semibold">File Name</th>
-                  <th className="px-5 py-3 text-[13.5px] text-[#667085] font-semibold">Size</th>
-                  <th className="px-5 py-3 text-[13.5px] text-[#667085] font-semibold">Imported By</th>
-                  <th className="px-5 py-3 text-[13.5px] text-[#667085] font-semibold">Date Uploaded</th>
-                  <th className="px-5 py-3 text-[13.5px] text-[#667085] font-semibold">Total Records</th>
-                  <th className="px-5 py-3 text-[13.5px] text-[#667085] font-semibold">Status</th>
-                  <th className="px-5 py-3 text-[13.5px] text-[#667085] font-semibold text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredLogs.map((log) => (
-                  <tr key={log.id} className="border-b border-gray-50 hover:bg-gray-50/80 bg-white transition-colors duration-150">
-                    <td className="px-6 py-4.5 text-sm font-semibold text-gray-900">
-                      <div className="flex flex-col">
-                        <span>{log.fileName}</span>
-                        {log.status === 'Failed' && log.failureReason && (
-                          <span className="text-[11.5px] text-rose-500 mt-1 font-semibold font-mono">{log.failureReason}</span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4.5 text-sm text-gray-500 font-mono font-medium">{log.fileSize}</td>
-                    <td className="px-6 py-4.5 text-sm text-gray-600 font-medium">{log.uploadedBy}</td>
-                    <td className="px-6 py-4.5 text-sm text-gray-500 font-medium">{log.dateUploaded}</td>
-                    <td className="px-6 py-4.5 text-sm text-gray-600 font-mono font-medium">
-                      {log.totalRecords > 0 ? log.totalRecords.toLocaleString() : 'N/A'}
-                    </td>
-                    <td className="px-6 py-4.5 text-sm">
-                      <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[12.5px] font-semibold border select-none ${
-                        log.status === 'Processed'
-                          ? 'bg-[#ecfdf5] text-[#027a48] border-[#d1fae5]'
-                          : log.status === 'Processing'
-                          ? 'bg-[#eff6ff] text-[#1d4ed8] border-[#dbeafe]'
-                          : 'bg-[#fef2f2] text-[#b91c1c] border-[#fecaca]/60'
-                      }`}>
-                        {log.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4.5 text-sm text-right relative">
-                      <button
-                        onClick={() => setActiveDropdownId(activeDropdownId === log.id ? null : log.id)}
-                        className="w-8 h-8 rounded-lg hover:bg-neutral-100 flex items-center justify-center text-gray-500 hover:text-gray-900 transition-all cursor-pointer ml-auto"
-                      >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 12.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 18.75a.75.75 0 110-1.5.75.75 0 010 1.5z" />
-                        </svg>
-                      </button>
-
-                      {activeDropdownId === log.id && (
-                        <div
-                          ref={dropdownRef}
-                          className="absolute right-6 top-10 w-48 bg-white border border-neutral-200 rounded-xl shadow-lg py-1.5 z-50 animate-fadeInMenu"
-                        >
-                          <button
-                            onClick={() => { toast.success('Downloading source file...'); setActiveDropdownId(null); }}
-                            className="w-full text-left px-4 py-2 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 flex items-center gap-2 cursor-pointer"
-                          >
-                            <svg className="w-4 h-4 text-neutral-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                            </svg>
-                            <span>Download Source</span>
-                          </button>
-                          <button
-                            onClick={() => { toast('Displaying import summary stats...'); setActiveDropdownId(null); }}
-                            className="w-full text-left px-4 py-2 text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 flex items-center gap-2 cursor-pointer"
-                          >
-                            <svg className="w-4 h-4 text-neutral-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-                            </svg>
-                            <span>View Summary Log</span>
-                          </button>
-                          <div className="h-px bg-neutral-100 my-1"></div>
-                          <button
-                            onClick={() => handleDelete(log.id)}
-                            className="w-full text-left px-4 py-2 text-[13px] font-medium text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
-                          >
-                            <svg className="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                            </svg>
-                            <span>Delete Record</span>
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </div>
+      <DataTable
+        loading={false}
+        data={logs}
+        columns={columns}
+        showColumnVisibility={false}
+        searchPlaceholder="Search By"
+        animatedSearchHints={['File Name', 'Imported By', 'Status']}
+        defaultPageSize={5}
+      />
     </div>
   );
 };

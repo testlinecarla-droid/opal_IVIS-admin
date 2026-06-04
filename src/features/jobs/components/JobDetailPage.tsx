@@ -12,6 +12,7 @@ import { ROUTES } from '@/constants/routes';
 import { DataTable } from '@/components/ui/DataTable';
 import { JobPaymentForm } from '@/features/jobs/components/JobPaymentForm';
 import { ChevronDown, Plus } from 'lucide-react';
+import { RequiredStar } from '@/components/ui/SideDrawer';
 
 const JobDetailPage: React.FC = () => {
   const params = useParams();
@@ -651,7 +652,7 @@ const JobDetailPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-4 pt-2">
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 mb-1.5">Vehicle Type (fetch job) *</label>
+                  <label className="block text-xs font-bold text-gray-500 mb-1.5">Vehicle Type (fetch job) <RequiredStar /></label>
                   <input
                     type="text"
                     placeholder="Enter"
@@ -659,7 +660,7 @@ const JobDetailPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 mb-1.5">Vehicle Category / Invoice Category(fetch from master)*</label>
+                  <label className="block text-xs font-bold text-gray-500 mb-1.5">Vehicle Category / Invoice Category (fetch from master) <RequiredStar /></label>
                   <select
                     className="w-full bg-white border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-400 font-semibold cursor-pointer"
                   >
@@ -995,7 +996,7 @@ const JobDetailPage: React.FC = () => {
             <form onSubmit={handleAddCustomerSubmit} className="space-y-4 text-left">
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1.5">
-                  Customer Name <span className="text-red-500">*</span>
+                  Customer Name <RequiredStar />
                 </label>
                 <input
                   type="text"

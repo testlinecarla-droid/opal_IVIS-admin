@@ -17,7 +17,6 @@ export const ROUTES = {
   JOB_DETAIL: '/job-management/:id',
   MASTER_MANAGEMENT: '/master-management',
   MASTER_VEHICLES: '/master-management/vehicles',
-  MASTER_TESTS: '/master-management/tests',
   MASTER_CENTRES: '/master-management/centres',
   MASTER_LINES: '/master-management/lines',
   MASTER_PCS: '/master-management/pcs',

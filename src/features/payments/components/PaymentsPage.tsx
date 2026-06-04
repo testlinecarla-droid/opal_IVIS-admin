@@ -14,6 +14,8 @@ import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookup
 import { computePaymentAmounts } from '@/features/payments/paymentAmounts';
 import { DataTable } from '@/components/ui/DataTable';
 import type { ColumnDef } from '@/types/ui.interfaces';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+
 const PaymentsPage: React.FC = () => {
   const [showNewDrawer, setShowNewDrawer] = useState(false);
   const [paymentForm, setPaymentForm] = useState<PaymentFormState>(emptyPaymentForm);
@@ -41,21 +43,21 @@ const PaymentsPage: React.FC = () => {
       id: 'customer',
       header: 'Customer',
       accessorKey: 'customer',
-      cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
+      cell: ({ value }) => <span className="text-gray-900 font-semibold">{value}</span>,
       enableSorting: true,
     },
     {
       id: 'vehicle',
       header: 'Vehicle',
       accessorKey: 'vehicle',
-      cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
+      cell: ({ value }) => <span className="text-gray-900 font-semibold">{value}</span>,
       enableSorting: true,
     },
     {
       id: 'total',
       header: 'Total',
       accessorKey: 'total',
-      cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
+      cell: ({ value }) => <span className="text-gray-900 font-semibold">{value}</span>,
       enableSorting: true,
     },
     {
@@ -67,9 +69,9 @@ const PaymentsPage: React.FC = () => {
     },
     {
       id: 'type',
-      header: 'Type',
+      header: 'Status',
       accessorKey: 'type',
-      cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
+      cell: ({ value }) => <StatusBadge status={String(value)} />,
       enableSorting: true,
     },
   ], []);
@@ -196,95 +198,79 @@ const PaymentsPage: React.FC = () => {
     return true;
   });
 
-
   return (
-    <div className="flex flex-col min-h-full">
-      <div className="flex flex-col gap-4 min-h-full mx-5 mt-1.5">
-        <div className="flex justify-between items-center min-h-[38px]">
+    <div className="w-full flex flex-col relative">
+      <DataTable
+        loading={paymentsApi.isLoading}
+        data={filteredPayments}
+        columns={columns}
+        showControls={true}
+        showPagination={true}
+        serverSidePagination={true}
+        totalRows={paymentsApi.total}
+        totalPages={paymentsApi.totalPages}
+        currentPage={paymentsApi.page}
+        onPageChange={paymentsApi.setPage}
+        searchValue={paymentsApi.searchQuery}
+        onSearchChange={(val) => {
+          paymentsApi.setSearchQuery(val);
+          paymentsApi.setPage(1);
+        }}
+        showColumnVisibility={false}
+        searchPlaceholder="Search By"
+        animatedSearchHints={['Customer', 'Vehicle', 'Transaction ID']}
+        filterElement={
+          <FilterDropdown
+            align="right"
+            fields={[
+              {
+                id: 'mode',
+                label: 'Payment Mode',
+                type: 'select',
+                selectType: 'single',
+                options: [
+                  { label: 'Cash', value: 'Cash' },
+                  { label: 'Card', value: 'Card' },
+                  { label: 'UPI', value: 'UPI' },
+                  { label: 'External API', value: 'External API' },
+                ],
+                value: activeFilters.mode,
+              },
+              {
+                id: 'type',
+                label: 'Payment Type',
+                type: 'select',
+                selectType: 'multiple',
+                options: [
+                  { label: 'Paid', value: 'Paid' },
+                  { label: 'FOC', value: 'FOC' },
+                  { label: 'Pending', value: 'Pending' },
+                  { label: 'Cancelled', value: 'Cancelled' },
+                ],
+                value: activeFilters.type,
+              },
+            ]}
+            onChange={(updated) => {
+              setActiveFilters(updated);
+              paymentsApi.setPage(1);
+            }}
+          />
+        }
+        rightElement={
           <PermissionGate permission={PERMISSIONS.PAYMENTS_CREATE}>
             <button
               onClick={handleOpenDrawer}
               type="button"
-              className="transition-all cursor-pointer hover:bg-opacity-95 bg-[#1c1c1e] text-white border-none rounded-[10px] px-[18px] py-2 text-[13px] font-semibold flex items-center justify-center gap-1 shadow-[0_1px_2px_rgba(0,0,0,0.08)] h-[38px]"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#101828] hover:bg-neutral-800 text-white font-semibold text-[13.5px] rounded-xl transition-all cursor-pointer shadow-sm disabled:opacity-60 whitespace-nowrap shrink-0"
             >
-              <span className="text-[18px] font-normal leading-none inline-block relative -top-px">
-                +
-              </span>
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5H4.5" />
+              </svg>
               <span>New Payment</span>
             </button>
           </PermissionGate>
-
-          <div className="flex items-center gap-3">
-            <div className="relative">
-              <span className="absolute inset-y-0 left-3.5 flex items-center pointer-events-none">
-                <svg className="w-4.5 h-4.5" fill="none" stroke="#64748b" strokeWidth="1.8" viewBox="0 0 24 24">
-                  <circle cx="11" cy="11" r="7" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-              </span>
-              <input
-                type="text"
-                placeholder="Search"
-                value={paymentsApi.searchQuery}
-                onChange={(e) => {
-                  paymentsApi.setSearchQuery(e.target.value);
-                  paymentsApi.setPage(1);
-                }}
-                className="bg-white transition-all focus:outline-none focus:border-gray-400 w-[320px] h-[38px] border border-[#cbd5e1] rounded-[10px] pl-10 pr-4 text-[14px] text-[#1e293b] box-border"
-              />
-            </div>
-
-            <FilterDropdown
-              align="right"
-              fields={[
-                {
-                  id: 'mode',
-                  label: 'Payment Mode',
-                  type: 'select',
-                  selectType: 'single',
-                  options: [
-                    { label: 'Cash', value: 'Cash' },
-                    { label: 'Card', value: 'Card' },
-                    { label: 'UPI', value: 'UPI' },
-                    { label: 'External API', value: 'External API' },
-                  ],
-                  value: activeFilters.mode,
-                },
-                {
-                  id: 'type',
-                  label: 'Payment Type',
-                  type: 'select',
-                  selectType: 'multiple',
-                  options: [
-                    { label: 'Paid', value: 'Paid' },
-                    { label: 'FOC', value: 'FOC' },
-                    { label: 'Pending', value: 'Pending' },
-                    { label: 'Cancelled', value: 'Cancelled' },
-                  ],
-                  value: activeFilters.type,
-                },
-              ]}
-              onChange={(updated) => {
-                setActiveFilters(updated);
-                paymentsApi.setPage(1);
-              }}
-            />
-          </div>
-        </div>
-
-        <DataTable
-          loading={paymentsApi.isLoading}
-          data={filteredPayments}
-          columns={columns}
-          showControls={false}
-          showPagination={true}
-          serverSidePagination={true}
-          totalRows={paymentsApi.total}
-          totalPages={paymentsApi.totalPages}
-          currentPage={paymentsApi.page}
-          onPageChange={paymentsApi.setPage}
-        />
-      </div>
+        }
+      />
 
       <PaymentTransactionDrawer
         open={showNewDrawer}

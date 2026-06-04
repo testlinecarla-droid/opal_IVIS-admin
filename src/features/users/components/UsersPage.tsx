@@ -17,7 +17,7 @@ import { RowActions } from '@/components/ui/RowActions';
 import { Pencil, Trash2, Eye } from 'lucide-react';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { masterService } from '@/features/masters/api/masters.api';
-import { SideDrawer } from '@/components/ui/SideDrawer';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 
 import { cn } from '@/utils/cn';
@@ -837,11 +837,8 @@ const UsersPage: React.FC = () => {
           />
 
           <div>
-            <label
-              htmlFor="create-user-code"
-              className="block text-[13.5px] font-semibold text-[#334155] mb-1.5"
-            >
-              User Code <span className="text-red-500">*</span>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">
+              User Code <RequiredStar />
             </label>
             <input
               id="create-user-code"
@@ -859,7 +856,7 @@ const UsersPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name <span className="text-red-500">*</span></label>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name <RequiredStar /></label>
             <input
               type="text"
               required
@@ -870,7 +867,7 @@ const UsersPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Email <span className="text-red-500">*</span></label>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Email <RequiredStar /></label>
             <input
               type="email"
               name="ivis-new-user-email"
@@ -883,12 +880,7 @@ const UsersPage: React.FC = () => {
             />
           </div>
           <div>
-            <label
-              htmlFor="create-user-password"
-              className="block text-[13.5px] font-semibold text-[#334155] mb-1.5"
-            >
-              Password <span className="text-red-500">*</span>
-            </label>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Password <RequiredStar /></label>
             <div className="relative flex items-center">
               <input
                 id="create-user-password"
@@ -921,12 +913,7 @@ const UsersPage: React.FC = () => {
             </div>
           </div>
           <div>
-            <label
-              htmlFor="create-user-confirm-password"
-              className="block text-[13.5px] font-semibold text-[#334155] mb-1.5"
-            >
-              Confirm Password <span className="text-red-500">*</span>
-            </label>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Confirm Password <RequiredStar /></label>
             <div className="relative flex items-center">
               <input
                 id="create-user-confirm-password"
@@ -958,7 +945,7 @@ const UsersPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Role <span className="text-red-500">*</span></label>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Role <RequiredStar /></label>
             {rolesHook.roleOptions.length > 0 ? (
               <CustomSelect
                 label="Select role"
@@ -979,7 +966,7 @@ const UsersPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Centre <span className="text-red-500">*</span></label>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Centre <RequiredStar /></label>
             <CustomSelect
               label="Select centre"
               value={formData.center}
@@ -1044,7 +1031,7 @@ const UsersPage: React.FC = () => {
           <form onSubmit={handleEditSave} className="space-y-4" id="edit-user-form">
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">User Code <span className="text-red-500">*</span></label>
+              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">User Code <RequiredStar /></label>
               <input
                 type="text"
                 required
@@ -1057,7 +1044,7 @@ const UsersPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name <span className="text-red-500">*</span></label>
+              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name <RequiredStar /></label>
               <input
                 type="text"
                 required
@@ -1068,7 +1055,7 @@ const UsersPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Email <span className="text-red-500">*</span></label>
+              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Email <RequiredStar /></label>
               <input
                 type="email"
                 required
@@ -1079,7 +1066,7 @@ const UsersPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Role <span className="text-red-500">*</span></label>
+              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Role <RequiredStar /></label>
               {rolesHook.roleOptions.length > 0 ? (
                 <CustomSelect
                   label="Select role"
@@ -1099,7 +1086,7 @@ const UsersPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Centre <span className="text-red-500">*</span></label>
+              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Centre <RequiredStar /></label>
               <CustomSelect
                 label="Select centre"
                 value={formData.center}
@@ -1175,7 +1162,7 @@ const UsersPage: React.FC = () => {
       >
         <form onSubmit={handleCreateRole} className="space-y-4 text-slate-800" id="new-role-form">
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name <span className="text-red-500">*</span></label>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name <RequiredStar /></label>
             <input
               type="text"
               required
@@ -1226,7 +1213,7 @@ const UsersPage: React.FC = () => {
       >
         <form onSubmit={handleEditRoleSave} className="space-y-4 text-slate-800" id="edit-role-form">
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name <span className="text-red-500">*</span></label>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name <RequiredStar /></label>
             <input
               type="text"
               required

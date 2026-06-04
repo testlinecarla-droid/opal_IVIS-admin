@@ -10,7 +10,7 @@ import { RowActions } from '@/components/ui/RowActions';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { PermissionGate } from '@/components/PermissionGate';
 import { PERMISSIONS } from '@/constants/permissions';
-import { SideDrawer } from '@/components/ui/SideDrawer';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { VehicleStatusBadge } from '@/features/masters/components/VehicleStatusBadge';
 
@@ -246,7 +246,7 @@ const VehicleMasterPage: React.FC = () => {
         header: 'VIN No',
         accessorKey: 'vin_no',
         cell: ({ value }) => (
-          <span className="font-mono text-[13px] text-neutral-700">
+          <span className="font-semibold text-[13px] text-gray-900">
             {value ? String(value) : '—'}
           </span>
         ),
@@ -256,7 +256,7 @@ const VehicleMasterPage: React.FC = () => {
         id: 'code',
         header: 'Code',
         accessorKey: 'code',
-        cell: ({ value }) => <span className="text-gray-700 font-medium">{String(value)}</span>,
+        cell: ({ value }) => <span className="text-gray-900 font-bold text-[13px]">{String(value)}</span>,
         enableSorting: true,
       },
       {
@@ -271,7 +271,7 @@ const VehicleMasterPage: React.FC = () => {
         header: 'Created',
         accessorKey: 'created_at',
         cell: ({ value }) => (
-          <span className="text-gray-600 text-[13.5px]">{formatCreatedDate(String(value))}</span>
+          <span className="text-gray-900 text-[13.5px]">{formatCreatedDate(String(value))}</span>
         ),
         enableSorting: true,
       },
@@ -286,13 +286,13 @@ const VehicleMasterPage: React.FC = () => {
               {
                 id: 'edit',
                 label: 'Edit',
-                icon: <Pencil className="w-4 h-4 text-slate-500" />,
+                icon: <Pencil className="w-4 h-4 text-gray-900" />,
                 onClick: () => openEdit(item),
               },
               {
                 id: 'inactive',
                 label: 'Inactive',
-                icon: <UserX className="w-4 h-4 text-slate-500" />,
+                icon: <UserX className="w-4 h-4 text-gray-900" />,
                 onClick: () => openInactiveModal(item),
               },
               {
@@ -313,7 +313,7 @@ const VehicleMasterPage: React.FC = () => {
   const renderFormFields = () => (
     <div className="space-y-5">
       <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name</label>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
         <input
           type="text"
           required
@@ -326,7 +326,7 @@ const VehicleMasterPage: React.FC = () => {
       </div>
 
       <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code</label>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code <RequiredStar /></label>
         <input
           type="text"
           required

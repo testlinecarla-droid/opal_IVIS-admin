@@ -9,6 +9,8 @@ import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookup
 import { DataTable } from '@/components/ui/DataTable';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { cn } from '@/utils/cn';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { RequiredStar } from '@/components/ui/SideDrawer';
 
 function CustomSelect({ label, options, value, onChange }: {
   label: string;
@@ -124,7 +126,7 @@ const VehicleRecordsPage: React.FC = () => {
       id: 'plate',
       header: 'Plate',
       accessorKey: 'plate',
-      cell: ({ value }) => <span className="font-semibold text-gray-900">{value}</span>,
+      cell: ({ value }) => <span className="font-bold text-gray-900">{value}</span>,
       enableSorting: true,
       enableHiding: false,
     },
@@ -153,19 +155,7 @@ const VehicleRecordsPage: React.FC = () => {
       id: 'status',
       header: 'Status',
       accessorKey: 'status',
-      cell: ({ value }) => {
-        const badgeClass =
-          value === 'Validated'
-            ? 'bg-[#ecfdf5] text-[#027a48] border-[#d1fae5]'
-            : value === 'Pending'
-              ? 'bg-[#fffbeb] text-[#b45309] border-[#fde68a]'
-              : 'bg-[#fef2f2] text-[#b91c1c] border-[#fecaca]/60';
-        return (
-          <span className={`inline-flex items-center px-3 py-1 rounded-[8px] text-[12.5px] font-semibold border ${badgeClass}`}>
-            {value}
-          </span>
-        );
-      },
+      cell: ({ value }) => <StatusBadge status={String(value)} />,
       enableSorting: true,
     },
     {
@@ -260,7 +250,7 @@ const VehicleRecordsPage: React.FC = () => {
       id: 'fetchStatus',
       header: 'Fetch Status',
       accessorKey: 'fetchStatus',
-      cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
+      cell: ({ value }) => <StatusBadge status={String(value)} />,
       enableSorting: true,
     },
   ], []);
@@ -278,54 +268,56 @@ const VehicleRecordsPage: React.FC = () => {
   }, [rop.error]);
 
   return (
-    <div className="flex flex-col gap-4 min-h-full" style={{ marginLeft: '20px', marginRight: '20px', marginTop: '6px' }}>
-
+    <div className="w-full flex flex-col relative">
       <DataTable
         loading={activeTab === 'ANPR capture' ? anpr.isLoading : rop.isLoading}
         data={activeTab === 'ANPR capture' ? records : ropItems}
         columns={activeTab === 'ANPR capture' ? anprColumns : ropColumns}
-        searchPlaceholder="Search"
+        showColumnVisibility={false}
+        searchPlaceholder="Search By"
+        animatedSearchHints={['Plate', 'Camera', 'Status']}
         leftElement={
-          <div className="flex items-center gap-3">
-            <div className="flex flex-row bg-white rounded-lg border border-gray-200 overflow-hidden" style={{ height: '38px' }}>
-              <button
-                type="button"
-                onClick={() => setActiveTab('ANPR capture')}
-                className={`px-4 py-2 text-sm transition-all duration-200 border-r border-gray-200 cursor-pointer ${
-                  activeTab === 'ANPR capture'
-                    ? 'font-semibold text-gray-900 bg-gray-50'
-                    : 'font-medium text-gray-500 bg-white hover:bg-gray-50'
-                }`}
-                style={{ whiteSpace: 'nowrap' }}
-              >
-                ANPR capture
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('ROP verification')}
-                className={`px-4 py-2 text-sm transition-all duration-200 cursor-pointer ${
-                  activeTab === 'ROP verification'
-                    ? 'font-semibold text-gray-900 bg-gray-50'
-                    : 'font-medium text-gray-500 bg-white hover:bg-gray-50'
-                }`}
-                style={{ whiteSpace: 'nowrap' }}
-              >
-                ROP verification
-              </button>
-            </div>
-            {activeTab === 'ANPR capture' && (
-              <button
-                type="button"
-                onClick={() => setShowCreateModal(true)}
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#1e293b] rounded-lg hover:bg-[#334155] cursor-pointer shrink-0"
-                style={{ height: '38px', whiteSpace: 'nowrap' }}
-              >
-                New ANPR Capture
-              </button>
-            )}
+          <div className="flex flex-row bg-white rounded-xl border border-neutral-200 overflow-hidden h-[38px] shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab('ANPR capture')}
+              className={`px-4 py-2 text-sm transition-all duration-200 cursor-pointer ${
+                activeTab === 'ANPR capture'
+                  ? 'font-semibold text-gray-900 bg-neutral-50'
+                  : 'font-medium text-gray-500 bg-white hover:bg-neutral-50'
+              }`}
+              style={{ whiteSpace: 'nowrap' }}
+            >
+              ANPR capture
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('ROP verification')}
+              className={`px-4 py-2 text-sm transition-all duration-200 cursor-pointer ${
+                activeTab === 'ROP verification'
+                  ? 'font-semibold text-gray-900 bg-neutral-50'
+                  : 'font-medium text-gray-500 bg-white hover:bg-neutral-50'
+              }`}
+              style={{ whiteSpace: 'nowrap' }}
+            >
+              ROP verification
+            </button>
           </div>
         }
-        filterElement={undefined}
+        rightElement={
+          activeTab === 'ANPR capture' ? (
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#101828] hover:bg-neutral-800 text-white font-semibold text-[13.5px] rounded-xl transition-all cursor-pointer shadow-sm disabled:opacity-60 whitespace-nowrap shrink-0"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5H4.5" />
+              </svg>
+              <span>New ANPR Capture</span>
+            </button>
+          ) : undefined
+        }
       />
 
       {showCreateModal && (
@@ -335,14 +327,14 @@ const VehicleRecordsPage: React.FC = () => {
             className="bg-white rounded-xl p-6 w-full max-w-md shadow-xl border border-gray-100 overflow-visible"
           >
             <h3 className="text-lg font-bold text-gray-900 mb-4">New ANPR Capture</h3>
-            <label className="block text-sm font-semibold text-gray-600 mb-1">Plate number</label>
+            <label className="block text-sm font-semibold text-gray-600 mb-1">Plate number <RequiredStar /></label>
             <input
               className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-3 text-sm"
               value={plateNumber}
               onChange={(e) => setPlateNumber(e.target.value)}
               required
             />
-            <label className="block text-sm font-semibold text-gray-600 mb-1">Camera</label>
+            <label className="block text-sm font-semibold text-gray-600 mb-1">Camera <RequiredStar /></label>
             <div className="mb-4">
               <CustomSelect
                 label="Select Camera"

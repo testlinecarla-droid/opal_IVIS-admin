@@ -24,7 +24,7 @@ export function DataTable<TData>({
   showPagination = true,
   loading = false,
   onRowClick,
-  headerWeightClassName = "font-semibold",
+  headerWeightClassName = "font-normal",
   cellWeightClassName = "font-medium",
   serverSidePagination = false,
   totalRows: totalRowsProp,
@@ -33,8 +33,20 @@ export function DataTable<TData>({
   onPageChange,
   filterPosition = 'right',
   showColumnVisibility = true,
+  searchValue,
+  onSearchChange,
 }: DataTableProps<TData>) {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [localSearchQuery, setLocalSearchQuery] = useState('');
+  const isControlledSearch = searchValue !== undefined;
+  const searchQuery = isControlledSearch ? searchValue : localSearchQuery;
+  const setSearchQuery = (val: string) => {
+    if (isControlledSearch) {
+      onSearchChange?.(val);
+    } else {
+      setLocalSearchQuery(val);
+    }
+  };
+
   const animatedPlaceholder = useAnimatedPlaceholder(searchPlaceholder, animatedSearchHints);
   const [filterValue, setFilterValue] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
@@ -242,7 +254,11 @@ export function DataTable<TData>({
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
-                  setCurrentPage(1);
+                  if (!isControlledSearch) {
+                    setCurrentPage(1);
+                  } else {
+                    onPageChange?.(1);
+                  }
                 }}
                 className="w-full pl-10 pr-4 py-2 text-[13.5px] bg-white border border-neutral-200 rounded-xl placeholder-[#667085] text-[#1f2937] focus:outline-none focus:border-neutral-400 transition-all shadow-sm"
               />
@@ -310,7 +326,7 @@ export function DataTable<TData>({
                       key={colId || idx}
                       onClick={() => isSortable && typeof col.accessorKey === 'string' && handleSort(col.accessorKey)}
                       className={cn(
-                        "px-6 py-3.5 text-[12.5px] text-[#667085] select-none",
+                        "px-6 py-3.5 text-[13px] text-[#344054] select-none",
                         headerWeightClassName,
                         isSortable ? "cursor-pointer" : ""
                       )}

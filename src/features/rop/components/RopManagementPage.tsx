@@ -4,6 +4,7 @@ import { shouldShowApiErrorToast } from '@/lib/apiResponse';
 import { useRopVerifications } from '../hooks/useRopVerifications';
 import { DataTable } from '@/components/ui/DataTable';
 import type { ColumnDef } from '@/types/ui.interfaces';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 
 const RopManagementPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'Vehicle Fetch' | 'Job Submission'>('Vehicle Fetch');
@@ -57,36 +58,29 @@ const RopManagementPage: React.FC = () => {
       id: 'status',
       header: 'Status',
       accessorKey: 'status',
-      cell: ({ value }) => (
-        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-medium border select-none ${
-          value === 'Success'
-            ? 'bg-[#ecfdf5] text-[#027a48] border-[#abf0cd]'
-            : 'bg-[#fef2f2] text-[#b91c1c] border-[#fecaca]/60'
-        }`}>
-          {value}
-        </span>
-      ),
+      cell: ({ value }) => <StatusBadge status={String(value)} />,
       enableSorting: true,
     },
   ], []);
 
   return (
-    <div className="flex flex-col gap-4 min-h-full" style={{ marginLeft: '20px', marginRight: '20px', marginTop: '6px' }}>
-
+    <div className="w-full flex flex-col relative">
       <DataTable
         loading={activeTab === 'Vehicle Fetch' ? rop.isLoading : false}
         data={rawData}
         columns={columns}
-        searchPlaceholder="Search"
+        showColumnVisibility={false}
+        searchPlaceholder="Search By"
+        animatedSearchHints={['Message', 'Status', 'ID']}
         leftElement={
-          <div className="flex flex-row bg-white rounded-lg border border-gray-200 overflow-hidden shrink-0" style={{ height: '38px', flexShrink: 0 }}>
+          <div className="flex flex-row bg-white rounded-xl border border-neutral-200 overflow-hidden h-[38px] shrink-0">
             {(['Vehicle Fetch', 'Job Submission'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
                 onClick={() => setActiveTab(tab)}
                 className={`px-4 py-2 text-sm cursor-pointer transition-all duration-200 ${
-                  activeTab === tab ? 'font-semibold bg-gray-50 text-gray-900' : 'text-gray-500 hover:bg-gray-50'
+                  activeTab === tab ? 'font-semibold bg-neutral-50 text-gray-900' : 'text-gray-500 hover:bg-neutral-50'
                 }`}
                 style={{ whiteSpace: 'nowrap' }}
               >

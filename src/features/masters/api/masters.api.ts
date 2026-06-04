@@ -9,12 +9,6 @@ import type {
   VehicleListParams,
 } from '@/types/vehicle.interface';
 import type {
-  ApiTest,
-  CreateTestPayload,
-  UpdateTestPayload,
-  TestListParams,
-} from '@/types/test.interface';
-import type {
   ApiCentre,
   CreateCentrePayload,
   UpdateCentrePayload,
@@ -50,10 +44,6 @@ export type {
   CreateVehiclePayload,
   UpdateVehiclePayload,
   VehicleListParams,
-  ApiTest,
-  CreateTestPayload,
-  UpdateTestPayload,
-  TestListParams,
   ApiCentre,
   CreateCentrePayload,
   UpdateCentrePayload,
@@ -111,42 +101,6 @@ export const masterService = {
 
     delete: async (id: string): Promise<void> => {
       await axiosInstance.delete(ENDPOINTS.VEHICLES.BY_ID(id));
-    },
-  },
-  tests: {
-    getAll: async (params?: TestListParams): Promise<PaginatedResult<ApiTest>> => {
-      const response = await axiosInstance.get<ApiEnvelope<ApiTest[]>>(
-        ENDPOINTS.TESTS.BASE,
-        { params }
-      );
-      return unwrapPaginated(response);
-    },
-
-    getById: async (id: string): Promise<ApiTest> => {
-      const response = await axiosInstance.get<ApiEnvelope<ApiTest>>(
-        ENDPOINTS.TESTS.BY_ID(id)
-      );
-      return unwrapData(response);
-    },
-
-    create: async (data: CreateTestPayload): Promise<ApiTest> => {
-      const response = await axiosInstance.post<ApiEnvelope<ApiTest>>(
-        ENDPOINTS.TESTS.BASE,
-        data
-      );
-      return unwrapData(response);
-    },
-
-    update: async (id: string, data: UpdateTestPayload): Promise<ApiTest> => {
-      const response = await axiosInstance.patch<ApiEnvelope<ApiTest>>(
-        ENDPOINTS.TESTS.BY_ID(id),
-        data
-      );
-      return unwrapData(response);
-    },
-
-    delete: async (id: string): Promise<void> => {
-      await axiosInstance.delete(ENDPOINTS.TESTS.BY_ID(id));
     },
   },
   centres: {

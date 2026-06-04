@@ -4,14 +4,15 @@ import type { ApiPayment } from '@/types/payment.interface';
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { toastLoadApiError } from '@/utils/apiErrorToast';
 import { toast } from 'sonner';
-import { Eye, Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { PermissionGate } from '@/components/PermissionGate';
 import { PERMISSIONS } from '@/constants/permissions';
-import { SideDrawer } from '@/components/ui/SideDrawer';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 
 type DrawerMode = 'create' | 'edit' | 'view' | null;
 
@@ -177,14 +178,7 @@ const PaymentMasterPage: React.FC = () => {
       id: 'status',
       header: 'Status',
       accessorKey: 'status',
-      cell: ({ value }) => (
-        <span className={`inline-flex items-center px-3 py-1 rounded-lg text-[12.5px] font-semibold border select-none ${value === 'Active'
-          ? 'bg-[#ecfdf5] text-[#027a48] border-[#d1fae5]'
-          : 'bg-[#f9fafb] text-[#344054] border-[#eaecf0]'
-          }`}>
-          {value}
-        </span>
-      ),
+      cell: ({ value }) => <StatusBadge status={value} />,
       enableSorting: true,
     },
     {
@@ -206,12 +200,6 @@ const PaymentMasterPage: React.FC = () => {
       cell: ({ row: item }) => (
         <RowActions
           actions={[
-            {
-              id: 'view',
-              label: 'View Details',
-              icon: <Eye className="w-4 h-4 text-slate-500" />,
-              onClick: () => handleOpenView(item),
-            },
             {
               id: 'edit',
               label: 'Edit Record',
@@ -276,7 +264,7 @@ const PaymentMasterPage: React.FC = () => {
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name</label>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
           <input
             type="text"
             required
@@ -288,7 +276,7 @@ const PaymentMasterPage: React.FC = () => {
           />
         </div>
         <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code</label>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code <RequiredStar /></label>
           <input
             type="text"
             required
@@ -353,6 +341,7 @@ const PaymentMasterPage: React.FC = () => {
         searchPlaceholder="Search by"
         animatedSearchHints={['Name', 'Code', 'Status']}
         defaultPageSize={8}
+        onRowClick={handleOpenView}
         rightElement={
           <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
             <button

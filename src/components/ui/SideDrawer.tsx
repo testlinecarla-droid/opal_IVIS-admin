@@ -55,3 +55,7 @@ export function SideDrawer({
     </Drawer>
   );
 }
+
+export function RequiredStar() {
+  return <span className="text-red-500 ml-0.5 select-none font-bold" aria-hidden="true">*</span>;
+}
