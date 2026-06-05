@@ -294,7 +294,7 @@ const AdminPcMasterPage: React.FC = () => {
     },
     {
       id: 'line',
-      header: 'Line / Centre',
+      header: 'Line',
       cell: ({ row }) => (
         <span className="text-gray-600 font-semibold">
           {row.line?.name
