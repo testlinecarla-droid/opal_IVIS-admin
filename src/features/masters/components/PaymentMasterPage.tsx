@@ -168,6 +168,38 @@ const PaymentMasterPage: React.FC = () => {
       enableHiding: false,
     },
     {
+      id: 'payment_mode',
+      header: 'Payment Mode',
+      accessorKey: 'payment_mode',
+      cell: ({ value }) => <span className="text-gray-600 font-medium">{value || '—'}</span>,
+      enableSorting: true,
+    },
+    {
+      id: 'amount',
+      header: 'Amount',
+      accessorKey: 'amount',
+      cell: ({ value }) => (
+        <span className="text-gray-600 font-medium">
+          {value !== undefined && value !== null && value !== '' ? value : '—'}
+        </span>
+      ),
+      enableSorting: true,
+    },
+    {
+      id: 'type',
+      header: 'Type',
+      accessorKey: 'type',
+      cell: ({ value }) => <span className="text-gray-600 font-medium">{value || '—'}</span>,
+      enableSorting: true,
+    },
+    {
+      id: 'phoneNo',
+      header: 'Phone No',
+      accessorKey: 'phoneNo',
+      cell: ({ value }) => <span className="text-gray-600 font-medium">{value || '—'}</span>,
+      enableSorting: true,
+    },
+    {
       id: 'code',
       header: 'Code',
       accessorKey: 'code',
@@ -323,6 +355,24 @@ const PaymentMasterPage: React.FC = () => {
             <span className="font-mono font-bold text-neutral-800">{selectedItem.id}</span>
           </div>
           <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Mode</span>
+            <span className="text-neutral-700 font-medium">{selectedItem.mode || '—'}</span>
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Amount</span>
+            <span className="text-neutral-700 font-medium">
+              {selectedItem.amount !== undefined && selectedItem.amount !== null && selectedItem.amount !== '' ? selectedItem.amount : '—'}
+            </span>
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Type</span>
+            <span className="text-neutral-700 font-medium">{selectedItem.type || '—'}</span>
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Phone No</span>
+            <span className="text-neutral-700 font-medium">{selectedItem.phoneNo || '—'}</span>
+          </div>
+          <div className="flex justify-between gap-4">
             <span className="text-gray-400">Created Date</span>
             <span className="text-neutral-700">{formatDate(selectedItem.created_at)}</span>
           </div>
@@ -339,7 +389,7 @@ const PaymentMasterPage: React.FC = () => {
         loading={isLoading}
         showColumnVisibility={false}
         searchPlaceholder="Search by"
-        animatedSearchHints={['Name', 'Code', 'Status']}
+        animatedSearchHints={['Name', 'Mode', 'Amount', 'Type', 'Phone No', 'Code', 'Status']}
         defaultPageSize={8}
         onRowClick={handleOpenView}
         rightElement={

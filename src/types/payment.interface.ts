@@ -4,10 +4,15 @@ export interface ApiPayment {
   name: string;
   code: string;
   status: 'Active' | 'Inactive';
+  mode?: string;
+  amount?: string | number;
+  phoneNo?: string;
+  type?: string;
   created_by?: string;
   created_at: string;
   updated_at: string;
 }
+
 
 export interface CreatePaymentPayload {
   name: string;
