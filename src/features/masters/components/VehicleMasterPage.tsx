@@ -102,8 +102,25 @@ const VehicleMasterPage: React.FC = () => {
     setDrawerMode('view');
   };
 
+  const validateForm = (): boolean => {
+    if (!formData.name.trim()) {
+      toast.error('Name is required.');
+      return false;
+    }
+    if (!formData.code.trim()) {
+      toast.error('Code is required.');
+      return false;
+    }
+    if (formData.vin_no.trim() && formData.vin_no.trim().length !== 17) {
+      toast.error('VIN No must be exactly 17 characters.');
+      return false;
+    }
+    return true;
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validateForm()) return;
     setIsSubmitting(true);
     try {
       await masterService.vehicles.create({
@@ -125,6 +142,7 @@ const VehicleMasterPage: React.FC = () => {
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
+    if (!validateForm()) return;
     setIsSubmitting(true);
     try {
       await masterService.vehicles.update(selectedItem.id, {
@@ -333,7 +351,7 @@ const VehicleMasterPage: React.FC = () => {
           readOnly={isReadOnly}
           placeholder="e.g. VT-SED-LIGHT"
           value={formData.code}
-          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+          onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
         />
       </div>
@@ -342,10 +360,14 @@ const VehicleMasterPage: React.FC = () => {
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">VIN No</label>
         <input
           type="text"
+          maxLength={17}
           readOnly={isReadOnly}
           placeholder="e.g. JN1AZ32E90U123456"
           value={formData.vin_no}
-          onChange={(e) => setFormData({ ...formData, vin_no: e.target.value })}
+          onChange={(e) => {
+            const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 17);
+            setFormData({ ...formData, vin_no: val });
+          }}
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] font-mono text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
         />
       </div>
