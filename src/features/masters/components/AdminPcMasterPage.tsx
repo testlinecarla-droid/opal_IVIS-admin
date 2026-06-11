@@ -16,11 +16,11 @@ import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
-function CustomSelect({ label, options, value, onChange, disabled }: {
+function CustomMultiSelect({ label, options, value, onChange, disabled }: {
   label: string;
   options: { label: string, value: string }[];
-  value: string;
-  onChange: (val: string) => void;
+  value: string[];
+  onChange: (val: string[]) => void;
   disabled?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -36,7 +36,18 @@ function CustomSelect({ label, options, value, onChange, disabled }: {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const selectedOption = options.find(opt => opt.value === value);
+  const selectedOptions = options.filter(opt => value.includes(opt.value));
+  const displayText = selectedOptions.length > 0 
+    ? selectedOptions.map(opt => opt.label).join(', ') 
+    : label;
+
+  const handleToggle = (val: string) => {
+    if (value.includes(val)) {
+      onChange(value.filter(v => v !== val));
+    } else {
+      onChange([...value, val]);
+    }
+  };
 
   return (
     <div className="relative w-full text-left" ref={ref}>
@@ -46,8 +57,8 @@ function CustomSelect({ label, options, value, onChange, disabled }: {
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center justify-between w-full bg-white border border-[#d0d5dd] text-[#101828] text-sm font-semibold rounded-xl px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed"
       >
-        <span className="truncate">{selectedOption ? selectedOption.label : label}</span>
-        <svg className="w-4 h-4 ml-2 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+        <span className="truncate">{displayText}</span>
+        <svg className="w-4 h-4 ml-2 text-gray-500 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
       </button>
@@ -58,26 +69,31 @@ function CustomSelect({ label, options, value, onChange, disabled }: {
             <div className="px-4 py-2.5 text-sm font-semibold text-neutral-400 text-center">No data</div>
           ) : (
             options.map(opt => {
-              const isSelected = opt.value === value;
+              const isSelected = value.includes(opt.value);
               return (
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => {
-                    onChange(opt.value);
-                    setIsOpen(false);
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleToggle(opt.value);
                   }}
                   className={cn(
                     "flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left first:rounded-t-xl last:rounded-b-xl",
                     isSelected ? "bg-neutral-100 text-[#101828]" : "text-[#344054] hover:bg-neutral-50"
                   )}
                 >
-                  <span>{opt.label}</span>
-                  {isSelected && (
-                    <svg className="w-4 h-4 text-neutral-800" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <div className={cn("w-4 h-4 border rounded shrink-0 flex items-center justify-center transition-colors", isSelected ? "bg-[#101828] border-[#101828]" : "border-neutral-300")}>
+                      {isSelected && (
+                        <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                      )}
+                    </div>
+                    <span>{opt.label}</span>
+                  </div>
                 </button>
               );
             })
@@ -106,7 +122,7 @@ const AdminPcMasterPage: React.FC = () => {
     name: '',
     code: '',
     ip_address: '',
-    line_id: '',
+    line_id: [] as string[],
     description: '',
     status: 'Active' as 'Active' | 'Inactive',
   });
@@ -144,7 +160,7 @@ const AdminPcMasterPage: React.FC = () => {
       name: '',
       code: '',
       ip_address: '',
-      line_id: lines[0]?.id || '',
+      line_id: [],
       description: '',
       status: 'Active',
     });
@@ -167,7 +183,7 @@ const AdminPcMasterPage: React.FC = () => {
       name: item.name,
       code: item.code,
       ip_address: item.ip_address,
-      line_id: item.line_id,
+      line_id: Array.isArray(item.line_id) ? item.line_id : (item.line_id ? [item.line_id as string] : []),
       description: item.description || '',
       status: item.status,
     });
@@ -180,7 +196,7 @@ const AdminPcMasterPage: React.FC = () => {
       name: item.name,
       code: item.code,
       ip_address: item.ip_address,
-      line_id: item.line_id,
+      line_id: Array.isArray(item.line_id) ? item.line_id : (item.line_id ? [item.line_id as string] : []),
       description: item.description || '',
       status: item.status,
     });
@@ -189,8 +205,8 @@ const AdminPcMasterPage: React.FC = () => {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.line_id) {
-      toast.error('Please assign a line.');
+    if (!formData.line_id || formData.line_id.length === 0) {
+      toast.error('Please assign at least one line.');
       return;
     }
     setIsSubmitting(true);
@@ -216,8 +232,8 @@ const AdminPcMasterPage: React.FC = () => {
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
-    if (!formData.line_id) {
-      toast.error('Please assign a line.');
+    if (!formData.line_id || formData.line_id.length === 0) {
+      toast.error('Please assign at least one line.');
       return;
     }
     setIsSubmitting(true);
@@ -439,16 +455,22 @@ const AdminPcMasterPage: React.FC = () => {
               type="text"
               readOnly
               value={
-                selectedItem?.line?.name
-                  ? `${selectedItem.line.name}${selectedItem.line.center?.name ? ` (${selectedItem.line.center.name})` : ''}`
-                  : formData.line_id
+                Array.isArray(formData.line_id) && formData.line_id.length > 0
+                  ? formData.line_id
+                      .map((id) => {
+                        const line = lines.find((l) => l.id === id);
+                        if (!line) return id;
+                        return line.center?.name ? `${line.name} (${line.center.name})` : line.name;
+                      })
+                      .join(', ')
+                  : '—'
               }
               className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
             />
           ) : (
-            <CustomSelect
-              label="Select Line"
-              value={formData.line_id}
+            <CustomMultiSelect
+              label="Select Line(s)"
+              value={formData.line_id as string[]}
               onChange={(val) => setFormData({ ...formData, line_id: val })}
               options={lines.map((l) => ({
                 label: l.center?.name ? `${l.name} (${l.center.name})` : l.name,

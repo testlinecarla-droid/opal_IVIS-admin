@@ -146,11 +146,7 @@ const Topbar = ({ title, subtitle, isSidebarHidden = false }: TopbarProps) => {
                   setIsMenuOpen(false);
                   const dest = itemRouteMap[item.name];
                   if (dest) {
-                    if (item.name === 'Dashboard') {
-                      navigate(dest);
-                    } else {
-                      window.open(dest, '_blank');
-                    }
+                    navigate(dest);
                   }
                 }}
                 style={{

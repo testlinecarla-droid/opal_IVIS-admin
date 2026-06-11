@@ -409,30 +409,15 @@ const CameraMasterPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Type <RequiredStar /></label>
-          <CustomSelect
-            label="Select Type"
-            value={formData.type}
-            onChange={(val) => setFormData({ ...formData, type: val })}
-            options={[
-              { label: 'ANPR', value: 'ANPR' },
-              { label: 'CCTV', value: 'CCTV' },
-            ]}
-            disabled={isReadOnly}
-          />
-        </div>
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line</label>
-          <CustomSelect
-            label={lines.length === 0 ? "Select Line" : "Select Line"}
-            value={formData.line_id}
-            onChange={(val) => setFormData({ ...formData, line_id: val })}
-            options={lines.map((line) => ({ label: line.name, value: line.id }))}
-            disabled={isReadOnly}
-          />
-        </div>
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line</label>
+        <CustomSelect
+          label={lines.length === 0 ? "Select Line" : "Select Line"}
+          value={formData.line_id}
+          onChange={(val) => setFormData({ ...formData, line_id: val })}
+          options={lines.map((line) => ({ label: line.name, value: line.id }))}
+          disabled={isReadOnly}
+        />
       </div>
 
       <div>

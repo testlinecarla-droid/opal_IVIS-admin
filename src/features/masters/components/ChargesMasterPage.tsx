@@ -511,7 +511,7 @@ const ChargesMasterPage: React.FC = () => {
         </div>
 
         <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Valid To <RequiredStar /></label>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Valid From <RequiredStar /></label>
           <input
             type="date"
             required
@@ -608,7 +608,7 @@ const ChargesMasterPage: React.FC = () => {
         </button>
       </div>
 
-      <div className="flex items-center justify-between py-2 border-t border-b border-neutral-100">
+      {/* <div className="flex items-center justify-between py-2 border-t border-b border-neutral-100">
         <div className="flex flex-col text-left">
           <span className="text-[14px] font-semibold text-[#344054]">Enable/Disable</span>
           <span className="text-[12.5px] text-[#667085]">Turn this specific charge configuration on or off</span>
@@ -633,7 +633,7 @@ const ChargesMasterPage: React.FC = () => {
               }`} />
           </div>
         </button>
-      </div>
+      </div> */}
 
       {drawerMode === 'view' && selectedItem && (
         <div className="pt-2 space-y-3 text-[14px]">
