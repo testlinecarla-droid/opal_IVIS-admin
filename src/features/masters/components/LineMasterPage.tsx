@@ -177,6 +177,14 @@ const LineMasterPage: React.FC = () => {
 
   const handleOpenView = (item: ApiLine) => {
     setSelectedItem(item);
+    setFormData({
+      name: item.name,
+      code: item.code,
+      centre_id: item.centre_id,
+      display_order: item.display_order,
+      description: item.description || '',
+      status: item.status,
+    });
     setDrawerMode('view');
   };
 
@@ -429,23 +437,25 @@ const LineMasterPage: React.FC = () => {
 
       <div>
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Center <RequiredStar /></label>
-        <select
-          required
+        <CustomSelect
           disabled={isReadOnly || isSubmitting || centres.length === 0}
+          label="Select center"
           value={formData.centre_id}
-          onChange={(e) => setFormData({ ...formData, centre_id: e.target.value })}
-          className="w-full px-3.5 py-2.5 bg-white border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm cursor-pointer font-medium disabled:bg-neutral-50 disabled:text-neutral-400"
-        >
-          {centres.length === 0 ? (
-            <option value="">No active centers available</option>
-          ) : (
-            centres.map((center) => (
-              <option key={center.id} value={center.id}>
-                {center.name}
-              </option>
-            ))
-          )}
-        </select>
+          onChange={(val) => setFormData({ ...formData, centre_id: val })}
+          options={(() => {
+            const list = centres.map((center) => ({
+              label: center.name,
+              value: center.id,
+            }));
+            if (selectedItem?.center && !list.some(opt => opt.value === selectedItem.centre_id)) {
+              list.push({
+                label: `${selectedItem.center.name} (Inactive)`,
+                value: selectedItem.centre_id,
+              });
+            }
+            return list;
+          })()}
+        />
       </div>
 
       <div>
