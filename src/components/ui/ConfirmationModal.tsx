@@ -62,8 +62,8 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 backdrop-blur-[2px]">
       <div className="bg-white rounded-2xl w-100 p-6 shadow-2xl border border-neutral-100 max-h-[90vh] overflow-y-auto">
-        <div className="mb-4">
-          <svg width="56" height="56" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <div className="flex items-center gap-4 mb-4">
+          <svg width="56" height="56" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
             <rect x="4" y="4" width="48" height="48" rx="24" fill={styles.iconBg} />
             <rect
               x="4"
@@ -92,8 +92,8 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
               />
             )}
           </svg>
+          <h3 className="text-[18px] font-bold text-slate-900">{title}</h3>
         </div>
-        <h3 className="text-[18px] font-bold text-slate-900 mb-2">{title}</h3>
         <p className="text-[14px] text-slate-500 mb-6 leading-relaxed">{message}</p>
         <div className="flex items-center gap-3">
           <button

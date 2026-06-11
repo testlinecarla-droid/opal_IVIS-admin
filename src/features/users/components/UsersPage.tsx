@@ -19,6 +19,7 @@ import type { ColumnDef } from '@/types/ui.interfaces';
 import { masterService } from '@/features/masters/api/masters.api';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 
 import { cn } from '@/utils/cn';
 import { formatRoleName } from '@/utils/format';
@@ -155,6 +156,22 @@ const PermissionsGrid: React.FC<PermissionsGridProps> = ({
     onChange(updated);
   };
 
+  const renderCheckbox = (key: string) => {
+    if (!key) return null;
+    return (
+      <input
+        type="checkbox"
+        checked={selectedPermissions.includes(key)}
+        onChange={disabled ? undefined : () => togglePermission(key)}
+        readOnly={disabled}
+        tabIndex={disabled ? -1 : undefined}
+        className={`w-4 h-4 text-[#101828] border-slate-300 rounded focus:ring-[#101828] transition-all ${
+          disabled ? 'pointer-events-none' : 'cursor-pointer'
+        }`}
+      />
+    );
+  };
+
   return (
     <div className="w-full mt-4 border border-slate-200 rounded-xl overflow-hidden shadow-sm">
       <table className="w-full border-collapse bg-white">
@@ -171,37 +188,13 @@ const PermissionsGrid: React.FC<PermissionsGridProps> = ({
             <tr key={row.name} className="hover:bg-slate-50/50 transition-colors text-[13.5px] text-slate-700">
               <td className="py-3 px-4 font-semibold text-slate-800">{row.name}</td>
               <td className="py-3 px-4 text-center">
-                {row.createKey && (
-                  <input
-                    type="checkbox"
-                    checked={selectedPermissions.includes(row.createKey)}
-                    onChange={() => togglePermission(row.createKey)}
-                    disabled={disabled}
-                    className="w-4 h-4 text-[#101828] border-slate-300 rounded focus:ring-[#101828] transition-all cursor-pointer disabled:opacity-50"
-                  />
-                )}
+                {renderCheckbox(row.createKey)}
               </td>
               <td className="py-3 px-4 text-center">
-                {row.editKey && (
-                  <input
-                    type="checkbox"
-                    checked={selectedPermissions.includes(row.editKey)}
-                    onChange={() => togglePermission(row.editKey)}
-                    disabled={disabled}
-                    className="w-4 h-4 text-[#101828] border-slate-300 rounded focus:ring-[#101828] transition-all cursor-pointer disabled:opacity-50"
-                  />
-                )}
+                {renderCheckbox(row.editKey)}
               </td>
               <td className="py-3 px-4 text-center">
-                {row.viewKey && (
-                  <input
-                    type="checkbox"
-                    checked={selectedPermissions.includes(row.viewKey)}
-                    onChange={() => togglePermission(row.viewKey)}
-                    disabled={disabled}
-                    className="w-4 h-4 text-[#101828] border-slate-300 rounded focus:ring-[#101828] transition-all cursor-pointer disabled:opacity-50"
-                  />
-                )}
+                {renderCheckbox(row.viewKey)}
               </td>
             </tr>
           ))}
@@ -273,24 +266,7 @@ const UsersPage: React.FC = () => {
       id: 'status',
       header: 'Status',
       accessorKey: 'status',
-      cell: ({ value }) => (
-        <div className="flex items-center gap-2">
-          <div className="relative flex h-2 w-2 items-center justify-center">
-            {value === 'Active' ? (
-              <>
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-              </>
-            ) : (
-              <>
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-              </>
-            )}
-          </div>
-          <span className="text-[13.5px] font-medium text-neutral-700">{value}</span>
-        </div>
-      ),
+      cell: ({ value }) => <StatusBadge status={String(value)} />,
       enableSorting: true,
     },
     {
@@ -377,15 +353,7 @@ const UsersPage: React.FC = () => {
     {
       id: 'status',
       header: 'Status',
-      cell: () => (
-        <div className="flex items-center gap-2">
-          <div className="relative flex h-2 w-2 items-center justify-center">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </div>
-          <span className="text-[13.5px] font-medium text-neutral-700">Active</span>
-        </div>
-      ),
+      cell: () => <StatusBadge status="Active" />,
     },
     {
       id: 'actions',
@@ -526,7 +494,8 @@ const UsersPage: React.FC = () => {
   };
 
   const handleOpenView = (user: UserListItem) => {
-    router.push(ROUTES.USER_DETAIL.replace(':id', user.id));
+    setSelectedUser(user);
+    setShowViewModal(true);
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -726,6 +695,7 @@ const UsersPage: React.FC = () => {
           searchPlaceholder="Search by"
           animatedSearchHints={['Name', 'Role', 'Center', 'line', 'Email', 'Status']}
           rightElement={primaryActionButton}
+          showColumnVisibility={false}
           filterElement={
             <FilterDropdown
               align="right"
@@ -772,6 +742,7 @@ const UsersPage: React.FC = () => {
           rightElement={primaryActionButton}
           leftElement={tabSwitcher}
           defaultPageSize={50}
+          showColumnVisibility={false}
         />
       )}
 
@@ -1283,73 +1254,103 @@ const UsersPage: React.FC = () => {
         )}
       </SideDrawer>
 
-      {/* View User Modal */}
-      {showViewModal && selectedUser && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-120 p-6 shadow-2xl border border-neutral-100">
-            <div className="flex items-center justify-between mb-5 pb-3 border-b border-neutral-100">
-              <div>
-                <h3 className="text-[18px] font-bold text-gray-900">{selectedUser.name}</h3>
-                <p className="text-[12px] text-gray-500 mt-0.5">{selectedUser.userCode}</p>
-              </div>
-              <button onClick={() => setShowViewModal(false)} className="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center text-gray-500 cursor-pointer">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+      {/* View User Details SideDrawer */}
+      <SideDrawer
+        open={showViewModal && !!selectedUser}
+        onOpenChange={setShowViewModal}
+        title="View User Details"
+        size="sm"
+        showCloseButton={false}
+        bodyClassName="pt-6"
+        footer={
+          <div className="flex items-center justify-end w-full">
+            <button
+              onClick={() => setShowViewModal(false)}
+              className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
+        }
+      >
+        {selectedUser && (
+          <div className="space-y-4 text-slate-800">
+            <div>
+              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">User Code</label>
+              <input
+                type="text"
+                readOnly
+                value={selectedUser.userCode}
+                className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] focus:outline-none text-slate-800 uppercase pointer-events-none"
+              />
             </div>
-
-            <div className="space-y-4">
+            <div>
+              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name</label>
+              <input
+                type="text"
+                readOnly
+                value={selectedUser.name}
+                className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] focus:outline-none text-slate-800 pointer-events-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Email Address</label>
+              <input
+                type="email"
+                readOnly
+                value={selectedUser.email}
+                className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] focus:outline-none text-slate-800 pointer-events-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">User Role</label>
+              <input
+                type="text"
+                readOnly
+                value={selectedUser.role}
+                className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] focus:outline-none text-slate-800 pointer-events-none"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <span className="block text-[12px] font-bold text-neutral-400 uppercase tracking-wider">User Code</span>
-                <span className="text-[15px] font-medium text-neutral-800">{selectedUser.userCode}</span>
+                <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Assigned Center</label>
+                <input
+                  type="text"
+                  readOnly
+                  value={selectedUser.center || '—'}
+                  className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] focus:outline-none text-slate-800 pointer-events-none"
+                />
               </div>
               <div>
-                <span className="block text-[12px] font-bold text-neutral-400 uppercase tracking-wider">Email Address</span>
-                <span className="text-[15px] font-medium text-neutral-800">{selectedUser.email}</span>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <span className="block text-[12px] font-bold text-neutral-400 uppercase tracking-wider">User Role</span>
-                  <span className="inline-block mt-1 px-2.5 py-0.5 rounded text-[12px] font-bold bg-neutral-100 text-neutral-800">{selectedUser.role}</span>
-                </div>
-                <div>
-                  <span className="block text-[12px] font-bold text-neutral-400 uppercase tracking-wider">Status</span>
-                  <span className={`inline-flex items-center mt-1 px-3 py-1 rounded-lg text-[12.5px] font-semibold border select-none ${selectedUser.status === 'Active'
-                    ? 'bg-[#ecfdf5] text-[#027a48] border-[#d1fae5]'
-                    : 'bg-[#f9fafb] text-[#344054] border-[#eaecf0]'
-                    }`}>
-                    {selectedUser.status}
-                  </span>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <span className="block text-[12px] font-bold text-neutral-400 uppercase tracking-wider">Assigned Center</span>
-                  <span className="text-[15px] font-medium text-neutral-800">{selectedUser.center}</span>
-                </div>
-                <div>
-                  <span className="block text-[12px] font-bold text-neutral-400 uppercase tracking-wider">Line</span>
-                  <span className="text-[15px] font-medium text-neutral-800">{selectedUser.line}</span>
-                </div>
-              </div>
-              <div>
-                <span className="block text-[12px] font-bold text-neutral-400 uppercase tracking-wider">Registered Since</span>
-                <span className="text-[15px] font-medium text-neutral-800">{selectedUser.created}</span>
+                <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Line</label>
+                <input
+                  type="text"
+                  readOnly
+                  value={selectedUser.line || '—'}
+                  className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] focus:outline-none text-slate-800 pointer-events-none"
+                />
               </div>
             </div>
-
-            <div className="flex items-center justify-end pt-3 border-t border-neutral-100 mt-6">
-              <button
-                onClick={() => setShowViewModal(false)}
-                className="px-5 py-2.5 bg-[#171717] hover:bg-neutral-800 text-white font-medium text-[13px] rounded-xl transition-all cursor-pointer shadow-sm"
-              >
-                Close details
-              </button>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Status</label>
+                <div className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] flex items-center text-slate-800 pointer-events-none h-[38px]">
+                  <StatusBadge status={selectedUser.status} />
+                </div>
+              </div>
+              <div>
+                <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Registered Since</label>
+                <input
+                  type="text"
+                  readOnly
+                  value={selectedUser.created || '—'}
+                  className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] focus:outline-none text-slate-800 pointer-events-none"
+                />
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </SideDrawer>
     </div>
   );
 };
