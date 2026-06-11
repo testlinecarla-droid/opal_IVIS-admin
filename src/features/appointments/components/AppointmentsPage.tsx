@@ -16,15 +16,22 @@ import { WalkInEntryDrawer } from '@/features/appointments/components/WalkInEntr
 import { AppointmentDetailModal } from '@/features/appointments/components/AppointmentDetailModal';
 import type { WalkInFormState, WalkInPaymentState } from '@/types/appointment.interface';
 
-const emptyWalkInForm = (plate = ''): WalkInFormState => ({
-  plate,
+const emptyWalkInForm = (): WalkInFormState => ({
+  plate: '',
   customerName: '',
   phoneNumber: '',
   type: '',
-  vehicleNo: plate,
+  vehicleNo: '',
   chassisNo: '',
   mulkiyaId: '',
   day: String(new Date().getDate()),
+});
+
+const emptyWalkInPayment = (): WalkInPaymentState => ({
+  phone: '',
+  amount: '',
+  type: 'Paid',
+  mode: 'Cash',
 });
 
 const AppointmentsPage: React.FC = () => {
@@ -71,12 +78,12 @@ const AppointmentsPage: React.FC = () => {
   const [selectedAppointment, setSelectedAppointment] = useState<AppointmentCalendarItem | null>(null);
 
   const [walkInForm, setWalkInForm] = useState<WalkInFormState>(emptyWalkInForm());
-  const [walkInPayment, setWalkInPayment] = useState<WalkInPaymentState>({
-    phone: '',
-    amount: '',
-    type: 'Paid',
-    mode: 'Cash',
-  });
+  const [walkInPayment, setWalkInPayment] = useState<WalkInPaymentState>(emptyWalkInPayment);
+
+  const resetWalkInState = () => {
+    setWalkInForm(emptyWalkInForm());
+    setWalkInPayment(emptyWalkInPayment());
+  };
 
   const updateWalkInForm = <K extends keyof WalkInFormState>(key: K, value: WalkInFormState[K]) => {
     setWalkInForm((prev) => ({ ...prev, [key]: value }));
@@ -110,6 +117,9 @@ const AppointmentsPage: React.FC = () => {
       0,
     ).toISOString();
 
+    const amount =
+      walkInPayment.type === 'FOC' ? 0 : parseFloat(walkInPayment.amount) || 0;
+
     const created = await appointmentsApi.createAppointment({
       anpr_capture_id: anprId,
       centre_id: centreId || undefined,
@@ -117,15 +127,20 @@ const AppointmentsPage: React.FC = () => {
       plate_number: walkInForm.plate.trim(),
       customer_name: walkInForm.customerName.trim(),
       customer_phone: walkInForm.phoneNumber.trim(),
-      id_number: walkInForm.mulkiyaId || undefined,
+      mulkiya_id: walkInForm.mulkiyaId.trim() || undefined,
+      chassis_no: walkInForm.chassisNo.trim() || undefined,
       appointment_at: appointmentAt,
       status: 'Scheduled',
       sync_customer: true,
+      payment_mode: walkInPayment.mode,
+      type: walkInPayment.type,
+      amount,
     });
 
     if (created) {
       intake.setFromAppointment(created);
       toast.success('Appointment created');
+      resetWalkInState();
       setShowNewModal(false);
     } else if (shouldShowApiErrorToast(appointmentsApi.error)) {
       toast.error(appointmentsApi.error!);
@@ -150,8 +165,7 @@ const AppointmentsPage: React.FC = () => {
         searchQuery={appointmentsApi.searchQuery}
         onSearchChange={appointmentsApi.setSearchQuery}
         onNewWalkIn={() => {
-          const plate = intake.plateNumber ?? '';
-          setWalkInForm(emptyWalkInForm(plate));
+          resetWalkInState();
           setShowNewModal(true);
         }}
       />
@@ -176,7 +190,10 @@ const AppointmentsPage: React.FC = () => {
 
       <WalkInEntryDrawer
         open={showNewModal}
-        onOpenChange={setShowNewModal}
+        onOpenChange={(open) => {
+          setShowNewModal(open);
+          if (!open) resetWalkInState();
+        }}
         currentMonth={currentMonth}
         currentYear={currentYear}
         daysInMonth={daysInMonth}

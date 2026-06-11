@@ -12,9 +12,14 @@ export interface ApiAppointment {
   customer_name?: string;
   customer_phone?: string;
   id_number?: string;
+  mulkiya_id?: string;
+  chassis_no?: string;
   appointment_at: string;
   status: string;
   notes?: string;
+  amount?: number;
+  payment_mode?: string;
+  type?: string;
   created_at: string;
   updated_at?: string;
   center?: { id: string; name: string; code?: string };
@@ -33,9 +38,14 @@ export interface CreateAppointmentPayload {
   line_id?: string;
   plate_number?: string;
   id_number?: string;
+  mulkiya_id?: string;
+  chassis_no?: string;
   status?: string;
   sync_customer?: boolean;
   notes?: string;
+  payment_mode?: string;
+  type?: string;
+  amount?: number;
 }
 
 export type UpdateAppointmentPayload = Partial<CreateAppointmentPayload>;
@@ -58,7 +68,7 @@ export interface WalkInPaymentState {
   phone: string;
   amount: string;
   type: 'Paid' | 'FOC';
-  mode: 'Cash' | 'UPI' | 'External API';
+  mode: 'Cash' | 'UPI' | 'Card' | 'External API';
 }
 
 export interface WalkInEntryDrawerProps {
