@@ -74,7 +74,17 @@ export function getLoadApiErrorMessage(error: unknown, fallback: string): string
   return getApiErrorMessage(error, fallback, { suppressUnavailable: true });
 }
 
-function extractApiErrorMessage(error: unknown): string | undefined {
+const GENERIC_API_MESSAGES = new Set([
+  'validation failed',
+  'bad request',
+  'something went wrong',
+]);
+
+function isGenericApiMessage(message: string): boolean {
+  return GENERIC_API_MESSAGES.has(message.trim().toLowerCase());
+}
+
+function getErrorResponseData(error: unknown): unknown {
   if (
     !error ||
     typeof error !== 'object' ||
@@ -86,19 +96,110 @@ function extractApiErrorMessage(error: unknown): string | undefined {
     return undefined;
   }
 
-  const data = (error.response as { data?: unknown }).data;
-  if (typeof data === 'string' && data.trim() && !isRawHttpRouteError(data)) {
-    return data;
+  return (error.response as { data?: unknown }).data;
+}
+
+export interface ApiFieldError {
+  field: string;
+  message: string;
+}
+
+/** Reads IVIS backend validation payloads (`errors` + `error` arrays). */
+export function extractApiFieldErrors(error: unknown): ApiFieldError[] {
+  const data = getErrorResponseData(error);
+  if (!data || typeof data !== 'object') {
+    return [];
   }
-  if (data && typeof data === 'object' && 'message' in data) {
-    const rawMessage = (data as { message?: string | string[] }).message;
-    if (rawMessage) {
-      const apiMessage = Array.isArray(rawMessage) ? rawMessage.join(', ') : rawMessage;
-      if (!isRawHttpRouteError(apiMessage)) {
-        return apiMessage;
+
+  const body = data as Record<string, unknown>;
+  const fieldErrors: ApiFieldError[] = [];
+
+  const structuredErrors = body.errors;
+  if (Array.isArray(structuredErrors)) {
+    structuredErrors.forEach((item) => {
+      if (!item || typeof item !== 'object') {
+        return;
       }
+
+      const { field, message } = item as { field?: string; message?: string };
+      if (typeof field === 'string' && typeof message === 'string' && message.trim()) {
+        fieldErrors.push({ field, message: message.trim() });
+      }
+    });
+  }
+
+  if (fieldErrors.length > 0) {
+    return fieldErrors;
+  }
+
+  const errorMessages = body.error;
+  if (Array.isArray(errorMessages)) {
+    errorMessages.forEach((item) => {
+      if (typeof item !== 'string' || !item.trim()) {
+        return;
+      }
+
+      const match = item.trim().match(/^([a-z_]+)\s+(.+)$/i);
+      if (match) {
+        fieldErrors.push({ field: match[1], message: item.trim() });
+      } else {
+        fieldErrors.push({ field: '', message: item.trim() });
+      }
+    });
+  }
+
+  return fieldErrors;
+}
+
+export function extractApiValidationMessages(error: unknown): string[] {
+  const fieldErrors = extractApiFieldErrors(error);
+  if (fieldErrors.length > 0) {
+    return [...new Set(fieldErrors.map((entry) => entry.message))];
+  }
+
+  const data = getErrorResponseData(error);
+  if (!data) {
+    return [];
+  }
+
+  if (typeof data === 'string' && data.trim() && !isRawHttpRouteError(data)) {
+    return [data.trim()];
+  }
+
+  if (!data || typeof data !== 'object') {
+    return [];
+  }
+
+  const body = data as Record<string, unknown>;
+  const rawMessage = body.message;
+
+  if (typeof rawMessage === 'string' && rawMessage.trim() && !isGenericApiMessage(rawMessage)) {
+    return [rawMessage.trim()];
+  }
+
+  if (Array.isArray(rawMessage)) {
+    return rawMessage
+      .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      .map((item) => item.trim());
+  }
+
+  return [];
+}
+
+function extractApiErrorMessage(error: unknown): string | undefined {
+  const validationMessages = extractApiValidationMessages(error);
+  if (validationMessages.length > 0) {
+    return validationMessages.join('. ');
+  }
+
+  const data = getErrorResponseData(error);
+  if (data && typeof data === 'object' && 'message' in data) {
+    const rawMessage = (data as { message?: string }).message;
+    if (typeof rawMessage === 'string' && rawMessage.trim() && !isRawHttpRouteError(rawMessage)) {
+      return rawMessage.trim();
     }
   }
+
   return undefined;
 }
 

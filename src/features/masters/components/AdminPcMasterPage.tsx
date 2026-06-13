@@ -15,6 +15,7 @@ import { cn } from '@/utils/cn';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { formatIpv4Input, isValidIpv4 } from '@/utils/validators';
 
 function CustomMultiSelect({ label, options, value, onChange, disabled }: {
   label: string;
@@ -209,12 +210,17 @@ const AdminPcMasterPage: React.FC = () => {
       toast.error('Please assign at least one line.');
       return;
     }
+    const ipAddress = formData.ip_address.trim();
+    if (!isValidIpv4(ipAddress)) {
+      toast.error('Enter a valid IPv4 address (e.g. 192.168.1.100).');
+      return;
+    }
     setIsSubmitting(true);
     try {
       await masterService.pcs.create({
         name: formData.name.trim(),
         code: formData.code.trim(),
-        ip_address: formData.ip_address.trim(),
+        ip_address: ipAddress,
         line_id: formData.line_id,
         description: formData.description.trim() || undefined,
         status: formData.status,
@@ -236,12 +242,17 @@ const AdminPcMasterPage: React.FC = () => {
       toast.error('Please assign at least one line.');
       return;
     }
+    const ipAddress = formData.ip_address.trim();
+    if (!isValidIpv4(ipAddress)) {
+      toast.error('Enter a valid IPv4 address (e.g. 192.168.1.100).');
+      return;
+    }
     setIsSubmitting(true);
     try {
       await masterService.pcs.update(selectedItem.id, {
         name: formData.name.trim(),
         code: formData.code.trim(),
-        ip_address: formData.ip_address.trim(),
+        ip_address: ipAddress,
         line_id: formData.line_id,
         description: formData.description.trim() || undefined,
         status: formData.status,
@@ -442,9 +453,14 @@ const AdminPcMasterPage: React.FC = () => {
             type="text"
             required
             readOnly={isReadOnly}
-            placeholder="e.g. 192.168.1.100"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="192.168.1.100"
+            maxLength={15}
             value={formData.ip_address}
-            onChange={(e) => setFormData({ ...formData, ip_address: e.target.value })}
+            onChange={(e) =>
+              setFormData({ ...formData, ip_address: formatIpv4Input(e.target.value) })
+            }
             className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] font-mono text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
           />
         </div>

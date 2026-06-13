@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { masterService } from '@/features/masters/api/masters.api';
 import type { ApiCamera } from '@/types/camera.interface';
 import type { ApiLine } from '@/types/line.interface';
@@ -11,83 +11,15 @@ import { RowActions } from '@/components/ui/RowActions';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { PermissionGate } from '@/components/PermissionGate';
 import { PERMISSIONS } from '@/constants/permissions';
-import { cn } from '@/utils/cn';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 
-function CustomSelect({ label, options, value, onChange, disabled }: {
-  label: string;
-  options: { label: string, value: string }[];
-  value: string;
-  onChange: (val: string) => void;
-  disabled?: boolean;
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const selectedOption = options.find(opt => opt.value === value);
-
-  return (
-    <div className="relative w-full text-left" ref={ref}>
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full bg-white border border-[#d0d5dd] text-[#101828] text-sm font-semibold rounded-xl px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed"
-      >
-        <span className="truncate">{selectedOption ? selectedOption.label : label}</span>
-        <svg className="w-4 h-4 ml-2 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-
-      {isOpen && !disabled && (
-        <div className="absolute left-0 mt-1.5 w-full bg-white border border-neutral-200 rounded-xl shadow-lg py-1.5 z-50 animate-fadeInMenu text-left max-h-60 overflow-y-auto">
-          {options.length === 0 ? (
-            <div className="px-4 py-2.5 text-sm font-semibold text-neutral-400 text-center">No data</div>
-          ) : (
-            options.map(opt => {
-              const isSelected = opt.value === value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => {
-                    onChange(opt.value);
-                    setIsOpen(false);
-                  }}
-                  className={cn(
-                    "flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left first:rounded-t-xl last:rounded-b-xl",
-                    isSelected ? "bg-neutral-100 text-[#101828]" : "text-[#344054] hover:bg-neutral-50"
-                  )}
-                >
-                  <span>{opt.label}</span>
-                  {isSelected && (
-                    <svg className="w-4 h-4 text-neutral-800" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
-                </button>
-              );
-            })
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
+const CAMERA_TYPE_OPTIONS = [
+  { label: 'ANPR', value: 'ANPR' },
+  { label: 'CCTV', value: 'CCTV' },
+];
 type DrawerMode = 'create' | 'edit' | 'view' | null;
 
 const CameraMasterPage: React.FC = () => {
@@ -105,11 +37,17 @@ const CameraMasterPage: React.FC = () => {
   const [formData, setFormData] = useState({
     name: '',
     code: '',
-    type: 'ANPR',
+    type: '',
     line_id: '',
     description: '',
     status: 'Active' as 'Active' | 'Inactive',
   });
+
+  const activeLines = lines.filter((line) => line.status === 'Active');
+  const lineSelectOptions = activeLines.map((line) => ({
+    label: line.center?.name ? `${line.name} (${line.center.name})` : line.name,
+    value: line.id,
+  }));
 
   // Fetch active lines for dropdown select options
   const fetchLines = async () => {
@@ -145,8 +83,8 @@ const CameraMasterPage: React.FC = () => {
     setFormData({
       name: '',
       code: '',
-      type: 'ANPR',
-      line_id: lines[0]?.id || '',
+      type: '',
+      line_id: '',
       description: '',
       status: 'Active',
     });
@@ -178,13 +116,25 @@ const CameraMasterPage: React.FC = () => {
 
   const handleOpenView = (item: ApiCamera) => {
     setSelectedItem(item);
+    setFormData({
+      name: item.name,
+      code: item.code,
+      type: item.type,
+      line_id: item.line_id,
+      description: item.description || '',
+      status: item.status,
+    });
     setDrawerMode('view');
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.type) {
+      toast.error('Please select a camera type.');
+      return;
+    }
     if (!formData.line_id) {
-      toast.error('Please assign a Line.');
+      toast.error('Please select a line.');
       return;
     }
     setIsSubmitting(true);
@@ -211,8 +161,12 @@ const CameraMasterPage: React.FC = () => {
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
+    if (!formData.type) {
+      toast.error('Please select a camera type.');
+      return;
+    }
     if (!formData.line_id) {
-      toast.error('Please assign a Line.');
+      toast.error('Please select a line.');
       return;
     }
     setIsSubmitting(true);
@@ -409,6 +363,7 @@ const CameraMasterPage: React.FC = () => {
         </div>
       </div>
 
+<<<<<<< Updated upstream
       <div>
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line</label>
         <CustomSelect
@@ -418,6 +373,49 @@ const CameraMasterPage: React.FC = () => {
           options={lines.map((line) => ({ label: line.name, value: line.id }))}
           disabled={isReadOnly}
         />
+=======
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Type <RequiredStar /></label>
+          {isReadOnly ? (
+            <input
+              type="text"
+              readOnly
+              value={formData.type}
+              className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
+            />
+          ) : (
+            <CustomSelect
+              label="Select Type"
+              value={formData.type}
+              onChange={(val) => setFormData({ ...formData, type: val })}
+              options={CAMERA_TYPE_OPTIONS}
+            />
+          )}
+        </div>
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line <RequiredStar /></label>
+          {isReadOnly ? (
+            <input
+              type="text"
+              readOnly
+              value={
+                selectedItem?.line?.name
+                  ? `${selectedItem.line.name}${selectedItem.line.center?.name ? ` (${selectedItem.line.center.name})` : ''}`
+                  : formData.line_id
+              }
+              className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
+            />
+          ) : (
+            <CustomSelect
+              label="Select Line"
+              value={formData.line_id}
+              onChange={(val) => setFormData({ ...formData, line_id: val })}
+              options={lineSelectOptions}
+            />
+          )}
+        </div>
+>>>>>>> Stashed changes
       </div>
 
       <div>
