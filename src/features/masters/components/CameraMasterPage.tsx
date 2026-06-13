@@ -363,17 +363,6 @@ const CameraMasterPage: React.FC = () => {
         </div>
       </div>
 
-<<<<<<< Updated upstream
-      <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line</label>
-        <CustomSelect
-          label={lines.length === 0 ? "Select Line" : "Select Line"}
-          value={formData.line_id}
-          onChange={(val) => setFormData({ ...formData, line_id: val })}
-          options={lines.map((line) => ({ label: line.name, value: line.id }))}
-          disabled={isReadOnly}
-        />
-=======
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Type <RequiredStar /></label>
@@ -415,7 +404,6 @@ const CameraMasterPage: React.FC = () => {
             />
           )}
         </div>
->>>>>>> Stashed changes
       </div>
 
       <div>
