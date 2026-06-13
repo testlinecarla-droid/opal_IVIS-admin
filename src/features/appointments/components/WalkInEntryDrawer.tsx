@@ -110,13 +110,6 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
     }
   }, [open]);
 
-  // Set default type if not set once vehicles load
-  useEffect(() => {
-    if (vehicles.length > 0 && !form.type) {
-      onFormChange('type', vehicles[0].name);
-    }
-  }, [vehicles, form.type, onFormChange]);
-
   return (
     <SideDrawer
       open={open}
@@ -218,18 +211,6 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
           </div>
 
           <div>
-            <label className={labelClass}>Vehicle No <RequiredStar /></label>
-            <input
-              type="text"
-              value={form.vehicleNo}
-              onChange={(e) => onFormChange('vehicleNo', e.target.value)}
-              placeholder="Enter Vehicle No"
-              required
-              className={fieldClass}
-            />
-          </div>
-
-          <div>
             <label className={labelClass}>Chassis No</label>
             <input
               type="text"
@@ -314,8 +295,9 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
                   label: 'Cash',
                   icon: (
                     <svg className="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                      <rect x="2" y="6" width="20" height="12" rx="2" />
-                      <circle cx="12" cy="12" r="3" />
+                      <rect x="2" y="7" width="20" height="10" rx="1.5" />
+                      <circle cx="12" cy="12" r="2" />
+                      <path strokeLinecap="round" d="M5 10h2M17 10h2M5 14h2M17 14h2" />
                     </svg>
                   ),
                 },
@@ -325,6 +307,16 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
                   icon: (
                     <svg className="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                  ),
+                },
+                {
+                  id: 'Card' as const,
+                  label: 'Card',
+                  icon: (
+                    <svg className="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <path d="M3 10h18" />
                     </svg>
                   ),
                 },
