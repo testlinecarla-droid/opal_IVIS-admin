@@ -186,12 +186,12 @@ const ConfigurationPage: React.FC = () => {
                     <input type="text" defaultValue="ADMIN-PC-01" className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]" />
                   </div>
                   <div className="flex-[1.5] flex flex-col gap-2">
-                    <label className="text-[12.5px] font-medium text-gray-600">IN-FILE Path</label>
-                    <input type="text" defaultValue="//192.168.10.10/Admin1/Line1/Infolder" className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]" />
+                    <label className="text-[12.5px] font-medium text-gray-600">InFile Path</label>
+                    <input type="text" defaultValue="//192.168.10.10/" className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]" />
                   </div>
                   <div className="flex-[1.5] flex flex-col gap-2">
-                    <label className="text-[12.5px] font-medium text-gray-600">OUT-FILE Path</label>
-                    <input type="text" defaultValue="//192.168.10.10/Admin1/Line1/Infolder" className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]" />
+                    <label className="text-[12.5px] font-medium text-gray-600">OutFile Path</label>
+                    <input type="text" defaultValue="//192.168.10.10/" className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]" />
                   </div>
                   <div className="flex pb-1.5">
                     <button
@@ -229,12 +229,12 @@ const ConfigurationPage: React.FC = () => {
                     <input type="text" defaultValue="ADMIN-PC-01" className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]" />
                   </div>
                   <div className="flex-[1.5] flex flex-col gap-2">
-                    <label className="text-[12.5px] font-medium text-gray-600">IN-FILE Path</label>
-                    <input type="text" defaultValue="//192.168.10.10/Admin1/Line1/Infolder" className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]" />
+                    <label className="text-[12.5px] font-medium text-gray-600">InFile Path</label>
+                    <input type="text" defaultValue="//192.168.10.10/" className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]" />
                   </div>
                   <div className="flex-[1.5] flex flex-col gap-2">
-                    <label className="text-[12.5px] font-medium text-gray-600">OUT-FILE Path</label>
-                    <input type="text" defaultValue="//192.168.10.10/Admin1/Line1/Infolder" className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]" />
+                    <label className="text-[12.5px] font-medium text-gray-600">OutFile Path</label>
+                    <input type="text" defaultValue="//192.168.10.10/" className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]" />
                   </div>
                   <div className="flex pb-1.5">
                     <button
@@ -272,12 +272,12 @@ const ConfigurationPage: React.FC = () => {
                     <input type="text" defaultValue="ADMIN-PC-01" className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]" />
                   </div>
                   <div className="flex-[1.5] flex flex-col gap-2">
-                    <label className="text-[12.5px] font-medium text-gray-600">IN-FILE Path</label>
-                    <input type="text" defaultValue="//192.168.10.10/Admin1/Line1/Infolder" className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]" />
+                    <label className="text-[12.5px] font-medium text-gray-600">InFile Path</label>
+                    <input type="text" defaultValue="//192.168.10.10/" className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]" />
                   </div>
                   <div className="flex-[1.5] flex flex-col gap-2">
-                    <label className="text-[12.5px] font-medium text-gray-600">OUT-FILE Path</label>
-                    <input type="text" defaultValue="//192.168.10.10/Admin1/Line1/Infolder" className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]" />
+                    <label className="text-[12.5px] font-medium text-gray-600">OutFile Path</label>
+                    <input type="text" defaultValue="//192.168.10.10/" className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]" />
                   </div>
                   <div className="flex pb-1.5">
                     <button
