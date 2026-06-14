@@ -921,7 +921,10 @@ const UsersPage: React.FC = () => {
                 label="Select role"
                 value={formData.role}
                 onChange={(val) => setFormData({ ...formData, role: val })}
-                options={rolesHook.roleOptions.map((r: any) => ({ label: r, value: r }))}
+                options={[
+                  { label: 'Select role', value: '' },
+                  ...rolesHook.roleOptions.map((r) => ({ label: r, value: r })),
+                ]}
               />
             ) : (
               <input
@@ -1042,7 +1045,10 @@ const UsersPage: React.FC = () => {
                   label="Select role"
                   value={formData.role}
                   onChange={(val) => setFormData({ ...formData, role: val })}
-                  options={rolesHook.roleOptions.map((r: any) => ({ label: r, value: r }))}
+                  options={[
+                    { label: 'Select role', value: '' },
+                    ...rolesHook.roleOptions.map((r) => ({ label: r, value: r })),
+                  ]}
                 />
               ) : (
                 <input

@@ -60,7 +60,17 @@ function DrawerContent({
         {...props}
       >
         <div className="mx-auto mt-3 hidden h-1.5 w-12 shrink-0 rounded-full bg-neutral-200 group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
-        {children}
+        <div
+          className="contents"
+          onPointerDown={(e) => {
+            const target = e.target as HTMLElement;
+            if (target.closest('input, textarea, select, [contenteditable]')) {
+              e.stopPropagation();
+            }
+          }}
+        >
+          {children}
+        </div>
       </DrawerPrimitive.Content>
     </DrawerPortal>
   );
