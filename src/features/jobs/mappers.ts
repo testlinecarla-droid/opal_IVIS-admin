@@ -2,6 +2,10 @@ import type { ApiJob, JobStatus } from '@/types/job.interface';
 import { formatDateTime } from '@/utils/format';
 import type { JobDetailView, JobListItem, JobTabFilter } from './types';
 
+function getCentreName(row: ApiJob): string {
+  return row.centre?.name ?? row.center?.name ?? '—';
+}
+
 export function mapJobStatusToTab(status: JobStatus): JobTabFilter {
   switch (status) {
     case 'InProgress':
@@ -12,10 +16,9 @@ export function mapJobStatusToTab(status: JobStatus): JobTabFilter {
     case 'Failed':
       return 'Redo Test';
     case 'Ready':
-      return 'Job Queue';
     case 'Pending':
     default:
-      return 'Pending';
+      return 'Job Queue';
   }
 }
 
@@ -27,11 +30,10 @@ export function tabToBackendStatuses(tab: JobTabFilter): JobStatus[] {
       return ['Failed'];
     case 'Completed':
       return ['Passed', 'Cancelled'];
-    case 'Job Queue':
-      return ['Ready'];
     case 'Pending':
+    case 'Job Queue':
     default:
-      return ['Pending'];
+      return ['Ready', 'Pending'];
   }
 }
 
@@ -43,9 +45,9 @@ export function toJobListItem(row: ApiJob): JobListItem {
     vehicle: row.vehicleRecord?.plate_number ?? '—',
     customer: row.customer?.name ?? '—',
     source: row.source || '-',
-    center: row.center?.name ?? '—',
+    center: getCentreName(row),
     line: row.line?.name ?? '—',
-    ropApiStatus: (row as any).rop_api_status || '-',
+    ropApiStatus: row.overall_result ?? '-',
     created: formatDateTime(row.created_at),
     status: tabStatus,
     rawStatus: row.status,
@@ -59,7 +61,7 @@ export function toJobDetailView(row: ApiJob): JobDetailView {
     displayId: `#J${String(row.job_id).padStart(2, '0')}`,
     vehicle: row.vehicleRecord?.plate_number ?? '—',
     customer: row.customer?.name ?? '—',
-    center: row.center?.name ?? '—',
+    center: getCentreName(row),
     line: row.line?.name ?? '—',
     created: formatDateTime(row.created_at),
     status: row.status,

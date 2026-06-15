@@ -29,7 +29,14 @@ export interface ApiJob {
   completed_at?: string | null;
   created_at: string;
   updated_at?: string;
-  customer?: { id: string; name: string; phone?: string; id_number?: string };
+  customer?: {
+    id: string;
+    name: string;
+    phone?: string;
+    id_number?: string;
+    chassis_no?: string;
+    mulkiya_id?: string;
+  };
   vehicleRecord?: {
     id: string;
     plate_number?: string;
@@ -38,6 +45,7 @@ export interface ApiJob {
     make?: string;
     model?: string;
   };
+  centre?: { id: string; name: string; code?: string };
   center?: { id: string; name: string; code?: string };
   line?: { id: string; name: string; code?: string };
   adminPc?: { id: string; name?: string; code?: string };
@@ -55,6 +63,26 @@ export interface CreateJobPayload {
   line_id?: string;
   admin_pc_id?: string;
   camera_id?: string;
+}
+
+export interface CreateWalkInJobPaymentPayload {
+  amount: number;
+  type: 'Paid' | 'FOC';
+  mode: string;
+}
+
+/** Walk-in job creation via POST /jobs */
+export interface CreateWalkInJobPayload {
+  customer_name: string;
+  phone: string;
+  vehicle_no: string;
+  source: string;
+  payment: CreateWalkInJobPaymentPayload;
+  mulkiya_id?: string;
+  vin_no?: string;
+  centre_id?: string;
+  line_id?: string;
+  admin_pc_id?: string;
 }
 
 export type UpdateJobPayload = Partial<

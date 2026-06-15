@@ -26,6 +26,7 @@ export interface CreateTransactionCustomerPayload {
   primary_vehicle_record_id?: string;
   plate_number?: string;
   plate_color?: string;
+  chassis_no?: string;
 }
 
 export type UpdateTransactionCustomerPayload = Partial<CreateTransactionCustomerPayload>;
