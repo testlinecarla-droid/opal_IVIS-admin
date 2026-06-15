@@ -9,6 +9,7 @@ interface PermissionGateProps {
   fallback?: ReactNode;
 }
 
+
 export function PermissionGate({
   permission,
   match = 'any',
