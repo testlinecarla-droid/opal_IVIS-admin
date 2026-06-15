@@ -57,16 +57,16 @@ export function useAppointments() {
 
   const createAppointment = async (
     payload: CreateAppointmentPayload,
-  ): Promise<ApiAppointment | null> => {
+  ): Promise<{ data: ApiAppointment | null; error: unknown }> => {
     setIsSubmitting(true);
     setError(null);
     try {
       const created = await appointmentService.create(payload);
       await fetchList();
-      return created;
+      return { data: created, error: null };
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to create appointment'));
-      return null;
+      return { data: null, error: err };
     } finally {
       setIsSubmitting(false);
     }

@@ -512,14 +512,34 @@ const ChargesMasterPage: React.FC = () => {
 
         <div>
           <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Valid From <RequiredStar /></label>
-          <input
-            type="date"
-            required
-            readOnly={isReadOnly}
-            value={formData.validateTo}
-            onChange={(e) => setFormData({ ...formData, validateTo: e.target.value })}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
-          />
+          {isReadOnly ? (
+            <input
+              type="text"
+              readOnly
+              value={formData.validateTo}
+              className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
+            />
+          ) : (
+            <input
+              type="date"
+              required
+              value={formData.validateTo}
+              onChange={(e) => setFormData({ ...formData, validateTo: e.target.value })}
+              onPointerDown={(e) => {
+                if (e.currentTarget === e.target) {
+                  e.stopPropagation();
+                }
+              }}
+              onClick={(e) => {
+                try {
+                  e.currentTarget.showPicker?.();
+                } catch {
+                  // showPicker throws if the picker is already open
+                }
+              }}
+              className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm cursor-pointer [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+            />
+          )}
         </div>
       </div>
 

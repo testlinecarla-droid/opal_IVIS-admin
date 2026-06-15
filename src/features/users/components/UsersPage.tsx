@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
 import { shouldShowApiErrorToast } from '@/lib/apiResponse';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { ROUTES } from '@/constants/routes';
 import { useUsers } from '../hooks/useUsers';
 import { FilterDropdown } from '@/components/ui/FilterDropdown';
@@ -215,7 +215,6 @@ const UsersPage: React.FC = () => {
   const usersHook = useUsers();
   const rolesHook = useRoles();
   const pathname = usePathname() || '';
-  const router = useRouter();
 
   const activeTab = pathname === ROUTES.USERS_ROLES ? 'roles' : 'users';
 
@@ -922,7 +921,10 @@ const UsersPage: React.FC = () => {
                 label="Select role"
                 value={formData.role}
                 onChange={(val) => setFormData({ ...formData, role: val })}
-                options={rolesHook.roleOptions.map((r: any) => ({ label: r, value: r }))}
+                options={[
+                  { label: 'Select role', value: '' },
+                  ...rolesHook.roleOptions.map((r) => ({ label: r, value: r })),
+                ]}
               />
             ) : (
               <input
@@ -1043,7 +1045,10 @@ const UsersPage: React.FC = () => {
                   label="Select role"
                   value={formData.role}
                   onChange={(val) => setFormData({ ...formData, role: val })}
-                  options={rolesHook.roleOptions.map((r: any) => ({ label: r, value: r }))}
+                  options={[
+                    { label: 'Select role', value: '' },
+                    ...rolesHook.roleOptions.map((r) => ({ label: r, value: r })),
+                  ]}
                 />
               ) : (
                 <input

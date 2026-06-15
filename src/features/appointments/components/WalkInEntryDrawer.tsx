@@ -5,9 +5,15 @@ import type { WalkInEntryDrawerProps } from '@/types/appointment.interface';
 import { masterService } from '@/features/masters/api/masters.api';
 import type { ApiVehicle } from '@/types/vehicle.interface';
 
-function CustomSelect({ label, options, value, onChange, disabled }: {
+function CustomSelect({
+  label,
+  options,
+  value,
+  onChange,
+  disabled,
+}: {
   label: string;
-  options: { label: string, value: string }[];
+  options: { label: string; value: string }[];
   value: string;
   onChange: (val: string) => void;
   disabled?: boolean;
@@ -25,7 +31,7 @@ function CustomSelect({ label, options, value, onChange, disabled }: {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const selectedOption = options.find(opt => opt.value === value);
+  const selectedOption = options.find((opt) => opt.value === value);
 
   return (
     <div className="relative w-full text-left" ref={ref}>
@@ -36,7 +42,13 @@ function CustomSelect({ label, options, value, onChange, disabled }: {
         className="flex items-center justify-between w-full bg-white border border-neutral-300 text-neutral-800 text-sm font-semibold rounded-[10px] px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed"
       >
         <span className="truncate">{selectedOption ? selectedOption.label : label}</span>
-        <svg className="w-4 h-4 ml-2 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+        <svg
+          className="w-4 h-4 ml-2 text-gray-500"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          viewBox="0 0 24 24"
+        >
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
       </button>
@@ -44,9 +56,11 @@ function CustomSelect({ label, options, value, onChange, disabled }: {
       {isOpen && !disabled && (
         <div className="absolute left-0 mt-1.5 w-full bg-white border border-neutral-200 rounded-[10px] shadow-lg py-1.5 z-50 animate-fadeInMenu text-left max-h-60 overflow-y-auto">
           {options.length === 0 ? (
-            <div className="px-4 py-2.5 text-sm font-semibold text-neutral-400 text-center">No data</div>
+            <div className="px-4 py-2.5 text-sm font-semibold text-neutral-400 text-center">
+              No data
+            </div>
           ) : (
-            options.map(opt => {
+            options.map((opt) => {
               const isSelected = opt.value === value;
               return (
                 <button
@@ -57,14 +71,26 @@ function CustomSelect({ label, options, value, onChange, disabled }: {
                     setIsOpen(false);
                   }}
                   className={cn(
-                    "flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left first:rounded-t-[10px] last:rounded-b-[10px]",
-                    isSelected ? "bg-neutral-100 text-[#101828]" : "text-[#344054] hover:bg-neutral-50"
+                    'flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left first:rounded-t-[10px] last:rounded-b-[10px]',
+                    isSelected
+                      ? 'bg-neutral-100 text-[#101828]'
+                      : 'text-[#344054] hover:bg-neutral-50'
                   )}
                 >
                   <span>{opt.label}</span>
                   {isSelected && (
-                    <svg className="w-4 h-4 text-neutral-800" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    <svg
+                      className="w-4 h-4 text-neutral-800"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M5 13l4 4L19 7"
+                      />
                     </svg>
                   )}
                 </button>
@@ -144,12 +170,18 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
         </>
       }
     >
-      <form id="walk-in-entry-form" onSubmit={onSubmit} className="grid grid-cols-1 gap-8 xl:grid-cols-[1fr_auto_1fr]">
+      <form
+        id="walk-in-entry-form"
+        onSubmit={onSubmit}
+        className="grid grid-cols-1 gap-8 xl:grid-cols-[1fr_auto_1fr]"
+      >
         <div className="flex flex-col gap-3 pt-4 xl:pr-3">
           <h3 className="text-base font-bold text-[#111827]">Entry details</h3>
 
           <div>
-            <label className={labelClass}>Plate Number <RequiredStar /></label>
+            <label className={labelClass}>
+              Plate Number <RequiredStar />
+            </label>
             <input
               type="text"
               value={form.plate}
@@ -161,7 +193,9 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
           </div>
 
           <div>
-            <label className={labelClass}>Appointment Day <RequiredStar /></label>
+            <label className={labelClass}>
+              Appointment Day <RequiredStar />
+            </label>
             <CustomSelect
               label="Select Day"
               value={form.day}
@@ -174,7 +208,9 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
           </div>
 
           <div>
-            <label className={labelClass}>Customer Name <RequiredStar /></label>
+            <label className={labelClass}>
+              Customer Name <RequiredStar />
+            </label>
             <input
               type="text"
               value={form.customerName}
@@ -186,7 +222,9 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
           </div>
 
           <div>
-            <label className={labelClass}>Phone Number <RequiredStar /></label>
+            <label className={labelClass}>
+              Phone Number <RequiredStar />
+            </label>
             <input
               type="tel"
               value={form.phoneNumber}
@@ -198,12 +236,14 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
           </div>
 
           <div>
-            <label className={labelClass}>Vehicle Type <RequiredStar /></label>
+            <label className={labelClass}>
+              Vehicle Type <RequiredStar />
+            </label>
             <CustomSelect
               label="Select Vehicle Type"
               value={form.type}
               onChange={(val) => onFormChange('type', val)}
-              options={vehicles.map(v => ({
+              options={vehicles.map((v) => ({
                 label: v.name,
                 value: v.name,
               }))}
@@ -239,7 +279,9 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
           <h3 className="text-base font-bold text-[#111827]">Add Payment</h3>
 
           <div>
-            <label className={labelClass}>Phone <RequiredStar /></label>
+            <label className={labelClass}>
+              Phone <RequiredStar />
+            </label>
             <input
               type="tel"
               value={payment.phone}
@@ -294,7 +336,13 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
                   id: 'Cash' as const,
                   label: 'Cash',
                   icon: (
-                    <svg className="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                    <svg
+                      className="w-5 h-5 mb-1.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
+                    >
                       <rect x="2" y="7" width="20" height="10" rx="1.5" />
                       <circle cx="12" cy="12" r="2" />
                       <path strokeLinecap="round" d="M5 10h2M17 10h2M5 14h2M17 14h2" />
@@ -305,8 +353,18 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
                   id: 'UPI' as const,
                   label: 'UPI',
                   icon: (
-                    <svg className="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    <svg
+                      className="w-5 h-5 mb-1.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"
+                      />
                     </svg>
                   ),
                 },
@@ -314,7 +372,13 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
                   id: 'Card' as const,
                   label: 'Card',
                   icon: (
-                    <svg className="w-5 h-5 mb-1.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                    <svg
+                      className="w-5 h-5 mb-1.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
+                    >
                       <rect x="3" y="5" width="18" height="14" rx="2" />
                       <path d="M3 10h18" />
                     </svg>
@@ -329,7 +393,7 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
                     'flex flex-col items-center justify-center rounded-xl border px-3 py-3 text-center text-[13px] transition-all cursor-pointer',
                     payment.mode === item.id
                       ? 'border-neutral-400 bg-neutral-100 font-semibold text-neutral-900'
-                      : 'border-neutral-200 bg-white font-normal text-neutral-500 hover:border-neutral-300',
+                      : 'border-neutral-200 bg-white font-normal text-neutral-500 hover:border-neutral-300'
                   )}
                 >
                   {item.icon}

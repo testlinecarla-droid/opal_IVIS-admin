@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { shouldShowApiErrorToast } from '@/lib/apiResponse';
 import { buildAnprCapturePayload } from '@/features/anpr/buildAnprCapturePayload';
 import { useAppointments } from '../hooks/useAppointments';
 import { useIntake } from '@/features/intake/IntakeContext';
@@ -15,6 +14,7 @@ import { AppointmentsListView } from '@/features/appointments/components/Appoint
 import { WalkInEntryDrawer } from '@/features/appointments/components/WalkInEntryDrawer';
 import { AppointmentDetailModal } from '@/features/appointments/components/AppointmentDetailModal';
 import type { WalkInFormState, WalkInPaymentState } from '@/types/appointment.interface';
+import { toastAppointmentValidationErrors } from '@/utils/apiErrorToast';
 
 const emptyWalkInForm = (): WalkInFormState => ({
   plate: '',
@@ -75,27 +75,39 @@ const AppointmentsPage: React.FC = () => {
 
   const [showNewModal, setShowNewModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [selectedAppointment, setSelectedAppointment] = useState<AppointmentCalendarItem | null>(null);
+  const [selectedAppointment, setSelectedAppointment] =
+    useState<AppointmentCalendarItem | null>(null);
 
   const [walkInForm, setWalkInForm] = useState<WalkInFormState>(emptyWalkInForm());
-  const [walkInPayment, setWalkInPayment] = useState<WalkInPaymentState>(emptyWalkInPayment);
+  const [walkInPayment, setWalkInPayment] =
+    useState<WalkInPaymentState>(emptyWalkInPayment);
 
   const resetWalkInState = () => {
     setWalkInForm(emptyWalkInForm());
     setWalkInPayment(emptyWalkInPayment());
   };
 
-  const updateWalkInForm = <K extends keyof WalkInFormState>(key: K, value: WalkInFormState[K]) => {
+  const updateWalkInForm = <K extends keyof WalkInFormState>(
+    key: K,
+    value: WalkInFormState[K]
+  ) => {
     setWalkInForm((prev) => ({ ...prev, [key]: value }));
   };
 
-  const updateWalkInPayment = <K extends keyof WalkInPaymentState>(key: K, value: WalkInPaymentState[K]) => {
+  const updateWalkInPayment = <K extends keyof WalkInPaymentState>(
+    key: K,
+    value: WalkInPaymentState[K]
+  ) => {
     setWalkInPayment((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleCreateWalkIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!walkInForm.plate.trim() || !walkInForm.customerName.trim() || !walkInForm.phoneNumber.trim()) {
+    if (
+      !walkInForm.plate.trim() ||
+      !walkInForm.customerName.trim() ||
+      !walkInForm.phoneNumber.trim()
+    ) {
       toast.error('Plate, customer name, and phone are required');
       return;
     }
@@ -103,7 +115,7 @@ const AppointmentsPage: React.FC = () => {
     let anprId = intake.anprCaptureId;
     if (!anprId && cameras[0]) {
       const capture = await anprCaptureService.create(
-        buildAnprCapturePayload(walkInForm.plate.trim(), cameras[0].id),
+        buildAnprCapturePayload(walkInForm.plate.trim(), cameras[0].id)
       );
       anprId = capture.id;
       intake.setFromAnpr(capture);
@@ -114,13 +126,15 @@ const AppointmentsPage: React.FC = () => {
       MONTH_NAMES.indexOf(currentMonth as (typeof MONTH_NAMES)[number]),
       parseInt(walkInForm.day, 10) || new Date().getDate(),
       10,
-      0,
+      0
     ).toISOString();
 
+    const paymentType = walkInPayment.type === 'FOC' ? 'Unpaid' : 'Paid';
+    const parsedAmount = parseFloat(walkInPayment.amount);
     const amount =
-      walkInPayment.type === 'FOC' ? 0 : parseFloat(walkInPayment.amount) || 0;
+      paymentType === 'Paid' && !Number.isNaN(parsedAmount) ? parsedAmount : undefined;
 
-    const created = await appointmentsApi.createAppointment({
+    const { data: created, error: createError } = await appointmentsApi.createAppointment({
       anpr_capture_id: anprId,
       centre_id: centreId || undefined,
       line_id: lineId || undefined,
@@ -133,8 +147,8 @@ const AppointmentsPage: React.FC = () => {
       status: 'Scheduled',
       sync_customer: true,
       payment_mode: walkInPayment.mode,
-      type: walkInPayment.type,
-      amount,
+      type: paymentType,
+      ...(amount !== undefined ? { amount } : {}),
     });
 
     if (created) {
@@ -142,8 +156,8 @@ const AppointmentsPage: React.FC = () => {
       toast.success('Appointment created');
       resetWalkInState();
       setShowNewModal(false);
-    } else if (shouldShowApiErrorToast(appointmentsApi.error)) {
-      toast.error(appointmentsApi.error!);
+    } else if (createError) {
+      toastAppointmentValidationErrors(createError);
     }
   };
 
@@ -152,7 +166,12 @@ const AppointmentsPage: React.FC = () => {
   return (
     <div
       className="flex flex-col gap-4"
-      style={{ marginLeft: '20px', marginRight: '20px', paddingBottom: '40px', marginTop: '6px' }}
+      style={{
+        marginLeft: '20px',
+        marginRight: '20px',
+        paddingBottom: '40px',
+        marginTop: '6px',
+      }}
     >
       <AppointmentsToolbar
         viewMode={viewMode}

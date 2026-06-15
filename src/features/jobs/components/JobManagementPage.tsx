@@ -13,6 +13,7 @@ import { FilterDropdown } from '@/components/ui/FilterDropdown';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/utils/cn';
 import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
+import { masterService } from '@/features/masters/api/masters.api';
 
 
 
@@ -44,7 +45,9 @@ function CustomSelect({ label, options, value, onChange }: {
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center justify-between w-full bg-white border border-[#D0D5DD] text-[#101828] text-sm font-semibold rounded-xl px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer"
       >
-        <span className="truncate">{selectedOption ? selectedOption.label : label}</span>
+        <span className={cn('truncate', !selectedOption && 'text-neutral-400 font-medium')}>
+          {selectedOption ? selectedOption.label : label}
+        </span>
         <svg className="w-4 h-4 ml-2 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
@@ -96,9 +99,8 @@ const JobManagementPage: React.FC = () => {
   const [showNewJobModal, setShowNewJobModal] = useState(false);
 
   // Load master lookups dynamically
-  const { centres, lines } = useMasterLookups({ include: MASTER_LOOKUP_PRESETS.jobs });
-  const activeCentres = (centres || []).filter(c => c.status === 'Active');
-  const activeLines = (lines || []).filter(l => l.status === 'Active');
+  const { centres } = useMasterLookups({ include: MASTER_LOOKUP_PRESETS.jobs });
+  const activeCentres = (centres || []).filter((c) => c.status === 'Active');
 
   // Filter states
   const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({
@@ -132,30 +134,54 @@ const JobManagementPage: React.FC = () => {
   const [newCustomer, setNewCustomer] = useState('');
   const [newCenter, setNewCenter] = useState('');
   const [newLine, setNewLine] = useState('');
+  const [lineOptions, setLineOptions] = useState<{ label: string; value: string }[]>([]);
 
-  // Set default center and line when active lists are loaded
-  useEffect(() => {
-    if (activeCentres.length > 0 && !newCenter) {
-      setNewCenter(activeCentres[0].name);
-    }
-  }, [activeCentres, newCenter]);
+  const centerOptions = activeCentres.map((c) => ({ label: c.name, value: c.id }));
 
   useEffect(() => {
-    if (activeLines.length > 0 && !newLine) {
-      setNewLine(activeLines[0].name);
-    }
-  }, [activeLines, newLine]);
+    const fetchLinesForCentre = async () => {
+      if (!newCenter) {
+        setLineOptions([]);
+        return;
+      }
+
+      try {
+        const response = await masterService.lines.getAll({
+          nonPaginated: true,
+          centre_id: newCenter,
+        });
+        setLineOptions(
+          response.data
+            .filter((l) => l.status === 'Active')
+            .map((l) => ({ label: l.name, value: l.id })),
+        );
+      } catch (err) {
+        console.error('Failed to load lines for centre:', err);
+        setLineOptions([]);
+      }
+    };
+
+    void fetchLinesForCentre();
+  }, [newCenter]);
 
   const handleOpenNewJob = () => {
     setNewVehicle('');
     setNewCustomer('');
-    setNewCenter(activeCentres[0]?.name || '');
-    setNewLine(activeLines[0]?.name || '');
+    setNewCenter('');
+    setNewLine('');
     setShowNewJobModal(true);
   };
 
   const handleCreateJob = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!newCenter) {
+      toast.error('Please select a center');
+      return;
+    }
+    if (!newLine) {
+      toast.error('Please select a line');
+      return;
+    }
     toast('Jobs are created when a payment is marked Paid');
     setShowNewJobModal(false);
   };
@@ -416,8 +442,11 @@ const JobManagementPage: React.FC = () => {
             <CustomSelect
               label="Select Center"
               value={newCenter}
-              onChange={setNewCenter}
-              options={activeCentres.map(c => ({ label: c.name, value: c.name }))}
+              onChange={(val) => {
+                setNewCenter(val);
+                setNewLine('');
+              }}
+              options={centerOptions}
             />
           </div>
 
@@ -427,10 +456,10 @@ const JobManagementPage: React.FC = () => {
               Line <RequiredStar />
             </label>
             <CustomSelect
-              label="Select Line"
+              label={newCenter ? 'Select Line' : 'Select centre first'}
               value={newLine}
               onChange={setNewLine}
-              options={activeLines.map(l => ({ label: l.name, value: l.name }))}
+              options={lineOptions}
             />
           </div>
         </form>

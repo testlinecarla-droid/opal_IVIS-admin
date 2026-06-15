@@ -23,3 +23,55 @@ export const isStrongPassword = (value: string): boolean => {
     value
   );
 };
+
+const IPV4_PATTERN =
+  /^(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)){3}$/;
+
+/** Restricts input to IPv4-style digits and dots while typing. */
+export function formatIpv4Input(value: string): string {
+  const filtered = value.replace(/[^\d.]/g, '');
+  const segments: string[] = [];
+  let buffer = '';
+
+  for (let i = 0; i < filtered.length; i += 1) {
+    const char = filtered[i];
+
+    if (char === '.') {
+      if (!buffer || segments.length >= 3) {
+        continue;
+      }
+      segments.push(String(Math.min(parseInt(buffer, 10), 255)));
+      buffer = '';
+      continue;
+    }
+
+    if (buffer.length >= 3) {
+      continue;
+    }
+
+    buffer += char;
+    const num = parseInt(buffer, 10);
+    if (num > 255) {
+      buffer = '255';
+    }
+  }
+
+  if (segments.length >= 4) {
+    return segments.slice(0, 4).join('.');
+  }
+
+  const dotted = segments.join('.');
+  if (buffer) {
+    return dotted ? `${dotted}.${buffer}` : buffer;
+  }
+
+  if (filtered.endsWith('.') && segments.length < 4) {
+    return `${dotted}.`;
+  }
+
+  return dotted;
+}
+
+export function isValidIpv4(value: string): boolean {
+  return IPV4_PATTERN.test(value.trim());
+}
