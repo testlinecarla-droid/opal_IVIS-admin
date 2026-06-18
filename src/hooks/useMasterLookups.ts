@@ -19,7 +19,7 @@ const ALL_LOOKUPS: MasterLookupKey[] = [
 /** Stable references for hook callers — avoids infinite refetch from inline arrays. */
 export const MASTER_LOOKUP_PRESETS = {
   appointments: ['centres', 'lines', 'cameras'] as const satisfies readonly MasterLookupKey[],
-  jobs: ['centres', 'lines'] as const satisfies readonly MasterLookupKey[],
+  jobs: ['centres', 'lines', 'adminPcs'] as const satisfies readonly MasterLookupKey[],
   anpr: ['cameras'] as const satisfies readonly MasterLookupKey[],
   payments: ALL_LOOKUPS,
 } as const;
@@ -70,7 +70,7 @@ export function useMasterLookups(options?: UseMasterLookupsOptions) {
       }
       if (include.has('adminPcs')) {
         tasks.push(
-          masterService.pcs.getAll({ limit: 500, page: 1 }).then((apc) => {
+          masterService.pcs.getAll({ limit: 1000, page: 1 }).then((apc) => {
             setAdminPcs(apc.data);
           }),
         );
