@@ -2,10 +2,11 @@ import type { ApiUser, CreateUserPayload, UpdateUserPayload } from '@/types/user
 import type { ApiRole } from '@/types/role.interface';
 import type { UserFormData, UserListItem, RoleListItem, RoleFormData } from './types';
 import {
-  matrixFromFlatPermissions,
+  createEmptyRoleAccessMatrix,
   resolveFlatPermissionsFromMatrix,
 } from '@/constants/roleAccessMatrix';
 import type { CreatePermissionProfilePayload, UpdatePermissionProfilePayload } from '@/types/permission-profile.interface';
+import { normalizeUserCode } from '@/utils/format';
 
 function resolveRoleName(user: ApiUser): string {
   return user.role?.role_name ?? user.roleAccess?.role_name ?? '—';
@@ -36,7 +37,7 @@ export function toUserListItem(user: ApiUser): UserListItem {
   };
 }
 
-const EMPTY_ACCESS_MATRIX = matrixFromFlatPermissions([]);
+const EMPTY_ACCESS_MATRIX = createEmptyRoleAccessMatrix();
 
 export function toRoleListItem(role: ApiRole): RoleListItem {
   const created = role.created_at
@@ -58,14 +59,14 @@ export function toRoleListItem(role: ApiRole): RoleListItem {
 export function toCreatePermissionProfilePayload(form: RoleFormData): CreatePermissionProfilePayload {
   return {
     name: `${form.role_name.trim()} Access`,
-    access: matrixFromFlatPermissions(form.permissions),
+    access: form.access,
   };
 }
 
 export function toUpdatePermissionProfilePayload(form: RoleFormData): UpdatePermissionProfilePayload {
   return {
     name: `${form.role_name.trim()} Access`,
-    access: matrixFromFlatPermissions(form.permissions),
+    access: form.access,
   };
 }
 
@@ -87,7 +88,7 @@ export function toUpdateRolePayload(form: RoleFormData): { role_name: string } {
 
 export function toCreatePayload(form: UserFormData, roleId: string): CreateUserPayload {
   return {
-    user_code: form.user_code.trim().toUpperCase(),
+    user_code: normalizeUserCode(form.user_code),
     user_name: form.name.trim(),
     email: form.email.trim().toLowerCase(),
     role_id: roleId,
@@ -101,7 +102,7 @@ export function toUpdatePayload(form: UserFormData, roleId?: string): UpdateUser
   return {
     user_name: form.name.trim(),
     email: form.email.trim().toLowerCase(),
-    user_code: form.user_code.trim().toUpperCase(),
+    user_code: normalizeUserCode(form.user_code),
     ...(roleId ? { role_id: roleId } : {}),
     center_id: form.center || null,
     line_ids: form.line ? [form.line] : [],

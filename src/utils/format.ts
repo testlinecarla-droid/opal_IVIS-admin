@@ -11,6 +11,11 @@ export function getDisplayInitials(name: string): string {
   return `${single[0]}${single[single.length - 1]}`.toUpperCase();
 }
 
+/** Trim and remove all whitespace; preserve other characters (e.g. IV-01). */
+export function normalizeUserCode(userCode: string): string {
+  return userCode.trim().replace(/\s+/g, '');
+}
+
 /** Role label for UI (e.g. "ORGANIZATION_ADMIN" → "Organization Admin"). */
 export function formatRoleName(name: string): string {
   if (!name) return '';
