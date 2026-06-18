@@ -30,6 +30,7 @@ export interface DropdownMenuProps {
   trigger: React.ReactNode;
   sections: DropdownMenuSection[];
   align?: 'left' | 'right';
+  placement?: 'top' | 'bottom';
   className?: string;
 }
 

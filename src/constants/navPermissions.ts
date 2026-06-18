@@ -36,7 +36,7 @@ export const MENU_PERMISSIONS: Record<string, NavPermissionEntry> = {
   Center: { permissions: [PERMISSIONS.MASTERS_VIEW] },
   Line: { permissions: [PERMISSIONS.MASTERS_VIEW] },
   'Admin PC': { permissions: [PERMISSIONS.MASTERS_VIEW] },
-  'Camera / ANPR': { permissions: [PERMISSIONS.MASTERS_VIEW] },
+  'Camera / ANPR': { permissions: [PERMISSIONS.ANPR_VIEW] },
   'Center Setup': { permissions: [PERMISSIONS.CONFIGURATION_VIEW] },
   Charges: { permissions: [PERMISSIONS.MASTERS_VIEW] },
   'Manual Tests': { permissions: [PERMISSIONS.CONFIGURATION_VIEW] },

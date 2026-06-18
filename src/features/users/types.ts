@@ -1,4 +1,5 @@
 import type { RoleAccessMatrix } from '@/constants/roleAccessMatrix';
+import { createEmptyRoleAccessMatrix } from '@/constants/roleAccessMatrix';
 
 export interface UserListItem {
   id: string;
@@ -38,7 +39,7 @@ export interface UserFormData {
 
 export interface RoleFormData {
   role_name: string;
-  permissions: string[];
+  access: RoleAccessMatrix;
 }
 
 export const emptyUserForm = (): UserFormData => ({
@@ -54,5 +55,5 @@ export const emptyUserForm = (): UserFormData => ({
 
 export const emptyRoleForm = (): RoleFormData => ({
   role_name: '',
-  permissions: [],
+  access: createEmptyRoleAccessMatrix(),
 });

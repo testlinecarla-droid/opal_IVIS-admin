@@ -6,8 +6,10 @@ export interface ApiAdminPc {
   name: string;
   code: string;
   ip_address: string;
-  line_id: string;
+  line_id: string | string[];
+  line_ids?: string[];
   line?: ApiLine;
+  lines?: ApiLine[];
   description?: string;
   status: 'Active' | 'Inactive';
   created_by?: string;
@@ -39,4 +41,5 @@ export interface AdminPcListParams {
   search?: string;
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC';
+  line_id?: string;
 }

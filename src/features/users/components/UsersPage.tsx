@@ -15,6 +15,7 @@ import { emptyUserForm, emptyRoleForm } from '../types';
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
 import { Pencil, Trash2, Eye } from 'lucide-react';
+import { getAccessModulesForPermissions, PermissionsGrid } from './PermissionsGrid';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { masterService } from '@/features/masters/api/masters.api';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
@@ -22,7 +23,7 @@ import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
 import { cn } from '@/utils/cn';
-import { formatRoleName } from '@/utils/format';
+import { formatRoleName, normalizeUserCode } from '@/utils/format';
 import { useRef } from 'react';
 
 function CustomSelect({ label, options, value, onChange }: {
@@ -90,119 +91,6 @@ function CustomSelect({ label, options, value, onChange }: {
     </div>
   );
 }
-
-interface PermissionModuleRow {
-  name: string;
-  createKey: string;
-  editKey: string;
-  viewKey: string;
-}
-
-const PERMISSION_GRID_MODULES: PermissionModuleRow[] = [
-  { name: 'Job Management', createKey: 'JOBS_CREATE', editKey: 'JOBS_UPSERT', viewKey: 'JOBS_VIEW' },
-  { name: 'Vehicle & Customer', createKey: 'CUSTOMERS_CREATE', editKey: 'CUSTOMERS_UPSERT', viewKey: 'CUSTOMERS_VIEW' },
-  { name: 'Appointments', createKey: 'APPOINTMENTS_CREATE', editKey: 'APPOINTMENTS_UPSERT', viewKey: 'APPOINTMENTS_VIEW' },
-  { name: 'Payments', createKey: 'PAYMENTS_CREATE', editKey: 'PAYMENTS_UPSERT', viewKey: 'PAYMENTS_VIEW' },
-  { name: 'Vehicle Records', createKey: 'VEHICLE_RECORDS_CREATE', editKey: 'VEHICLE_RECORDS_UPSERT', viewKey: 'VEHICLE_RECORDS_VIEW' },
-  { name: 'File Processing', createKey: '', editKey: '', viewKey: 'FILE_PROCESSING_VIEW' },
-  { name: 'ROP Integration', createKey: 'ROP_CREATE', editKey: 'ROP_UPSERT', viewKey: 'ROP_VIEW' },
-  { name: 'User & Roles', createKey: 'USER_CREATE', editKey: 'USER_EDIT', viewKey: 'USER_VIEW' },
-  { name: 'Reports & Analytics', createKey: '', editKey: '', viewKey: 'REPORTS_VIEW' }
-];
-
-const ACCESS_MODULE_MAP = [
-  { name: 'Job Management', permissions: ['JOBS_VIEW', 'JOBS_CREATE', 'JOBS_UPSERT', 'JOBS_DELETE'] },
-  { name: 'Vehicle & Customer', permissions: ['CUSTOMERS_VIEW', 'CUSTOMERS_CREATE', 'CUSTOMERS_UPSERT', 'CUSTOMERS_DELETE'] },
-  { name: 'Appointments', permissions: ['APPOINTMENTS_VIEW', 'APPOINTMENTS_CREATE', 'APPOINTMENTS_UPSERT', 'APPOINTMENTS_DELETE'] },
-  { name: 'Payments', permissions: ['PAYMENTS_VIEW', 'PAYMENTS_CREATE', 'PAYMENTS_UPSERT', 'PAYMENTS_DELETE'] },
-  { name: 'Vehicle Records', permissions: ['VEHICLE_RECORDS_VIEW', 'VEHICLE_RECORDS_CREATE', 'VEHICLE_RECORDS_UPSERT', 'VEHICLE_RECORDS_DELETE'] },
-  { name: 'File Processing', permissions: ['FILE_PROCESSING_VIEW'] },
-  { name: 'ROP Integration', permissions: ['ROP_VIEW', 'ROP_CREATE', 'ROP_UPSERT', 'ROP_DELETE'] },
-  { name: 'User & Roles', permissions: ['USER_VIEW', 'USER_CREATE', 'USER_EDIT', 'USER_DELETE', 'ROLES_VIEW', 'ROLES_CREATE', 'ROLES_UPSERT', 'ROLES_DELETE', 'PERMISSIONS_VIEW', 'PERMISSIONS_CREATE', 'PERMISSIONS_UPSERT', 'PERMISSIONS_DELETE'] },
-  { name: 'Reports & Analytics', permissions: ['REPORTS_VIEW'] },
-  { name: 'ANPR', permissions: ['ANPR_VIEW', 'ANPR_CREATE', 'ANPR_UPSERT', 'ANPR_DELETE'] },
-  { name: 'Configuration', permissions: ['CONFIGURATION_VIEW'] },
-  { name: 'Dashboard', permissions: ['DASHBOARD_VIEW'] },
-  { name: 'Master Management', permissions: ['MASTERS_VIEW', 'MASTERS_CREATE', 'MASTERS_UPSERT', 'MASTERS_DELETE'] }
-];
-
-export function getAccessModulesForPermissions(permissions: string[]): string[] {
-  const modules: string[] = [];
-  for (const item of ACCESS_MODULE_MAP) {
-    if (item.permissions.some(p => permissions?.includes(p))) {
-      modules.push(item.name);
-    }
-  }
-  return modules;
-}
-
-interface PermissionsGridProps {
-  selectedPermissions: string[];
-  onChange?: (permissions: string[]) => void;
-  disabled?: boolean;
-}
-
-const PermissionsGrid: React.FC<PermissionsGridProps> = ({
-  selectedPermissions,
-  onChange,
-  disabled = false,
-}) => {
-  const togglePermission = (key: string) => {
-    if (disabled || !onChange || !key) return;
-    const isChecked = selectedPermissions.includes(key);
-    const updated = isChecked
-      ? selectedPermissions.filter((p) => p !== key)
-      : [...selectedPermissions, key];
-    onChange(updated);
-  };
-
-  const renderCheckbox = (key: string) => {
-    if (!key) return null;
-    return (
-      <input
-        type="checkbox"
-        checked={selectedPermissions.includes(key)}
-        onChange={disabled ? undefined : () => togglePermission(key)}
-        readOnly={disabled}
-        tabIndex={disabled ? -1 : undefined}
-        className={`w-4 h-4 text-[#101828] border-slate-300 rounded focus:ring-[#101828] transition-all ${
-          disabled ? 'pointer-events-none' : 'cursor-pointer'
-        }`}
-      />
-    );
-  };
-
-  return (
-    <div className="w-full mt-4 border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-      <table className="w-full border-collapse bg-white">
-        <thead>
-          <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold text-[13px]">
-            <th className="py-3 px-4 text-left font-bold text-slate-600">Module</th>
-            <th className="py-3 px-4 text-center font-bold text-slate-600 w-24">Create</th>
-            <th className="py-3 px-4 text-center font-bold text-slate-600 w-24">Edit</th>
-            <th className="py-3 px-4 text-center font-bold text-slate-600 w-24">View</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {PERMISSION_GRID_MODULES.map((row) => (
-            <tr key={row.name} className="hover:bg-slate-50/50 transition-colors text-[13.5px] text-slate-700">
-              <td className="py-3 px-4 font-semibold text-slate-800">{row.name}</td>
-              <td className="py-3 px-4 text-center">
-                {renderCheckbox(row.createKey)}
-              </td>
-              <td className="py-3 px-4 text-center">
-                {renderCheckbox(row.editKey)}
-              </td>
-              <td className="py-3 px-4 text-center">
-                {renderCheckbox(row.viewKey)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-};
 
 const UsersPage: React.FC = () => {
   const {
@@ -381,7 +269,7 @@ const UsersPage: React.FC = () => {
                     setRoleToEdit(role);
                     setRoleFormData({
                       role_name: role.name,
-                      permissions: role.permissions,
+                      access: role.access,
                     });
                     setFormError(null);
                     setShowEditRoleModal(true);
@@ -508,13 +396,8 @@ const UsersPage: React.FC = () => {
       setFormError('Passwords do not match');
       return;
     }
-    if (!formData.user_code.trim()) {
+    if (!normalizeUserCode(formData.user_code)) {
       setFormError('User code is required');
-      return;
-    }
-    const code = formData.user_code.trim().toUpperCase();
-    if (!/^[A-Za-z0-9]+$/.test(code)) {
-      setFormError('User code must contain only letters and numbers');
       return;
     }
 
@@ -537,13 +420,8 @@ const UsersPage: React.FC = () => {
     if (!selectedUser) return;
     setFormError(null);
 
-    if (!formData.user_code.trim()) {
+    if (!normalizeUserCode(formData.user_code)) {
       setFormError('User code is required');
-      return;
-    }
-    const code = formData.user_code.trim().toUpperCase();
-    if (!/^[A-Za-z0-9]+$/.test(code)) {
-      setFormError('User code must contain only letters and numbers');
       return;
     }
 
@@ -817,12 +695,10 @@ const UsersPage: React.FC = () => {
               required
               autoComplete="off"
               value={formData.user_code}
-              onChange={(e) =>
-                setFormData({ ...formData, user_code: e.target.value.replace(/[^A-Za-z0-9]/g, '') })
-              }
-              placeholder="e.g. USR1001"
+              onChange={(e) => setFormData({ ...formData, user_code: e.target.value })}
+              placeholder="e.g. IV-01"
               maxLength={32}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[14px] focus:outline-none focus:border-slate-400 placeholder:text-slate-400 text-slate-800 uppercase"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[14px] focus:outline-none focus:border-slate-400 placeholder:text-slate-400 text-slate-800"
             />
           </div>
           <div>
@@ -923,7 +799,7 @@ const UsersPage: React.FC = () => {
                 onChange={(val) => setFormData({ ...formData, role: val })}
                 options={[
                   { label: 'Select role', value: '' },
-                  ...rolesHook.roleOptions.map((r) => ({ label: r, value: r })),
+                  ...rolesHook.roleOptions.map((r: any) => ({ label: r, value: r })),
                 ]}
               />
             ) : (
@@ -1009,11 +885,9 @@ const UsersPage: React.FC = () => {
                 type="text"
                 required
                 value={formData.user_code}
-                onChange={(e) =>
-                  setFormData({ ...formData, user_code: e.target.value.replace(/[^A-Za-z0-9]/g, '') })
-                }
+                onChange={(e) => setFormData({ ...formData, user_code: e.target.value })}
                 maxLength={32}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[14px] focus:outline-none focus:border-slate-400 text-slate-800 uppercase"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[14px] focus:outline-none focus:border-slate-400 text-slate-800"
               />
             </div>
             <div>
@@ -1047,7 +921,7 @@ const UsersPage: React.FC = () => {
                   onChange={(val) => setFormData({ ...formData, role: val })}
                   options={[
                     { label: 'Select role', value: '' },
-                    ...rolesHook.roleOptions.map((r) => ({ label: r, value: r })),
+                    ...rolesHook.roleOptions.map((r: any) => ({ label: r, value: r })),
                   ]}
                 />
               ) : (
@@ -1113,7 +987,7 @@ const UsersPage: React.FC = () => {
         open={showNewRoleModal}
         onOpenChange={setShowNewRoleModal}
         title="New Role"
-        size="md"
+        size="lg"
         showCloseButton={false}
         bodyClassName="pt-6"
         footer={
@@ -1151,8 +1025,8 @@ const UsersPage: React.FC = () => {
           <div>
             <label className="block text-[13.5px] font-semibold text-[#334155] mb-1">Select Permission</label>
             <PermissionsGrid
-              selectedPermissions={roleFormData.permissions}
-              onChange={(perms) => setRoleFormData({ ...roleFormData, permissions: perms })}
+              matrix={roleFormData.access}
+              onChange={(access) => setRoleFormData({ ...roleFormData, access })}
             />
           </div>
           {formError && <p className="text-sm text-red-600">{formError}</p>}
@@ -1164,7 +1038,7 @@ const UsersPage: React.FC = () => {
         open={showEditRoleModal}
         onOpenChange={setShowEditRoleModal}
         title="Edit Role"
-        size="md"
+        size="lg"
         showCloseButton={false}
         bodyClassName="pt-6"
         footer={
@@ -1202,8 +1076,8 @@ const UsersPage: React.FC = () => {
           <div>
             <label className="block text-[13.5px] font-semibold text-[#334155] mb-1">Select Permission</label>
             <PermissionsGrid
-              selectedPermissions={roleFormData.permissions}
-              onChange={(perms) => setRoleFormData({ ...roleFormData, permissions: perms })}
+              matrix={roleFormData.access}
+              onChange={(access) => setRoleFormData({ ...roleFormData, access })}
             />
           </div>
           {formError && <p className="text-sm text-red-600">{formError}</p>}
@@ -1228,7 +1102,7 @@ const UsersPage: React.FC = () => {
         open={showViewRoleDrawer && !!roleToView}
         onOpenChange={setShowViewRoleDrawer}
         title="View Role Details"
-        size="md"
+        size="lg"
         showCloseButton={false}
         bodyClassName="pt-6"
         footer={
@@ -1251,7 +1125,7 @@ const UsersPage: React.FC = () => {
             <div>
               <span className="block text-[12px] font-bold text-neutral-400 uppercase tracking-wider mb-2">Permissions</span>
               <PermissionsGrid
-                selectedPermissions={roleToView.permissions}
+                matrix={roleToView.access}
                 disabled={true}
               />
             </div>
