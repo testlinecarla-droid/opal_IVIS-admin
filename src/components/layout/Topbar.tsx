@@ -183,6 +183,7 @@ const Topbar = ({ title, subtitle, isSidebarHidden = false }: TopbarProps) => {
         )}
       </div>
 
+
       {/* Keyframe animation injected inline */}
       <style>{`
         @keyframes fadeInMenu {
