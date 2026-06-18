@@ -21,7 +21,7 @@ export interface CreateAdminPcPayload {
   name: string;
   code: string;
   ip_address: string;
-  line_id: string | string[];
+  line_ids: string[];
   description?: string;
   status?: 'Active' | 'Inactive';
 }
@@ -30,7 +30,7 @@ export interface UpdateAdminPcPayload {
   name?: string;
   code?: string;
   ip_address?: string;
-  line_id?: string | string[];
+  line_ids?: string[];
   description?: string;
   status?: 'Active' | 'Inactive';
 }

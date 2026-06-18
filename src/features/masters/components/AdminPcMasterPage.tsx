@@ -221,7 +221,7 @@ const AdminPcMasterPage: React.FC = () => {
         name: formData.name.trim(),
         code: formData.code.trim(),
         ip_address: ipAddress,
-        line_id: formData.line_id,
+        line_ids: formData.line_id,
         description: formData.description.trim() || undefined,
         status: formData.status,
       });
@@ -253,7 +253,7 @@ const AdminPcMasterPage: React.FC = () => {
         name: formData.name.trim(),
         code: formData.code.trim(),
         ip_address: ipAddress,
-        line_id: formData.line_id,
+        line_ids: formData.line_id,
         description: formData.description.trim() || undefined,
         status: formData.status,
       });
