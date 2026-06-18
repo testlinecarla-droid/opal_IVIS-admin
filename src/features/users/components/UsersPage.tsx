@@ -26,11 +26,26 @@ import { cn } from '@/utils/cn';
 import { formatRoleName, normalizeUserCode } from '@/utils/format';
 import { useRef } from 'react';
 
-function CustomSelect({ label, options, value, onChange }: {
+type UserFormFieldKey = 'user_code' | 'password' | 'confirmPassword' | 'role' | 'line';
+
+type UserFieldErrors = Partial<Record<UserFormFieldKey, boolean>>;
+
+function userFieldInputClass(hasError: boolean, extra?: string) {
+  return cn(
+    'w-full px-3 py-2 border rounded-lg text-[14px] focus:outline-none text-slate-800',
+    hasError
+      ? 'border-red-500 ring-1 ring-red-500 focus:border-red-500'
+      : 'border-slate-200 focus:border-slate-400',
+    extra,
+  );
+}
+
+function CustomSelect({ label, options, value, onChange, error }: {
   label: string;
   options: { label: string, value: string }[];
   value: string;
   onChange: (val: string) => void;
+  error?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -52,7 +67,10 @@ function CustomSelect({ label, options, value, onChange }: {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full bg-white border border-slate-200 text-[#101828] text-sm font-semibold rounded-lg px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer"
+        className={cn(
+          'flex items-center justify-between w-full bg-white border text-[#101828] text-sm font-semibold rounded-lg px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer',
+          error ? 'border-red-500 ring-1 ring-red-500' : 'border-slate-200',
+        )}
       >
         <span className="truncate">{selectedOption ? selectedOption.label : label}</span>
         <svg className="w-4.5 h-4.5 ml-2 text-gray-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -318,6 +336,7 @@ const UsersPage: React.FC = () => {
   const [formData, setFormData] = useState<UserFormData>(emptyUserForm());
   const [roleFormData, setRoleFormData] = useState<RoleFormData>(emptyRoleForm());
   const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<UserFieldErrors>({});
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -365,9 +384,14 @@ const UsersPage: React.FC = () => {
   }, [formData.center]);
 
 
+  const clearUserFieldError = (field: UserFormFieldKey) => {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: false } : prev));
+  };
+
   const handleOpenAdd = () => {
     setFormData(emptyUserForm());
     setFormError(null);
+    setFieldErrors({});
     setShowPassword(false);
     setShowConfirmPassword(false);
     setShowNewModal(true);
@@ -377,6 +401,7 @@ const UsersPage: React.FC = () => {
     setSelectedUser(user);
     setFormData(userFormFromListItem(user));
     setFormError(null);
+    setFieldErrors({});
     setShowEditModal(true);
   };
 
@@ -388,26 +413,32 @@ const UsersPage: React.FC = () => {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    setFieldErrors({});
     if (formData.password.length < 8) {
+      setFieldErrors({ password: true, confirmPassword: true });
       setFormError('Password must be at least 8 characters');
       return;
     }
     if (formData.password !== formData.confirmPassword) {
+      setFieldErrors({ password: true, confirmPassword: true });
       setFormError('Passwords do not match');
       return;
     }
     if (!normalizeUserCode(formData.user_code)) {
+      setFieldErrors({ user_code: true });
       setFormError('User code is required');
       return;
     }
 
     const selectedRole = rolesHook.roles.find((r) => r.name === formData.role);
     if (!selectedRole?.id) {
+      setFieldErrors({ role: true });
       setFormError('Please select a valid role');
       return;
     }
-    if (!formData.center) {
-      setFormError('Centre is required');
+    if (formData.center && !formData.line) {
+      setFieldErrors({ line: true });
+      setFormError('Line is required when centre is selected');
       return;
     }
 
@@ -419,16 +450,19 @@ const UsersPage: React.FC = () => {
     e.preventDefault();
     if (!selectedUser) return;
     setFormError(null);
+    setFieldErrors({});
 
     if (!normalizeUserCode(formData.user_code)) {
+      setFieldErrors({ user_code: true });
       setFormError('User code is required');
       return;
     }
 
     const selectedRole = rolesHook.roles.find((r) => r.name === formData.role);
     const roleId = selectedRole?.id;
-    if (!formData.center) {
-      setFormError('Centre is required');
+    if (formData.center && !formData.line) {
+      setFieldErrors({ line: true });
+      setFormError('Line is required when centre is selected');
       return;
     }
 
@@ -632,6 +666,7 @@ const UsersPage: React.FC = () => {
           if (!open) {
             setFormData(emptyUserForm());
             setFormError(null);
+            setFieldErrors({});
             setShowPassword(false);
             setShowConfirmPassword(false);
           }
@@ -695,10 +730,13 @@ const UsersPage: React.FC = () => {
               required
               autoComplete="off"
               value={formData.user_code}
-              onChange={(e) => setFormData({ ...formData, user_code: e.target.value })}
+              onChange={(e) => {
+                setFormData({ ...formData, user_code: e.target.value });
+                clearUserFieldError('user_code');
+              }}
               placeholder="e.g. IV-01"
               maxLength={32}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[14px] focus:outline-none focus:border-slate-400 placeholder:text-slate-400 text-slate-800"
+              className={userFieldInputClass(!!fieldErrors.user_code, 'placeholder:text-slate-400')}
             />
           </div>
           <div>
@@ -736,9 +774,12 @@ const UsersPage: React.FC = () => {
                 minLength={8}
                 autoComplete="new-password"
                 value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, password: e.target.value });
+                  clearUserFieldError('password');
+                }}
                 placeholder="Min 8 characters"
-                className="w-full pl-3 pr-10 py-2 border border-slate-200 rounded-lg text-[14px] focus:outline-none focus:border-slate-400 placeholder:text-slate-400 text-slate-800"
+                className={userFieldInputClass(!!fieldErrors.password, 'pl-3 pr-10 placeholder:text-slate-400')}
               />
               <button
                 type="button"
@@ -768,8 +809,11 @@ const UsersPage: React.FC = () => {
                 required
                 autoComplete="new-password"
                 value={formData.confirmPassword}
-                onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                className="w-full pl-3 pr-10 py-2 border border-slate-200 rounded-lg text-[14px] focus:outline-none focus:border-slate-400 text-slate-800"
+                onChange={(e) => {
+                  setFormData({ ...formData, confirmPassword: e.target.value });
+                  clearUserFieldError('confirmPassword');
+                }}
+                className={userFieldInputClass(!!fieldErrors.confirmPassword, 'pl-3 pr-10')}
               />
               <button
                 type="button"
@@ -796,7 +840,11 @@ const UsersPage: React.FC = () => {
               <CustomSelect
                 label="Select role"
                 value={formData.role}
-                onChange={(val) => setFormData({ ...formData, role: val })}
+                error={!!fieldErrors.role}
+                onChange={(val) => {
+                  setFormData({ ...formData, role: val });
+                  clearUserFieldError('role');
+                }}
                 options={[
                   { label: 'Select role', value: '' },
                   ...rolesHook.roleOptions.map((r: any) => ({ label: r, value: r })),
@@ -815,11 +863,14 @@ const UsersPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Centre <RequiredStar /></label>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Centre</label>
             <CustomSelect
               label="Select centre"
               value={formData.center}
-              onChange={(val) => setFormData({ ...formData, center: val, line: '' })}
+              onChange={(val) => {
+                setFormData({ ...formData, center: val, line: '' });
+                clearUserFieldError('line');
+              }}
               options={[
                 { label: 'Select centre', value: '' },
                 ...centreOptions.map((c) => ({ label: c.name, value: c.id }))
@@ -828,19 +879,23 @@ const UsersPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Line</label>
+            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">
+              Line {formData.center ? <RequiredStar /> : null}
+            </label>
             <CustomSelect
-              label={formData.center ? 'Select line (optional)' : 'Select centre first'}
+              label={formData.center ? 'Select line' : 'Select centre first'}
               value={formData.line}
-              onChange={(val) => setFormData({ ...formData, line: val })}
+              error={!!fieldErrors.line}
+              onChange={(val) => {
+                setFormData({ ...formData, line: val });
+                clearUserFieldError('line');
+              }}
               options={[
-                { label: formData.center ? 'Select line (optional)' : 'Select centre first', value: '' },
+                { label: formData.center ? 'Select line' : 'Select centre first', value: '' },
                 ...lineOptions.map((l) => ({ label: l.name, value: l.id }))
               ]}
             />
           </div>
-
-          {formError && <p className="text-sm text-red-600">{formError}</p>}
 
           {/* Spacer to allow absolute dropdown menus to scroll and render fully */}
           <div className="h-44" />
@@ -885,9 +940,12 @@ const UsersPage: React.FC = () => {
                 type="text"
                 required
                 value={formData.user_code}
-                onChange={(e) => setFormData({ ...formData, user_code: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, user_code: e.target.value });
+                  clearUserFieldError('user_code');
+                }}
                 maxLength={32}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[14px] focus:outline-none focus:border-slate-400 text-slate-800"
+                className={userFieldInputClass(!!fieldErrors.user_code)}
               />
             </div>
             <div>
@@ -918,7 +976,11 @@ const UsersPage: React.FC = () => {
                 <CustomSelect
                   label="Select role"
                   value={formData.role}
-                  onChange={(val) => setFormData({ ...formData, role: val })}
+                  error={!!fieldErrors.role}
+                  onChange={(val) => {
+                    setFormData({ ...formData, role: val });
+                    clearUserFieldError('role');
+                  }}
                   options={[
                     { label: 'Select role', value: '' },
                     ...rolesHook.roleOptions.map((r: any) => ({ label: r, value: r })),
@@ -936,11 +998,14 @@ const UsersPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Centre <RequiredStar /></label>
+              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Centre</label>
               <CustomSelect
                 label="Select centre"
                 value={formData.center}
-                onChange={(val) => setFormData({ ...formData, center: val, line: '' })}
+                onChange={(val) => {
+                  setFormData({ ...formData, center: val, line: '' });
+                  clearUserFieldError('line');
+                }}
                 options={[
                   { label: 'Select centre', value: '' },
                   ...centreOptions.map((c) => ({ label: c.name, value: c.id }))
@@ -949,19 +1014,23 @@ const UsersPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Line</label>
+              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">
+                Line {formData.center ? <RequiredStar /> : null}
+              </label>
               <CustomSelect
-                label={formData.center ? 'Select line (optional)' : 'Select centre first'}
+                label={formData.center ? 'Select line' : 'Select centre first'}
                 value={formData.line}
-                onChange={(val) => setFormData({ ...formData, line: val })}
+                error={!!fieldErrors.line}
+                onChange={(val) => {
+                  setFormData({ ...formData, line: val });
+                  clearUserFieldError('line');
+                }}
                 options={[
-                  { label: formData.center ? 'Select line (optional)' : 'Select centre first', value: '' },
+                  { label: formData.center ? 'Select line' : 'Select centre first', value: '' },
                   ...lineOptions.map((l) => ({ label: l.name, value: l.id }))
                 ]}
               />
             </div>
-
-            {formError && <p className="text-sm text-red-600">{formError}</p>}
 
             {/* Spacer to allow absolute dropdown menus to scroll and render fully */}
             <div className="h-44" />

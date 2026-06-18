@@ -8,6 +8,7 @@ export interface ApiVehicle {
   name: string;
   code: string;
   vin_no?: string;
+  description?: string;
   status: VehicleMasterStatus;
   created_by?: string;
   created_at: string;
@@ -19,6 +20,7 @@ export interface CreateVehiclePayload {
   name: string;
   code: string;
   vin_no?: string;
+  description?: string;
   status?: VehicleMasterStatus;
 }
 
@@ -26,6 +28,7 @@ export interface UpdateVehiclePayload {
   name?: string;
   code?: string;
   vin_no?: string;
+  description?: string;
   status?: VehicleMasterStatus;
 }
 
@@ -36,4 +39,12 @@ export interface VehicleListParams {
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC';
   nonPaginated?: boolean;
+}
+
+export interface VehicleFormState {
+  name: string;
+  code: string;
+  vin_no: string;
+  description: string;
+  status: VehicleMasterStatus;
 }

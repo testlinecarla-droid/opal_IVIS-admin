@@ -1,32 +1,33 @@
+import { usePathname } from 'next/navigation';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+
 import { toast } from 'sonner';
 import { Pencil, Trash2, UserX } from 'lucide-react';
-import { masterService } from '@/features/masters/api/masters.api';
-import type { ApiVehicle, VehicleMasterStatus } from '@/types/vehicle.interface';
-import { getApiErrorMessage } from '@/lib/apiResponse';
-import { toastLoadApiError } from '@/utils/apiErrorToast';
+
 import { DataTable } from '@/components/ui/DataTable';
+import { getApiErrorMessage } from '@/lib/apiResponse';
 import { RowActions } from '@/components/ui/RowActions';
-import type { ColumnDef } from '@/types/ui.interfaces';
-import { PermissionGate } from '@/components/PermissionGate';
-import { PERMISSIONS } from '@/constants/permissions';
-import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
-import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { toastLoadApiError } from '@/utils/apiErrorToast';
 import { VehicleStatusBadge } from '@/features/masters/components/VehicleStatusBadge';
 
-type DrawerMode = 'create' | 'edit' | 'view' | null;
+import { PERMISSIONS } from '@/constants/permissions';
+import { PermissionGate } from '@/components/PermissionGate';
 
-interface VehicleFormState {
-  name: string;
-  code: string;
-  vin_no: string;
-  status: VehicleMasterStatus;
-}
+import { DrawerMode } from '@/enum/common.enum';
+import type { ColumnDef } from '@/types/ui.interfaces';
+import type { ApiVehicle, VehicleFormState, VehicleMasterStatus } from '@/types/vehicle.interface';
+
+
+import { masterService } from '@/features/masters/api/masters.api';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+
 
 const emptyForm = (): VehicleFormState => ({
   name: '',
   code: '',
   vin_no: '',
+  description: '',
   status: 'Active',
 });
 
@@ -42,17 +43,19 @@ function vehicleToForm(item: ApiVehicle): VehicleFormState {
     name: item.name,
     code: item.code,
     vin_no: item.vin_no ?? '',
+    description: item.description ?? '',
     status: item.status,
   };
 }
 
 
 const VehicleMasterPage: React.FC = () => {
+  const pathname = usePathname();
   const [vehicles, setVehicles] = useState<ApiVehicle[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [drawerMode, setDrawerMode] = useState<DrawerMode>(null);
+  const [drawerMode, setDrawerMode] = useState<DrawerMode | null>(null);
   const [selectedItem, setSelectedItem] = useState<ApiVehicle | null>(null);
   const [formData, setFormData] = useState<VehicleFormState>(emptyForm);
 
@@ -74,47 +77,25 @@ const VehicleMasterPage: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
-    void fetchVehicles();
-  }, [fetchVehicles]);
+  useEffect(() => { void fetchVehicles() }, [fetchVehicles]);
+  useEffect(() => { setDrawerMode(null); setSelectedItem(null); setFormData(emptyForm()) }, [pathname]);
 
-  const closeDrawer = () => {
-    setDrawerMode(null);
-    setSelectedItem(null);
-    setFormData(emptyForm());
-  };
-
-  const openCreate = () => {
-    setSelectedItem(null);
-    setFormData(emptyForm());
-    setDrawerMode('create');
-  };
-
-  const openEdit = (item: ApiVehicle) => {
-    setSelectedItem(item);
-    setFormData(vehicleToForm(item));
-    setDrawerMode('edit');
-  };
-
-  const openView = (item: ApiVehicle) => {
-    setSelectedItem(item);
-    setFormData(vehicleToForm(item));
-    setDrawerMode('view');
-  };
+  const closeDrawer = () => { setDrawerMode(null); setSelectedItem(null); setFormData(emptyForm()) };
+  const openCreate = () => { setSelectedItem(null); setFormData(emptyForm()); setDrawerMode(DrawerMode.CREATE) };
+  const openEdit = (item: ApiVehicle) => { setSelectedItem(item); setFormData(vehicleToForm(item)); setDrawerMode(DrawerMode.EDIT) };
+  const openView = (item: ApiVehicle) => { setSelectedItem(item); setFormData(vehicleToForm(item)); setDrawerMode(DrawerMode.VIEW) };
 
   const validateForm = (): boolean => {
     if (!formData.name.trim()) {
       toast.error('Name is required.');
       return false;
     }
+
     if (!formData.code.trim()) {
       toast.error('Code is required.');
       return false;
     }
-    if (formData.vin_no.trim() && formData.vin_no.trim().length !== 17) {
-      toast.error('VIN No must be exactly 17 characters.');
-      return false;
-    }
+
     return true;
   };
 
@@ -127,6 +108,7 @@ const VehicleMasterPage: React.FC = () => {
         name: formData.name.trim(),
         code: formData.code.trim(),
         vin_no: formData.vin_no.trim() || undefined,
+        description: formData.description.trim() || undefined,
         status: formData.status,
       });
       closeDrawer();
@@ -149,6 +131,7 @@ const VehicleMasterPage: React.FC = () => {
         name: formData.name.trim(),
         code: formData.code.trim(),
         vin_no: formData.vin_no.trim() || undefined,
+        description: formData.description.trim() || undefined,
         status: formData.status,
       });
       closeDrawer();
@@ -207,46 +190,39 @@ const VehicleMasterPage: React.FC = () => {
     }
   };
 
-  const drawerTitle =
-    drawerMode === 'create'
-      ? 'Add Vehicle'
-      : drawerMode === 'edit'
-        ? 'Edit Vehicle'
-        : 'Vehicle Details';
-
+  const drawerTitle = drawerMode === 'create' ? 'Add Vehicle' : drawerMode === 'edit' ? 'Edit Vehicle' : 'Vehicle Details';
   const isReadOnly = drawerMode === 'view';
   const drawerOpen = drawerMode !== null;
 
-  const drawerFooter =
-    drawerMode === 'view' ? (
-      <div className="flex items-center justify-end w-full">
-        <button
-          type="button"
-          onClick={closeDrawer}
-          className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
-        >
-          Close
-        </button>
-      </div>
-    ) : (
-      <div className="flex items-center justify-end gap-3 w-full">
-        <button
-          type="button"
-          onClick={closeDrawer}
-          className="px-6 py-2 border border-red-500 text-red-500 hover:bg-red-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          form="vehicle-master-form"
-          disabled={isSubmitting}
-          className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60"
-        >
-          {isSubmitting ? 'Saving...' : 'Save'}
-        </button>
-      </div>
-    );
+  const drawerFooter = drawerMode === 'view' ? (
+    <div className="flex items-center justify-end w-full">
+      <button
+        type="button"
+        onClick={closeDrawer}
+        className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+      >
+        Close
+      </button>
+    </div>
+  ) : (
+    <div className="flex items-center justify-end gap-3 w-full">
+      <button
+        type="button"
+        onClick={closeDrawer}
+        className="px-6 py-2 border border-red-500 text-red-500 hover:bg-red-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        form="vehicle-master-form"
+        disabled={isSubmitting}
+        className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60"
+      >
+        {isSubmitting ? 'Saving...' : 'Save'}
+      </button>
+    </div>
+  );
 
   const columns = useMemo<ColumnDef<ApiVehicle>[]>(
     () => [
@@ -303,14 +279,14 @@ const VehicleMasterPage: React.FC = () => {
             actions={[
               {
                 id: 'edit',
-                label: 'Edit',
-                icon: <Pencil className="w-4 h-4 text-gray-900" />,
+                label: 'Edit Record',
+                icon: <Pencil className="w-4 h-4 text-slate-500" />,
                 onClick: () => openEdit(item),
               },
               {
                 id: 'inactive',
                 label: 'Inactive',
-                icon: <UserX className="w-4 h-4 text-gray-900" />,
+                icon: <UserX className="w-4 h-4 text-slate-500" />,
                 onClick: () => openInactiveModal(item),
               },
               {
@@ -360,15 +336,23 @@ const VehicleMasterPage: React.FC = () => {
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">VIN No</label>
         <input
           type="text"
-          maxLength={17}
           readOnly={isReadOnly}
-          placeholder="e.g. JN1AZ32E90U123456"
+          placeholder="Enter VIN No"
           value={formData.vin_no}
-          onChange={(e) => {
-            const val = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 17);
-            setFormData({ ...formData, vin_no: val });
-          }}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] font-mono text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+          onChange={(e) => setFormData({ ...formData, vin_no: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
+      </div>
+
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Description</label>
+        <textarea
+          rows={3}
+          readOnly={isReadOnly}
+          placeholder="Enter description"
+          value={formData.description}
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all resize-none shadow-sm disabled:bg-neutral-50"
         />
       </div>
 
@@ -387,16 +371,14 @@ const VehicleMasterPage: React.FC = () => {
           aria-label="Toggle active status"
         >
           <div
-            className={`relative w-13 h-7 rounded-full transition-colors duration-200 ease-in-out border ${
-              formData.status === 'Active'
-                ? 'bg-[#171717] border-[#171717]'
-                : 'bg-neutral-200 border-neutral-300'
-            }`}
+            className={`relative w-13 h-7 rounded-full transition-colors duration-200 ease-in-out border ${formData.status === 'Active'
+              ? 'bg-[#171717] border-[#171717]'
+              : 'bg-neutral-200 border-neutral-300'
+              }`}
           >
             <div
-              className={`absolute top-0.75 left-0.75 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${
-                formData.status === 'Active' ? 'translate-x-6' : 'translate-x-0'
-              }`}
+              className={`absolute top-0.75 left-0.75 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${formData.status === 'Active' ? 'translate-x-6' : 'translate-x-0'
+                }`}
             />
           </div>
         </button>
@@ -429,7 +411,7 @@ const VehicleMasterPage: React.FC = () => {
         loading={isLoading}
         showColumnVisibility={false}
         searchPlaceholder="Search by"
-        animatedSearchHints={['Name', 'Code', 'VIN No', 'Status']}
+        animatedSearchHints={['Name', 'Code', 'VIN No', 'Description', 'Status']}
         defaultPageSize={10}
         onRowClick={openView}
         rightElement={
