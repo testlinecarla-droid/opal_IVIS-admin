@@ -1,18 +1,24 @@
 "use client";
 
-import React from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ROUTES } from '@/constants/routes';
-import opalLogo from '@/assets/images/opal_logo.svg';
-import { getUser } from '@/utils/storage';
-import { useAuth } from '@/features/auth/components/AuthProvider';
 import { toast } from 'sonner';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+
+import opalLogo from '@/assets/images/opal_logo.svg';
+
+import { ROUTES } from '@/constants/routes';
+import { MenuItem, SidebarProps } from '@/types/common.types';
+
 import { useAppStore } from '@/store/app.store';
+import { useAuth } from '@/features/auth/components/AuthProvider';
+
 import { usePermissions } from '@/hooks/usePermissions';
 import { MENU_PERMISSIONS } from '@/constants/navPermissions';
+
+import { getUser } from '@/utils/storage';
 import { canAccessMenu } from '@/utils/landingRoute';
-import { formatRoleName, getDisplayInitials } from '@/utils/format';
 import { staticAssetUrl } from '@/utils/staticAsset';
+import { formatRoleName, getDisplayInitials } from '@/utils/format';
 
 const AVATAR_COLOR_PALETTES = [
   { bg: 'bg-indigo-50 border border-indigo-200 text-indigo-700' },
@@ -34,38 +40,23 @@ const getAvatarPalette = (name: string) => {
   return AVATAR_COLOR_PALETTES[index];
 };
 
-interface SidebarProps {
-  activeMenu: string;
-  onMenuChange: (menuName: string) => void;
-}
-
-interface MenuItem {
-  name: string;
-  icon?: React.ReactNode;
-  isCollapsible?: boolean;
-  subItems?: { name: string; path: string }[];
-  path?: string;
-}
-
 const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
   const { logout } = useAuth();
-  const { sidebarCollapsed, toggleSidebarCollapsed } = useAppStore();
   const { permissions } = usePermissions();
+  const { sidebarCollapsed, toggleSidebarCollapsed } = useAppStore();
 
-  const filterNavItems = React.useCallback(
-    (items: MenuItem[]) =>
-      items.filter((item) => canAccessMenu(item.name, MENU_PERMISSIONS, permissions)),
+  const filterNavItems = useCallback(
+    (items: MenuItem[]) => items.filter((item) => canAccessMenu(item.name, MENU_PERMISSIONS, permissions)),
     [permissions],
   );
-  const pathname = usePathname() || '';
-  const router = useRouter();
-  const navigate = (path: string) => router.push(path);
-  const [showPopup, setShowPopup] = React.useState(false);
-  const profileRef = React.useRef<HTMLDivElement | null>(null);
 
-  const [expandedMenus, setExpandedMenus] = React.useState<Record<string, boolean>>({
-    Transactions: true, // expand by default
-  });
+  const router = useRouter();
+  const pathname = usePathname() || '';
+  const navigate = (path: string) => router.push(path);
+  const [showPopup, setShowPopup] = useState(false);
+  const profileRef = useRef<HTMLDivElement | null>(null);
+
+  const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>({ Transactions: true });
 
   const toggleMenuExpanded = (menuName: string) => {
     setExpandedMenus((prev) => ({
@@ -74,7 +65,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
     }));
   };
 
-  React.useEffect(() => {
+  useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
         setShowPopup(false);
@@ -115,35 +106,44 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
       icon: (
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 flex-none"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /><circle cx="7" cy="17" r="2" /><path d="M9 17h6" /><circle cx="17" cy="17" r="2" /></svg>
       ),
-      path: '/master-management/vehicles'
+      path: ROUTES.MASTER_VEHICLES
+    },
+    {
+      name: 'Test',
+      icon: (
+        <svg className="w-5 h-5 flex-none" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9l2 2 4-4" />
+        </svg>
+      ),
+      path: ROUTES.MASTER_TESTS
     },
     {
       name: 'Center',
       icon: (
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 flex-none"><rect x="4" y="2" width="16" height="20" rx="2" ry="2" /><line x1="9" y1="22" x2="9" y2="16" /><line x1="15" y1="22" x2="15" y2="16" /><line x1="9" y1="16" x2="15" y2="16" /><path d="M8 6h.01M16 6h.01M8 10h.01M16 10h.01M12 6h.01M12 10h.01" /></svg>
       ),
-      path: '/master-management/centres'
+      path: ROUTES.MASTER_CENTRES
     },
     {
       name: 'Line',
       icon: (
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-road-icon lucide-road"><path d="M12 17v4" /><path d="M12 5V3" /><path d="M12 9v3" /><path d="M2.077 18.449A2 2 0 0 0 4 21h16a2 2 0 0 0 1.924-2.55l-4-14A2 2 0 0 0 16 3H8a2 2 0 0 0-1.924 1.45z" /></svg>
       ),
-      path: '/master-management/lines'
+      path: ROUTES.MASTER_LINES
     },
     {
       name: 'Admin PC',
       icon: (
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 flex-none"><rect x="2" y="3" width="20" height="14" rx="2" ry="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>
       ),
-      path: '/master-management/pcs'
+      path: ROUTES.MASTER_PCS
     },
     {
-      name: 'Camera / ANPR',
+      name: 'Camera',
       icon: (
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 flex-none"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></svg>
       ),
-      path: '/master-management/cameras'
+      path: ROUTES.MASTER_CAMERAS
     },
     {
       name: 'Payments',
@@ -154,7 +154,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
           <path strokeLinecap="round" strokeLinejoin="round" d="M3 18h18M4 21h16" />
         </svg>
       ),
-      path: '/master-management/payments'
+      path: ROUTES.MASTER_PAYMENTS
     },
     {
       name: 'Charges',
@@ -309,15 +309,11 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
   ];
 
   const menuItems = filterNavItems(
-    isConfiguration
-      ? configurationMenuItems
-      : isTransactions
-        ? transactionsMenuItems
-        : isMasterManagement
-          ? masterMenuItems
-          : isUserManagement
-            ? userMenuItems
-            : defaultMenuItems,
+    isConfiguration ? configurationMenuItems
+      : isTransactions ? transactionsMenuItems
+        : isMasterManagement ? masterMenuItems
+          : isUserManagement ? userMenuItems
+            : defaultMenuItems
   );
 
   return (
@@ -365,23 +361,18 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
       </div>
 
       {/* Navigation Menu */}
-      <nav className={`flex flex-col gap-y-3 mt-2 ${sidebarCollapsed ? 'px-0' : ''}`}>
+      <nav className={`flex flex-col gap-y-3 mt-3 ${sidebarCollapsed ? 'px-0' : ''}`}>
         {menuItems.map((item) => {
           const isExpanded = expandedMenus[item.name];
           const isSubItemActive = !!(item.subItems && item.subItems.some(sub => pathname === sub.path));
 
           const isActive = isTransactions
-            ? pathname === item.path
-            : isMasterManagement
-              ? pathname === item.path
-              : isUserManagement
+            ? pathname === item.path : isMasterManagement
+              ? pathname === item.path : isUserManagement
                 ? (item.path === ROUTES.USERS_ROLES
-                  ? pathname === ROUTES.USERS_ROLES
-                  : pathname.startsWith(ROUTES.USERS_MANAGEMENT) && pathname !== ROUTES.USERS_ROLES)
-                : isConfiguration
-                  ? activeTab === item.name
-                  : item.subItems
-                    ? isSubItemActive
+                  ? pathname === ROUTES.USERS_ROLES : pathname.startsWith(ROUTES.USERS_MANAGEMENT) && pathname !== ROUTES.USERS_ROLES)
+                : isConfiguration ? activeTab === item.name
+                  : item.subItems ? isSubItemActive
                     : activeMenu === item.name;
 
           if (item.subItems && item.subItems.length > 0) {
@@ -536,15 +527,6 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
         )}
       </div>
 
-      <style>{`
-        @keyframes fadeInSubmenu {
-          from { opacity: 0; transform: translateY(-4px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fadeInSubmenu {
-          animation: fadeInSubmenu 0.15s ease-out forwards;
-        }
-      `}</style>
     </aside>
   );
 };

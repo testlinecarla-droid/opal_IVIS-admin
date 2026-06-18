@@ -20,3 +20,16 @@ export interface SortConfig {
   key: string;
   direction: SortDirection;
 }
+
+export interface SidebarProps {
+  activeMenu: string;
+  onMenuChange: (menuName: string) => void;
+}
+
+export interface MenuItem {
+  name: string;
+  icon?: React.ReactNode;
+  isCollapsible?: boolean;
+  subItems?: { name: string; path: string }[];
+  path?: string;
+}
