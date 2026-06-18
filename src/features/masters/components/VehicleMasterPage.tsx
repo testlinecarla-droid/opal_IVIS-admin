@@ -21,6 +21,7 @@ import type { ApiVehicle, VehicleFormState, VehicleMasterStatus } from '@/types/
 import { masterService } from '@/features/masters/api/masters.api';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 
 
 const emptyForm = (): VehicleFormState => ({
@@ -356,33 +357,11 @@ const VehicleMasterPage: React.FC = () => {
         />
       </div>
 
-      <div className="flex items-center justify-between pt-1">
-        <span className="text-[13px] font-semibold text-[#344054]">Active</span>
-        <button
-          type="button"
-          disabled={isReadOnly}
-          onClick={() =>
-            setFormData({
-              ...formData,
-              status: formData.status === 'Active' ? 'Inactive' : 'Active',
-            })
-          }
-          className="disabled:cursor-not-allowed"
-          aria-label="Toggle active status"
-        >
-          <div
-            className={`relative w-13 h-7 rounded-full transition-colors duration-200 ease-in-out border ${formData.status === 'Active'
-              ? 'bg-[#171717] border-[#171717]'
-              : 'bg-neutral-200 border-neutral-300'
-              }`}
-          >
-            <div
-              className={`absolute top-0.75 left-0.75 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${formData.status === 'Active' ? 'translate-x-6' : 'translate-x-0'
-                }`}
-            />
-          </div>
-        </button>
-      </div>
+      <ToggleSwitch
+        checked={formData.status === 'Active'}
+        onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
+        disabled={isReadOnly}
+      />
 
       {drawerMode === 'view' && selectedItem && (
         <div className="pt-2 space-y-3 border-t border-neutral-100 text-[14px]">
