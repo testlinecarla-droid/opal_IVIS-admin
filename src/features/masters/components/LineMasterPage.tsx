@@ -5,7 +5,8 @@ import type { ApiCentre } from '@/types/center.interface';
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { toastLoadApiError } from '@/utils/apiErrorToast';
 import { toast } from 'sonner';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, UserX } from 'lucide-react';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
 import type { ColumnDef } from '@/types/ui.interfaces';
@@ -46,7 +47,7 @@ function CustomSelect({ label, options, value, onChange, disabled }: {
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center justify-between w-full bg-white border border-[#d0d5dd] text-[#101828] text-sm font-semibold rounded-xl px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed"
       >
-        <span className="truncate">{selectedOption ? selectedOption.label : label}</span>
+        <span className={cn('truncate', !selectedOption && 'italic font-normal text-slate-400')}>{selectedOption ? selectedOption.label : label}</span>
         <svg className="w-4 h-4 ml-2 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
@@ -101,6 +102,9 @@ const LineMasterPage: React.FC = () => {
   const [selectedItem, setSelectedItem] = useState<ApiLine | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const [showInactiveModal, setShowInactiveModal] = useState(false);
+  const [inactiveTarget, setInactiveTarget] = useState<ApiLine | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -247,6 +251,31 @@ const LineMasterPage: React.FC = () => {
     }
   };
 
+  const openInactiveModal = (item: ApiLine) => {
+    if (item.status !== 'Active') {
+      toast.info('Only active lines can be set to inactive.');
+      return;
+    }
+    setInactiveTarget(item);
+    setShowInactiveModal(true);
+  };
+
+  const confirmInactive = async () => {
+    if (!inactiveTarget) return;
+    setIsSubmitting(true);
+    try {
+      await masterService.lines.update(inactiveTarget.id, { status: 'Inactive' });
+      setShowInactiveModal(false);
+      setInactiveTarget(null);
+      fetchLines();
+      toast.success('Line set to inactive successfully.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to update line status.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const openDeleteModal = (id: string) => {
     setDeleteId(id);
     setShowDeleteModal(true);
@@ -299,7 +328,7 @@ const LineMasterPage: React.FC = () => {
     {
       id: 'center',
       header: 'Center',
-      cell: ({ row }) => <span className="text-gray-600 font-semibold">{row.center?.name || '—'}</span>,
+      cell: ({ row }) => <span className="text-gray-600 font-semibold">{row.centre?.name || '—'}</span>,
       enableSorting: false,
     },
     {
@@ -351,6 +380,12 @@ const LineMasterPage: React.FC = () => {
               label: 'Edit Record',
               icon: <Pencil className="w-4 h-4 text-slate-500" />,
               onClick: () => handleOpenEdit(item),
+            },
+            {
+              id: 'inactive',
+              label: 'Inactive',
+              icon: <UserX className="w-4 h-4 text-slate-500" />,
+              onClick: () => openInactiveModal(item),
             },
             {
               id: 'delete',
@@ -447,9 +482,9 @@ const LineMasterPage: React.FC = () => {
               label: center.name,
               value: center.id,
             }));
-            if (selectedItem?.center && !list.some(opt => opt.value === selectedItem.centre_id)) {
+            if (selectedItem?.centre && !list.some(opt => opt.value === selectedItem.centre_id)) {
               list.push({
-                label: `${selectedItem.center.name} (Inactive)`,
+                label: `${selectedItem.centre.name} (Inactive)`,
                 value: selectedItem.centre_id,
               });
             }
@@ -484,32 +519,11 @@ const LineMasterPage: React.FC = () => {
         />
       </div>
 
-      <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
-        <div className="flex flex-col text-left">
-          <span className="text-[14px] font-semibold text-[#344054]">Status</span>
-          <span className="text-[12.5px] text-[#667085]">Set the operational status of the line</span>
-        </div>
-        <button
-          type="button"
-          disabled={isReadOnly}
-          onClick={() =>
-            setFormData({
-              ...formData,
-              status: formData.status === 'Active' ? 'Inactive' : 'Active',
-            })
-          }
-          className="focus:outline-none cursor-pointer disabled:opacity-50"
-          aria-label="Toggle status"
-        >
-          <div className={`relative w-13 h-7 rounded-full transition-colors duration-200 ease-in-out border ${formData.status === 'Active'
-            ? 'bg-[#171717] border-[#171717]'
-            : 'bg-[#f2f4f7] border-[#d0d5dd]'
-            }`}>
-            <div className={`absolute top-0.75 left-0.75 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${formData.status === 'Active' ? 'translate-x-6' : 'translate-x-0'
-              }`} />
-          </div>
-        </button>
-      </div>
+      <ToggleSwitch
+        checked={formData.status === 'Active'}
+        onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
+        disabled={isReadOnly}
+      />
 
       {drawerMode === 'view' && selectedItem && (
         <div className="pt-2 space-y-3 border-t border-neutral-100 text-[14px]">
@@ -586,6 +600,20 @@ const LineMasterPage: React.FC = () => {
         onConfirm={confirmDelete}
         title="Delete Line Master"
         message="Are you sure you want to delete this record? This action cannot be undone."
+        isSubmitting={isSubmitting}
+      />
+
+      <ConfirmationModal
+        variant="warning"
+        isOpen={showInactiveModal}
+        onClose={() => {
+          setShowInactiveModal(false);
+          setInactiveTarget(null);
+        }}
+        onConfirm={confirmInactive}
+        title="Inactive Line"
+        message="Do you want to set this Line to Inactive?"
+        confirmText="Yes, Inactive"
         isSubmitting={isSubmitting}
       />
     </div>

@@ -80,7 +80,7 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="drawer-header"
-      className={cn('flex flex-col gap-1 border-b border-neutral-100 px-6 py-4', className)}
+      className={cn('flex flex-col gap-1 border-b-2 border-neutral-200 px-6 py-4', className)}
       {...props}
     />
   );
@@ -90,7 +90,7 @@ function DrawerFooter({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="drawer-footer"
-      className={cn('mt-auto flex flex-col gap-2 border-t border-neutral-100 bg-white px-6 py-4', className)}
+      className={cn('mt-auto flex flex-col gap-2 border-t-2 border-neutral-200 bg-white px-6 py-4', className)}
       {...props}
     />
   );

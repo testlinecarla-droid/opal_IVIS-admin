@@ -63,7 +63,7 @@
   cursor: pointer !important;
   display: block !important;
   color: #2D3748 !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
 }
 
 .sidebar-btn.active {
@@ -109,4 +109,11 @@ div[role="status"] {
   justify-content: flex-start !important;
   margin-left: 0 !important;
   flex: 1 1 auto !important;
+}
+
+/* Global placeholder styles */
+input::placeholder,
+textarea::placeholder {
+  font-style: italic !important;
+  font-weight: 400 !important;
 }

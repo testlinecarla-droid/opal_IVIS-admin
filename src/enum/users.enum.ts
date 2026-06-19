@@ -1,0 +1,1 @@
+export type UserFormFieldKey = 'user_code' | 'password' | 'confirmPassword' | 'role' | 'line';

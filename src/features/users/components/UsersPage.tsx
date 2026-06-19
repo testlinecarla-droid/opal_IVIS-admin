@@ -1,32 +1,37 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
-import { shouldShowApiErrorToast } from '@/lib/apiResponse';
-import { usePathname } from 'next/navigation';
+import { Pencil, Trash2, Eye, UserX } from 'lucide-react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+
 import { ROUTES } from '@/constants/routes';
+import { usePathname } from 'next/navigation';
+
 import { useUsers } from '../hooks/useUsers';
-import { FilterDropdown } from '@/components/ui/FilterDropdown';
 import { useRoles } from '../hooks/useRoles';
 import { usePermissions } from '@/hooks/usePermissions';
+import { shouldShowApiErrorToast, getApiErrorMessage } from '@/lib/apiResponse';
+import { masterService } from '@/features/masters/api/masters.api';
+import { userService } from '@/features/users/api/users.api';
+import { getAccessModulesForPermissions, PermissionsGrid } from './PermissionsGrid';
+
 import { userFormFromListItem } from '../mappers';
-import type { UserFormData, UserListItem, RoleListItem, RoleFormData } from '../types';
-import { emptyUserForm, emptyRoleForm } from '../types';
+
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
-import { Pencil, Trash2, Eye } from 'lucide-react';
-import { getAccessModulesForPermissions, PermissionsGrid } from './PermissionsGrid';
-import type { ColumnDef } from '@/types/ui.interfaces';
-import { masterService } from '@/features/masters/api/masters.api';
-import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
-import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { FilterDropdown } from '@/components/ui/FilterDropdown';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
+
+import { UserFormFieldKey } from '@/enum/users.enum';
+import type { ColumnDef } from '@/types/ui.interfaces';
+import { emptyUserForm, emptyRoleForm } from '../types';
+import type { UserFormData, UserListItem, RoleListItem, RoleFormData } from '../types';
 
 import { cn } from '@/utils/cn';
-import { formatRoleName, normalizeUserCode } from '@/utils/format';
-import { useRef } from 'react';
+import { formatRoleName } from '@/utils/format';
 
-type UserFormFieldKey = 'user_code' | 'password' | 'confirmPassword' | 'role' | 'line';
 
 type UserFieldErrors = Partial<Record<UserFormFieldKey, boolean>>;
 
@@ -72,7 +77,9 @@ function CustomSelect({ label, options, value, onChange, error }: {
           error ? 'border-red-500 ring-1 ring-red-500' : 'border-slate-200',
         )}
       >
-        <span className="truncate">{selectedOption ? selectedOption.label : label}</span>
+        <span className={cn('truncate', !selectedOption && 'italic font-normal text-slate-400')}>
+          {selectedOption ? selectedOption.label : label}
+        </span>
         <svg className="w-4.5 h-4.5 ml-2 text-gray-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
@@ -91,7 +98,7 @@ function CustomSelect({ label, options, value, onChange, error }: {
                   setIsOpen(false);
                 }}
                 className={cn(
-                  "flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left first:rounded-t-lg last:rounded-b-lg",
+                  "flex items-center justify-between w-full px-4 py-2.5 text-sm font-normal cursor-pointer transition-colors text-left first:rounded-t-lg last:rounded-b-lg",
                   isSelected ? "bg-neutral-100 text-[#101828]" : "text-[#344054] hover:bg-neutral-50"
                 )}
               >
@@ -124,22 +131,20 @@ const UsersPage: React.FC = () => {
 
   const activeTab = pathname === ROUTES.USERS_ROLES ? 'roles' : 'users';
 
-
   const userColumns: ColumnDef<UserListItem>[] = [
     {
-      id: 'userCode',
-      header: 'User Code',
-      accessorKey: 'userCode',
+      id: 'name',
+      header: 'Name',
+      accessorKey: 'name',
       cell: ({ value }) => (
-        <span className="font-semibold text-[#101828] tracking-wide">{value}</span>
+        <span className="font-bold text-[#101828]">{value}</span>
       ),
       enableSorting: true,
       enableHiding: false,
-    },
-    {
-      id: 'name',
-      header: 'User Name',
-      accessorKey: 'name',
+    }, {
+      id: 'email',
+      header: 'Email',
+      accessorKey: 'email',
       cell: ({ value }) => (
         <span className="font-bold text-[#101828]">{value}</span>
       ),
@@ -182,12 +187,6 @@ const UsersPage: React.FC = () => {
       cell: ({ row }) => (
         <RowActions
           actions={[
-            {
-              id: 'view',
-              label: 'View Details',
-              icon: <Eye className="w-4 h-4 text-slate-500" />,
-              onClick: () => handleOpenView(row),
-            },
             ...(canEditUsers
               ? [
                 {
@@ -198,6 +197,12 @@ const UsersPage: React.FC = () => {
                 },
               ]
               : []),
+            {
+              id: 'suspend',
+              label: 'Suspend User',
+              icon: <UserX className="w-4 h-4 text-slate-500" />,
+              onClick: () => handleSuspend(row),
+            },
             ...(canDeleteUsers
               ? [
                 {
@@ -319,6 +324,8 @@ const UsersPage: React.FC = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showSuspendModal, setShowSuspendModal] = useState(false);
+  const [userToSuspend, setUserToSuspend] = useState<UserListItem | null>(null);
   const [showNewRoleModal, setShowNewRoleModal] = useState(false);
   const [showEditRoleModal, setShowEditRoleModal] = useState(false);
   const [showDeleteRoleModal, setShowDeleteRoleModal] = useState(false);
@@ -328,6 +335,7 @@ const UsersPage: React.FC = () => {
   const [selectedUser, setSelectedUser] = useState<UserListItem | null>(null);
   const [sortAsc] = useState<boolean | null>(true);
   const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({
+    email: [],
     status: [],
     role: [],
     center: [],
@@ -424,12 +432,6 @@ const UsersPage: React.FC = () => {
       setFormError('Passwords do not match');
       return;
     }
-    if (!normalizeUserCode(formData.user_code)) {
-      setFieldErrors({ user_code: true });
-      setFormError('User code is required');
-      return;
-    }
-
     const selectedRole = rolesHook.roles.find((r) => r.name === formData.role);
     if (!selectedRole?.id) {
       setFieldErrors({ role: true });
@@ -452,12 +454,6 @@ const UsersPage: React.FC = () => {
     setFormError(null);
     setFieldErrors({});
 
-    if (!normalizeUserCode(formData.user_code)) {
-      setFieldErrors({ user_code: true });
-      setFormError('User code is required');
-      return;
-    }
-
     const selectedRole = rolesHook.roles.find((r) => r.name === formData.role);
     const roleId = selectedRole?.id;
     if (formData.center && !formData.line) {
@@ -476,6 +472,29 @@ const UsersPage: React.FC = () => {
   const handleDelete = (id: string) => {
     setUserToDelete(id);
     setShowDeleteModal(true);
+  };
+
+  const handleSuspend = (user: UserListItem) => {
+    if ((user.status as string) === 'Suspended') {
+      toast.info('This user is already suspended.');
+      return;
+    }
+    setUserToSuspend(user);
+    setShowSuspendModal(true);
+  };
+
+  const confirmSuspend = async () => {
+    if (!userToSuspend) return;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await userService.update(userToSuspend.id, { status: 'Suspended' } as any);
+      setShowSuspendModal(false);
+      setUserToSuspend(null);
+      void usersHook.refetch();
+      toast.success('User suspended successfully.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to suspend user.'));
+    }
   };
 
   const confirmDelete = async () => {
@@ -506,6 +525,9 @@ const UsersPage: React.FC = () => {
     }
     if (activeFilters.center && activeFilters.center.length > 0) {
       if (!activeFilters.center.includes(user.center)) return false;
+    }
+    if (activeFilters.email && activeFilters.email.length > 0) {
+      if (!activeFilters.email.includes(user.email)) return false;
     }
     return true;
   });
@@ -604,13 +626,22 @@ const UsersPage: React.FC = () => {
           columns={userColumns}
           loading={isLoading}
           searchPlaceholder="Search by"
-          animatedSearchHints={['Name', 'Role', 'Center', 'line', 'Email', 'Status']}
+          animatedSearchHints={['Name', 'Email', 'Role', 'Center', 'Line', 'Status']}
           rightElement={primaryActionButton}
           showColumnVisibility={false}
+          onRowClick={handleOpenView}
           filterElement={
             <FilterDropdown
               align="right"
               fields={[
+                {
+                  id: 'email',
+                  label: 'Email',
+                  type: 'select',
+                  selectType: 'single',
+                  options: usersHook.users.map(u => ({ label: u.email, value: u.email })),
+                  value: activeFilters.email
+                },
                 {
                   id: 'status',
                   label: 'Status',
@@ -720,26 +751,6 @@ const UsersPage: React.FC = () => {
           />
 
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">
-              User Code <RequiredStar />
-            </label>
-            <input
-              id="create-user-code"
-              name="ivis-user-code"
-              type="text"
-              required
-              autoComplete="off"
-              value={formData.user_code}
-              onChange={(e) => {
-                setFormData({ ...formData, user_code: e.target.value });
-                clearUserFieldError('user_code');
-              }}
-              placeholder="e.g. IV-01"
-              maxLength={32}
-              className={userFieldInputClass(!!fieldErrors.user_code, 'placeholder:text-slate-400')}
-            />
-          </div>
-          <div>
             <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name <RequiredStar /></label>
             <input
               type="text"
@@ -845,10 +856,7 @@ const UsersPage: React.FC = () => {
                   setFormData({ ...formData, role: val });
                   clearUserFieldError('role');
                 }}
-                options={[
-                  { label: 'Select role', value: '' },
-                  ...rolesHook.roleOptions.map((r: any) => ({ label: r, value: r })),
-                ]}
+                options={rolesHook.roleOptions.map((r: any) => ({ label: r, value: r }))}
               />
             ) : (
               <input
@@ -871,10 +879,7 @@ const UsersPage: React.FC = () => {
                 setFormData({ ...formData, center: val, line: '' });
                 clearUserFieldError('line');
               }}
-              options={[
-                { label: 'Select centre', value: '' },
-                ...centreOptions.map((c) => ({ label: c.name, value: c.id }))
-              ]}
+              options={centreOptions.map((c) => ({ label: c.name, value: c.id }))}
             />
           </div>
 
@@ -890,10 +895,7 @@ const UsersPage: React.FC = () => {
                 setFormData({ ...formData, line: val });
                 clearUserFieldError('line');
               }}
-              options={[
-                { label: formData.center ? 'Select line' : 'Select centre first', value: '' },
-                ...lineOptions.map((l) => ({ label: l.name, value: l.id }))
-              ]}
+              options={lineOptions.map((l) => ({ label: l.name, value: l.id }))}
             />
           </div>
 
@@ -935,20 +937,6 @@ const UsersPage: React.FC = () => {
           <form onSubmit={handleEditSave} className="space-y-4" id="edit-user-form">
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">User Code <RequiredStar /></label>
-              <input
-                type="text"
-                required
-                value={formData.user_code}
-                onChange={(e) => {
-                  setFormData({ ...formData, user_code: e.target.value });
-                  clearUserFieldError('user_code');
-                }}
-                maxLength={32}
-                className={userFieldInputClass(!!fieldErrors.user_code)}
-              />
-            </div>
-            <div>
               <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name <RequiredStar /></label>
               <input
                 type="text"
@@ -981,10 +969,7 @@ const UsersPage: React.FC = () => {
                     setFormData({ ...formData, role: val });
                     clearUserFieldError('role');
                   }}
-                  options={[
-                    { label: 'Select role', value: '' },
-                    ...rolesHook.roleOptions.map((r: any) => ({ label: r, value: r })),
-                  ]}
+                  options={rolesHook.roleOptions.map((r: any) => ({ label: r, value: r }))}
                 />
               ) : (
                 <input
@@ -1006,10 +991,7 @@ const UsersPage: React.FC = () => {
                   setFormData({ ...formData, center: val, line: '' });
                   clearUserFieldError('line');
                 }}
-                options={[
-                  { label: 'Select centre', value: '' },
-                  ...centreOptions.map((c) => ({ label: c.name, value: c.id }))
-                ]}
+                options={centreOptions.map((c) => ({ label: c.name, value: c.id }))}
               />
             </div>
 
@@ -1025,10 +1007,7 @@ const UsersPage: React.FC = () => {
                   setFormData({ ...formData, line: val });
                   clearUserFieldError('line');
                 }}
-                options={[
-                  { label: formData.center ? 'Select line' : 'Select centre first', value: '' },
-                  ...lineOptions.map((l) => ({ label: l.name, value: l.id }))
-                ]}
+                options={lineOptions.map((l) => ({ label: l.name, value: l.id }))}
               />
             </div>
 
@@ -1038,8 +1017,20 @@ const UsersPage: React.FC = () => {
         )}
       </SideDrawer>
 
+      <ConfirmationModal
+        variant="warning"
+        isOpen={showSuspendModal}
+        onClose={() => { setShowSuspendModal(false); setUserToSuspend(null); }}
+        onConfirm={confirmSuspend}
+        title="Suspend User"
+        message="Do you want to suspend this user?"
+        confirmText="Yes, Suspend"
+        isSubmitting={isSubmitting}
+      />
+
       {/* Delete User Confirmation Modal */}
       <ConfirmationModal
+        variant="danger"
         isOpen={showDeleteModal}
         onClose={() => {
           setShowDeleteModal(false);
@@ -1224,15 +1215,6 @@ const UsersPage: React.FC = () => {
         {selectedUser && (
           <div className="space-y-4 text-slate-800">
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">User Code</label>
-              <input
-                type="text"
-                readOnly
-                value={selectedUser.userCode}
-                className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] focus:outline-none text-slate-800 uppercase pointer-events-none"
-              />
-            </div>
-            <div>
               <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name</label>
               <input
                 type="text"
@@ -1279,21 +1261,19 @@ const UsersPage: React.FC = () => {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Status</label>
-                <div className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] flex items-center text-slate-800 pointer-events-none h-[38px]">
-                  <StatusBadge status={selectedUser.status} />
-                </div>
+
+            <div className="pt-4 space-y-3 border-t border-neutral-100 text-[14px]">
+              <div className="flex justify-between gap-4">
+                <span className="text-gray-400">Record status</span>
+                <StatusBadge status={selectedUser.status} />
               </div>
-              <div>
-                <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Registered Since</label>
-                <input
-                  type="text"
-                  readOnly
-                  value={selectedUser.created || '—'}
-                  className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] focus:outline-none text-slate-800 pointer-events-none"
-                />
+              <div className="flex justify-between gap-4">
+                <span className="text-gray-400">User Code</span>
+                <span className="font-mono font-bold text-neutral-800 uppercase">{selectedUser.userCode || '—'}</span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-gray-400">Registered Since</span>
+                <span className="text-neutral-700">{selectedUser.created || '—'}</span>
               </div>
             </div>
           </div>

@@ -11,6 +11,7 @@ import { getApiErrorMessage } from '@/lib/apiResponse';
 import { RowActions } from '@/components/ui/RowActions';
 import { toastLoadApiError } from '@/utils/apiErrorToast';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 
@@ -224,19 +225,7 @@ const TestMasterPage: React.FC = () => {
         id: 'status',
         header: 'Status',
         accessorKey: 'status',
-        cell: ({ value }) => {
-          const status = value as TestMasterStatus;
-          const isActive = status === 'Active';
-          return (
-            <span
-              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold ${
-                isActive ? 'bg-green-100 text-green-700' : 'bg-neutral-100 text-neutral-500'
-              }`}
-            >
-              {status}
-            </span>
-          );
-        },
+        cell: ({ value }) => <StatusBadge status={value as TestMasterStatus} />,
         enableSorting: true,
       },
       {
