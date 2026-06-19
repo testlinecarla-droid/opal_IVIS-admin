@@ -4,7 +4,7 @@ import type { ApiCentre } from '@/types/center.interface';
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { toastLoadApiError } from '@/utils/apiErrorToast';
 import { toast } from 'sonner';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, UserX } from 'lucide-react';
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
 import type { ColumnDef } from '@/types/ui.interfaces';
@@ -13,6 +13,7 @@ import { PERMISSIONS } from '@/constants/permissions';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 
 type DrawerMode = 'create' | 'edit' | 'view' | null;
 
@@ -26,6 +27,9 @@ const CentreMasterPage: React.FC = () => {
   const [selectedItem, setSelectedItem] = useState<ApiCentre | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const [showInactiveModal, setShowInactiveModal] = useState(false);
+  const [inactiveTarget, setInactiveTarget] = useState<ApiCentre | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -86,6 +90,12 @@ const CentreMasterPage: React.FC = () => {
 
   const handleOpenView = (item: ApiCentre) => {
     setSelectedItem(item);
+    setFormData({
+      name: item.name,
+      code: item.code,
+      description: item.description || '',
+      status: item.status,
+    });
     setDrawerMode('view');
   };
 
@@ -149,6 +159,31 @@ const CentreMasterPage: React.FC = () => {
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Failed to delete center record.'));
       setShowDeleteModal(false);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const openInactiveModal = (item: ApiCentre) => {
+    if (item.status !== 'Active') {
+      toast.info('Only active centers can be set to inactive.');
+      return;
+    }
+    setInactiveTarget(item);
+    setShowInactiveModal(true);
+  };
+
+  const confirmInactive = async () => {
+    if (!inactiveTarget) return;
+    setIsSubmitting(true);
+    try {
+      await masterService.centres.update(inactiveTarget.id, { status: 'Inactive' });
+      setShowInactiveModal(false);
+      setInactiveTarget(null);
+      fetchCentres();
+      toast.success('Center set to inactive successfully.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to update center status.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -222,6 +257,12 @@ const CentreMasterPage: React.FC = () => {
               label: 'Edit Record',
               icon: <Pencil className="w-4 h-4 text-slate-500" />,
               onClick: () => handleOpenEdit(item),
+            },
+            {
+              id: 'inactive',
+              label: 'Inactive',
+              icon: <UserX className="w-4 h-4 text-slate-500" />,
+              onClick: () => openInactiveModal(item),
             },
             {
               id: 'delete',
@@ -318,32 +359,11 @@ const CentreMasterPage: React.FC = () => {
         />
       </div>
 
-      <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
-        <div className="flex flex-col text-left">
-          <span className="text-[14px] font-semibold text-[#344054]">Status</span>
-          <span className="text-[12.5px] text-[#667085]">Set the operational status of the center</span>
-        </div>
-        <button
-          type="button"
-          disabled={isReadOnly}
-          onClick={() =>
-            setFormData({
-              ...formData,
-              status: formData.status === 'Active' ? 'Inactive' : 'Active',
-            })
-          }
-          className="focus:outline-none cursor-pointer disabled:opacity-50"
-          aria-label="Toggle status"
-        >
-          <div className={`relative w-13 h-7 rounded-full transition-colors duration-200 ease-in-out border ${formData.status === 'Active'
-            ? 'bg-[#171717] border-[#171717]'
-            : 'bg-[#f2f4f7] border-[#d0d5dd]'
-            }`}>
-            <div className={`absolute top-0.75 left-0.75 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${formData.status === 'Active' ? 'translate-x-6' : 'translate-x-0'
-              }`} />
-          </div>
-        </button>
-      </div>
+      <ToggleSwitch
+        checked={formData.status === 'Active'}
+        onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
+        disabled={isReadOnly}
+      />
 
       {drawerMode === 'view' && selectedItem && (
         <div className="pt-2 space-y-3 border-t border-neutral-100 text-[14px]">
@@ -420,6 +440,20 @@ const CentreMasterPage: React.FC = () => {
         onConfirm={confirmDelete}
         title="Delete Center Master"
         message="Are you sure you want to delete this record? This action cannot be undone."
+        isSubmitting={isSubmitting}
+      />
+
+      <ConfirmationModal
+        variant="warning"
+        isOpen={showInactiveModal}
+        onClose={() => {
+          setShowInactiveModal(false);
+          setInactiveTarget(null);
+        }}
+        onConfirm={confirmInactive}
+        title="Inactive Center"
+        message="Do you want to set this Center to Inactive?"
+        confirmText="Yes, Inactive"
         isSubmitting={isSubmitting}
       />
     </div>

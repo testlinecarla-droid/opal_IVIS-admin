@@ -49,7 +49,7 @@ export function CustomSelect({
           disabled && 'bg-neutral-50 text-neutral-400 cursor-not-allowed hover:bg-neutral-50',
         )}
       >
-        <span className={cn('truncate', !selectedOption && 'text-neutral-400 font-medium')}>
+        <span className={cn('truncate', !selectedOption && 'italic font-normal text-slate-400')}>
           {selectedOption ? selectedOption.label : label}
         </span>
         <svg

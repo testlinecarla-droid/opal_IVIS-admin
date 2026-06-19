@@ -45,7 +45,7 @@ const CameraMasterPage: React.FC = () => {
 
   const activeLines = lines.filter((line) => line.status === 'Active');
   const lineSelectOptions = activeLines.map((line) => ({
-    label: line.center?.name ? `${line.name} (${line.center.name})` : line.name,
+    label: line.centre?.name ? `${line.name} (${line.centre.name})` : line.name,
     value: line.id,
   }));
 
@@ -390,7 +390,7 @@ const CameraMasterPage: React.FC = () => {
               readOnly
               value={
                 selectedItem?.line?.name
-                  ? `${selectedItem.line.name}${selectedItem.line.center?.name ? ` (${selectedItem.line.center.name})` : ''}`
+                  ? `${selectedItem.line.name}${selectedItem.line.centre?.name ? ` (${selectedItem.line.centre.name})` : ''}`
                   : formData.line_id
               }
               className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"

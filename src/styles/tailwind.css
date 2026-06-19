@@ -25,10 +25,41 @@
 
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    font-weight: 600;
+    font-weight: 400;
     line-height: 1.6;
     color: #1a1a2e;
     background-color: #f8f9fc;
+  }
+
+  /* ── Typography hierarchy (Inter) ──────────────────────────
+     Main Header  → 600  (page titles, section headings, card titles)
+     Sub header   → 500  (drawer titles, labels, column headers, nav)
+     Values       → 400  (table cells, body text, input values)
+     Notes        → 500 italic  (helper text, important callouts)
+  ─────────────────────────────────────────────────────────── */
+
+  h1, h2, h3 {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+  }
+
+  h4, h5, h6 {
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+  }
+
+  label {
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+  }
+
+  p, li, td, input, textarea, select {
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+  }
+
+  button {
+    font-family: 'Inter', sans-serif;
   }
 
   a {
@@ -39,5 +70,29 @@
   img {
     max-width: 100%;
     display: block;
+  }
+}
+
+@layer utilities {
+  /* Typography scale — use these classes consistently across the dashboard */
+  .text-header {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+  }
+
+  .text-subheader {
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+  }
+
+  .text-value {
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+  }
+
+  .text-note {
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    font-style: italic;
   }
 }

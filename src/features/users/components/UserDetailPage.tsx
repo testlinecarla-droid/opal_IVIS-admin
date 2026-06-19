@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { userService } from '@/features/users/api/users.api';
+
+import { ROUTES } from '@/constants/routes';
 import { toUserListItem } from '../mappers';
 import type { UserListItem } from '../types';
 import { getLoadApiErrorMessage } from '@/lib/apiResponse';
-import { ROUTES } from '@/constants/routes';
+import { userService } from '@/features/users/api/users.api';
 
 const UserDetailPage: React.FC = () => {
   const params = useParams();

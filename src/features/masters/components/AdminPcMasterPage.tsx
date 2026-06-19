@@ -325,7 +325,7 @@ const AdminPcMasterPage: React.FC = () => {
       cell: ({ row }) => (
         <span className="text-gray-600 font-semibold">
           {row.line?.name
-            ? `${row.line.name}${row.line.center?.name ? ` (${row.line.center.name})` : ''}`
+            ? `${row.line.name}${row.line.centre?.name ? ` (${row.line.centre.name})` : ''}`
             : '—'}
         </span>
       ),
@@ -476,7 +476,7 @@ const AdminPcMasterPage: React.FC = () => {
                       .map((id) => {
                         const line = lines.find((l) => l.id === id);
                         if (!line) return id;
-                        return line.center?.name ? `${line.name} (${line.center.name})` : line.name;
+                        return line.centre?.name ? `${line.name} (${line.centre.name})` : line.name;
                       })
                       .join(', ')
                   : '—'
@@ -489,7 +489,7 @@ const AdminPcMasterPage: React.FC = () => {
               value={formData.line_id as string[]}
               onChange={(val) => setFormData({ ...formData, line_id: val })}
               options={lines.map((l) => ({
-                label: l.center?.name ? `${l.name} (${l.center.name})` : l.name,
+                label: l.centre?.name ? `${l.name} (${l.centre.name})` : l.name,
                 value: l.id,
               }))}
             />

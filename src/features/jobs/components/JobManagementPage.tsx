@@ -220,7 +220,7 @@ function CustomSelect({
         )}
       >
         <span
-          className={cn('truncate', !selectedOption && 'font-medium text-neutral-400')}
+          className={cn('truncate', !selectedOption && 'italic font-normal text-slate-400')}
         >
           {selectedOption ? selectedOption.label : label}
         </span>

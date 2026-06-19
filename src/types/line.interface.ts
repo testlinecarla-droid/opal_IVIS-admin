@@ -6,7 +6,7 @@ export interface ApiLine {
   name: string;
   code: string;
   centre_id: string;
-  center?: ApiCentre;
+  centre?: ApiCentre;
   display_order: number;
   description?: string;
   status: 'Active' | 'Inactive';
