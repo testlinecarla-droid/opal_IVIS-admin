@@ -7,6 +7,7 @@ export const ROUTES = {
   LOGIN: '/login',
   FORGOT_PASSWORD: '/forgot-password',
   DASHBOARD: '/dashboard',
+  DASHBOARD_ADMIN: '/dashboard/admin',
   APPOINTMENTS: '/appointments',
   PAYMENTS: '/transactions/payments',
   VEHICLE_RECORDS: '/transactions/vehicle-records',
