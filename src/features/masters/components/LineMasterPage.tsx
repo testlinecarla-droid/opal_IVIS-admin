@@ -519,14 +519,19 @@ const LineMasterPage: React.FC = () => {
         />
       </div>
 
-      <ToggleSwitch
-        checked={formData.status === 'Active'}
-        onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
-        disabled={isReadOnly}
-      />
+      {!isReadOnly && (
+        <ToggleSwitch
+          checked={formData.status === 'Active'}
+          onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
+        />
+      )}
 
       {drawerMode === 'view' && selectedItem && (
         <div className="pt-2 space-y-3 border-t border-neutral-100 text-[14px]">
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Record status</span>
+            <StatusBadge status={selectedItem.status} />
+          </div>
           <div className="flex justify-between gap-4">
             <span className="text-gray-400">Record ID</span>
             <span className="font-mono font-bold text-neutral-800">{selectedItem.id}</span>

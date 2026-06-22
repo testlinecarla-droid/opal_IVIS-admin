@@ -1,15 +1,17 @@
-import type { ApiLine } from './line.interface';
-
 export interface ApiAdminPc {
   id: string;
   admin_pc_id: number;
   name: string;
   code: string;
   ip_address: string;
-  line_id: string | string[];
   line_ids?: string[];
-  line?: ApiLine;
-  lines?: ApiLine[];
+  lines?: Array<{
+    id: string;
+    line_id: number;
+    name: string;
+    code: string;
+    centre?: { id: string; name: string; code: string };
+  }>;
   description?: string;
   status: 'Active' | 'Inactive';
   created_by?: string;

@@ -1,21 +1,27 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { masterService } from '@/features/masters/api/masters.api';
-import type { ApiAdminPc } from '@/types/admin-pc.interface';
-import type { ApiLine } from '@/types/line.interface';
-import { getApiErrorMessage } from '@/lib/apiResponse';
-import { toastLoadApiError } from '@/utils/apiErrorToast';
 import { toast } from 'sonner';
 import { Pencil, Trash2 } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+
+import { DrawerMode } from '@/enum/common.enum';
+import type { ApiLine } from '@/types/line.interface';
+import type { ColumnDef } from '@/types/ui.interfaces';
+import type { ApiAdminPc } from '@/types/admin-pc.interface';
+
+import { PERMISSIONS } from '@/constants/permissions';
+import { getApiErrorMessage } from '@/lib/apiResponse';
+
+import { cn } from '@/utils/cn';
+import { toastLoadApiError } from '@/utils/apiErrorToast';
+import { formatIpv4Input, isValidIpv4 } from '@/utils/validators';
+import { masterService } from '@/features/masters/api/masters.api';
+
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
-import type { ColumnDef } from '@/types/ui.interfaces';
-import { PermissionGate } from '@/components/PermissionGate';
-import { PERMISSIONS } from '@/constants/permissions';
-import { cn } from '@/utils/cn';
-import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
-import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { formatIpv4Input, isValidIpv4 } from '@/utils/validators';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { PermissionGate } from '@/components/PermissionGate';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 
 function CustomMultiSelect({ label, options, value, onChange, disabled }: {
   label: string;
@@ -38,8 +44,8 @@ function CustomMultiSelect({ label, options, value, onChange, disabled }: {
   }, []);
 
   const selectedOptions = options.filter(opt => value.includes(opt.value));
-  const displayText = selectedOptions.length > 0 
-    ? selectedOptions.map(opt => opt.label).join(', ') 
+  const displayText = selectedOptions.length > 0
+    ? selectedOptions.map(opt => opt.label).join(', ')
     : label;
 
   const handleToggle = (val: string) => {
@@ -105,8 +111,6 @@ function CustomMultiSelect({ label, options, value, onChange, disabled }: {
   );
 }
 
-type DrawerMode = 'create' | 'edit' | 'view' | null;
-
 const AdminPcMasterPage: React.FC = () => {
   const [pcs, setPcs] = useState<ApiAdminPc[]>([]);
   const [lines, setLines] = useState<ApiLine[]>([]);
@@ -114,7 +118,7 @@ const AdminPcMasterPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Drawer & Modal States
-  const [drawerMode, setDrawerMode] = useState<DrawerMode>(null);
+  const [drawerMode, setDrawerMode] = useState<DrawerMode | null>(null);
   const [selectedItem, setSelectedItem] = useState<ApiAdminPc | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -151,10 +155,7 @@ const AdminPcMasterPage: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    void fetchLines();
-    fetchPcs();
-  }, []);
+  useEffect(() => { void fetchLines(); fetchPcs() }, []);
 
   const resetForm = () => {
     setFormData({
@@ -175,7 +176,7 @@ const AdminPcMasterPage: React.FC = () => {
 
   const handleOpenAddModal = () => {
     resetForm();
-    setDrawerMode('create');
+    setDrawerMode(DrawerMode.CREATE);
   };
 
   const handleOpenEdit = (item: ApiAdminPc) => {
@@ -184,11 +185,11 @@ const AdminPcMasterPage: React.FC = () => {
       name: item.name,
       code: item.code,
       ip_address: item.ip_address,
-      line_id: Array.isArray(item.line_id) ? item.line_id : (item.line_id ? [item.line_id as string] : []),
+      line_id: item.line_ids ?? [],
       description: item.description || '',
       status: item.status,
     });
-    setDrawerMode('edit');
+    setDrawerMode(DrawerMode.EDIT);
   };
 
   const handleOpenView = (item: ApiAdminPc) => {
@@ -197,11 +198,11 @@ const AdminPcMasterPage: React.FC = () => {
       name: item.name,
       code: item.code,
       ip_address: item.ip_address,
-      line_id: Array.isArray(item.line_id) ? item.line_id : (item.line_id ? [item.line_id as string] : []),
+      line_id: item.line_ids ?? [],
       description: item.description || '',
       status: item.status,
     });
-    setDrawerMode('view');
+    setDrawerMode(DrawerMode.VIEW);
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -324,8 +325,8 @@ const AdminPcMasterPage: React.FC = () => {
       header: 'Line',
       cell: ({ row }) => (
         <span className="text-gray-600 font-semibold">
-          {row.line?.name
-            ? `${row.line.name}${row.line.centre?.name ? ` (${row.line.centre.name})` : ''}`
+          {row.lines && row.lines.length > 0
+            ? row.lines.map((l) => l.name).join(', ')
             : '—'}
         </span>
       ),
@@ -380,42 +381,39 @@ const AdminPcMasterPage: React.FC = () => {
   const drawerOpen = drawerMode !== null;
 
   const drawerTitle =
-    drawerMode === 'create'
-      ? 'Add Admin PC'
-      : drawerMode === 'edit'
-        ? 'Edit Admin PC'
+    drawerMode === 'create' ? 'Add Admin PC'
+      : drawerMode === 'edit' ? 'Edit Admin PC'
         : 'Admin PC Details';
 
-  const drawerFooter =
-    drawerMode === 'view' ? (
-      <div className="flex items-center justify-end w-full">
-        <button
-          type="button"
-          onClick={closeDrawer}
-          className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
-        >
-          Close
-        </button>
-      </div>
-    ) : (
-      <div className="flex items-center justify-end gap-3 w-full">
-        <button
-          type="button"
-          onClick={closeDrawer}
-          className="px-6 py-2 border border-red-500 text-red-500 hover:bg-red-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          form="admin-pc-master-form"
-          disabled={isSubmitting}
-          className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60"
-        >
-          {isSubmitting ? 'Saving...' : 'Save'}
-        </button>
-      </div>
-    );
+  const drawerFooter = drawerMode === 'view' ? (
+    <div className="flex items-center justify-end w-full">
+      <button
+        type="button"
+        onClick={closeDrawer}
+        className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+      >
+        Close
+      </button>
+    </div>
+  ) : (
+    <div className="flex items-center justify-end gap-3 w-full">
+      <button
+        type="button"
+        onClick={closeDrawer}
+        className="px-6 py-2 border border-red-500 text-red-500 hover:bg-red-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        form="admin-pc-master-form"
+        disabled={isSubmitting}
+        className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60"
+      >
+        {isSubmitting ? 'Saving...' : 'Save'}
+      </button>
+    </div>
+  );
 
   const renderFormFields = () => (
     <div className="space-y-5 text-left">
@@ -467,22 +465,19 @@ const AdminPcMasterPage: React.FC = () => {
         <div>
           <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line <RequiredStar /></label>
           {isReadOnly ? (
-            <input
-              type="text"
-              readOnly
-              value={
-                Array.isArray(formData.line_id) && formData.line_id.length > 0
-                  ? formData.line_id
-                      .map((id) => {
-                        const line = lines.find((l) => l.id === id);
-                        if (!line) return id;
-                        return line.centre?.name ? `${line.name} (${line.centre.name})` : line.name;
-                      })
-                      .join(', ')
-                  : '—'
+            <div className="flex flex-wrap gap-1.5 min-h-10.5 px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl bg-neutral-50">
+              {selectedItem?.lines && selectedItem.lines.length > 0
+                ? selectedItem.lines.map((l) => (
+                  <span
+                    key={l.id}
+                    className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[12.5px] font-medium bg-neutral-100 text-neutral-800 border border-neutral-200/80"
+                  >
+                    {l.centre?.name ? `${l.name} (${l.centre.name})` : l.name}
+                  </span>
+                ))
+                : <span className="text-[#98a2b3] text-[13.5px]">—</span>
               }
-              className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
-            />
+            </div>
           ) : (
             <CustomMultiSelect
               label="Select Line(s)"
@@ -509,35 +504,19 @@ const AdminPcMasterPage: React.FC = () => {
         />
       </div>
 
-      <div className="flex items-center justify-between py-2 border-t border-b border-neutral-100">
-        <div className="flex flex-col text-left">
-          <span className="text-[14px] font-semibold text-[#344054]">Status</span>
-          <span className="text-[12.5px] text-[#667085]">Set the operational status of the admin PC</span>
-        </div>
-        <button
-          type="button"
-          disabled={isReadOnly}
-          onClick={() =>
-            setFormData({
-              ...formData,
-              status: formData.status === 'Active' ? 'Inactive' : 'Active',
-            })
-          }
-          className="focus:outline-none cursor-pointer disabled:opacity-50"
-          aria-label="Toggle status"
-        >
-          <div className={`relative w-13 h-7 rounded-full transition-colors duration-200 ease-in-out border ${formData.status === 'Active'
-            ? 'bg-[#171717] border-[#171717]'
-            : 'bg-[#f2f4f7] border-[#d0d5dd]'
-            }`}>
-            <div className={`absolute top-0.75 left-0.75 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${formData.status === 'Active' ? 'translate-x-6' : 'translate-x-0'
-              }`} />
-          </div>
-        </button>
-      </div>
+      {!isReadOnly && (
+        <ToggleSwitch
+          checked={formData.status === 'Active'}
+          onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
+        />
+      )}
 
       {drawerMode === 'view' && selectedItem && (
-        <div className="pt-2 space-y-3 text-[14px]">
+        <div className="pt-2 space-y-3 border-t border-neutral-100 text-[14px]">
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Record status</span>
+            <StatusBadge status={selectedItem.status} />
+          </div>
           <div className="flex justify-between gap-4">
             <span className="text-gray-400">Record ID</span>
             <span className="font-mono font-bold text-neutral-800">{selectedItem.id}</span>
