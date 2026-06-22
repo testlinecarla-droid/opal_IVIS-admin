@@ -5,9 +5,11 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 
 import { PERMISSIONS } from '@/constants/permissions';
 import { masterService } from '@/features/masters/api/masters.api';
+
 import type { ApiCharge } from '@/types/charge.interface';
 import type { ApiVehicle } from '@/types/vehicle.interface';
 import type { ApiCentre } from '@/types/center.interface';
+
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { toastLoadApiError } from '@/utils/apiErrorToast';
 
@@ -22,10 +24,13 @@ import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 
 const CATEGORY_OPTIONS = [
-  { label: 'Private', value: 'Private' },
-  { label: 'Commercial', value: 'Commercial' },
-  { label: 'Diplomatic', value: 'Diplomatic' },
-  { label: 'Government', value: 'Government' },
+  { label: 'Below 3 Tones – Less than 1500cc',  value: 'Below3T_Lt1500cc' },
+  { label: 'Below 3 Tones – 1500cc to 3000cc',  value: 'Below3T_1500To3000cc' },
+  { label: 'Below 3 Tones – 3000cc to 4500cc',  value: 'Below3T_3000To4500cc' },
+  { label: 'Below 3 Tones – Above 4500cc',       value: 'Below3T_Above4500cc' },
+  { label: 'Below 3 Tones – Tractor',            value: 'Below3T_Tractor' },
+  { label: '3 Tones – Below 5 Tones',            value: '3To5Tones' },
+  { label: '5 Tones and Above',                  value: 'Above5Tones' },
 ];
 
 const STATUS_OPTIONS = [
@@ -163,11 +168,7 @@ const ChargesMasterPage: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    void fetchCharges();
-    void fetchVehicles();
-    void fetchCentres();
-  }, []);
+  useEffect(() => { void fetchCharges(); void fetchVehicles(); void fetchCentres() }, []);
 
   const computedGrandTotal = useMemo(() => {
     const center = parseFloat(formData.center_charges) || 0;
@@ -398,8 +399,8 @@ const ChargesMasterPage: React.FC = () => {
 
   const drawerTitle =
     drawerMode === DrawerMode.CREATE ? 'Add Charge'
-    : drawerMode === DrawerMode.EDIT ? 'Edit Charge'
-    : 'Charge Details';
+      : drawerMode === DrawerMode.EDIT ? 'Edit Charge'
+        : 'Charge Details';
 
   const isReadOnly = drawerMode === DrawerMode.VIEW;
   const drawerOpen = drawerMode !== null;
@@ -626,7 +627,7 @@ const ChargesMasterPage: React.FC = () => {
           readOnly
           disabled
           value={`OMR ${isReadOnly && selectedItem ? Number(selectedItem.grand_total).toFixed(3) : computedGrandTotal}`}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50 font-bold"
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50 font-bold"
         />
       </div>
 
