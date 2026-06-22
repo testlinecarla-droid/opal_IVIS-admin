@@ -341,7 +341,7 @@ const VehicleRecordsPage: React.FC = () => {
                 value={cameraId}
                 onChange={(val) => setCameraId(val)}
                 options={cameras.map((c) => ({
-                  label: `${c.name} (${c.code})`,
+                  label: `${c.camera_name} (${c.code})`,
                   value: c.id,
                 }))}
               />
