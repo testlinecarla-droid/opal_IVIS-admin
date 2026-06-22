@@ -73,7 +73,7 @@ function CustomSelect({ label, options, value, onChange, error }: {
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          'flex items-center justify-between w-full bg-white border text-[#101828] text-sm font-semibold rounded-lg px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer',
+          'flex items-center justify-between w-full bg-white border text-[#101828] text-sm font-normal rounded-lg px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer',
           error ? 'border-red-500 ring-1 ring-red-500' : 'border-slate-200',
         )}
       >
