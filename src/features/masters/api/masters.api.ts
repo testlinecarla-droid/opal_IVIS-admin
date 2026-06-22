@@ -44,12 +44,22 @@ import type {
   UpdateTestPayload,
   TestListParams,
 } from '@/types/test.interface';
+import type {
+  ApiCharge,
+  CreateChargePayload,
+  UpdateChargePayload,
+  ChargeListParams,
+} from '@/types/charge.interface';
 
 export type {
   ApiTest,
   CreateTestPayload,
   UpdateTestPayload,
   TestListParams,
+  ApiCharge,
+  CreateChargePayload,
+  UpdateChargePayload,
+  ChargeListParams,
   ApiVehicle,
   CreateVehiclePayload,
   UpdateVehiclePayload,
@@ -291,6 +301,42 @@ export const masterService = {
 
     delete: async (id: string): Promise<void> => {
       await axiosInstance.delete(ENDPOINTS.PAYMENTS.BY_ID(id));
+    },
+  },
+  charges: {
+    getAll: async (params?: ChargeListParams): Promise<PaginatedResult<ApiCharge>> => {
+      const response = await axiosInstance.get<ApiEnvelope<ApiCharge[]>>(
+        ENDPOINTS.CHARGES.BASE,
+        { params }
+      );
+      return unwrapPaginated(response);
+    },
+
+    getById: async (id: string): Promise<ApiCharge> => {
+      const response = await axiosInstance.get<ApiEnvelope<ApiCharge>>(
+        ENDPOINTS.CHARGES.BY_ID(id)
+      );
+      return unwrapData(response);
+    },
+
+    create: async (data: CreateChargePayload): Promise<ApiCharge> => {
+      const response = await axiosInstance.post<ApiEnvelope<ApiCharge>>(
+        ENDPOINTS.CHARGES.BASE,
+        data
+      );
+      return unwrapData(response);
+    },
+
+    update: async (id: string, data: UpdateChargePayload): Promise<ApiCharge> => {
+      const response = await axiosInstance.patch<ApiEnvelope<ApiCharge>>(
+        ENDPOINTS.CHARGES.BY_ID(id),
+        data
+      );
+      return unwrapData(response);
+    },
+
+    delete: async (id: string): Promise<void> => {
+      await axiosInstance.delete(ENDPOINTS.CHARGES.BY_ID(id));
     },
   },
   tests: {

@@ -30,7 +30,7 @@ export function SideDrawer({
   showCloseButton = true,
 }: SideDrawerProps) {
   return (
-    <Drawer open={open} onOpenChange={onOpenChange} direction="right">
+    <Drawer open={open} onOpenChange={onOpenChange} direction="right" noBodyStyles>
       <DrawerContent className={cn('flex h-full flex-col', sizeClassName[size], className)}>
         <DrawerHeader className="flex flex-row items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
