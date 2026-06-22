@@ -1,5 +1,5 @@
 import { toast } from 'sonner';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, UserX } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 
 import { PERMISSIONS } from '@/constants/permissions';
@@ -32,6 +32,9 @@ const CameraMasterPage: React.FC = () => {
   const [selectedItem, setSelectedItem] = useState<ApiCamera | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const [showInactiveModal, setShowInactiveModal] = useState(false);
+  const [inactiveTarget, setInactiveTarget] = useState<ApiCamera | null>(null);
 
   const [formData, setFormData] = useState({
     camera_name: '',
@@ -209,6 +212,31 @@ const CameraMasterPage: React.FC = () => {
     }
   };
 
+  const openInactiveModal = (item: ApiCamera) => {
+    if (item.status !== 'Active') {
+      toast.info('Only active cameras can be set to inactive from this action.');
+      return;
+    }
+    setInactiveTarget(item);
+    setShowInactiveModal(true);
+  };
+
+  const confirmInactive = async () => {
+    if (!inactiveTarget) return;
+    setIsSubmitting(true);
+    try {
+      await masterService.cameras.update(inactiveTarget.id, { status: 'Inactive' });
+      setShowInactiveModal(false);
+      setInactiveTarget(null);
+      fetchCameras();
+      toast.success('Camera set to inactive successfully.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to update camera status.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const openDeleteModal = (id: string) => {
     setDeleteId(id);
     setShowDeleteModal(true);
@@ -303,6 +331,12 @@ const CameraMasterPage: React.FC = () => {
               label: 'Edit Record',
               icon: <Pencil className="w-4 h-4 text-slate-500" />,
               onClick: () => handleOpenEdit(item),
+            },
+            {
+              id: 'inactive',
+              label: 'Inactive',
+              icon: <UserX className="w-4 h-4 text-slate-500" />,
+              onClick: () => openInactiveModal(item),
             },
             {
               id: 'delete',
@@ -633,6 +667,17 @@ const CameraMasterPage: React.FC = () => {
         onConfirm={confirmDelete}
         title="Delete Camera Record"
         message="Are you sure you want to delete this record? This action cannot be undone."
+        isSubmitting={isSubmitting}
+      />
+
+      <ConfirmationModal
+        variant="warning"
+        isOpen={showInactiveModal}
+        onClose={() => { setShowInactiveModal(false); setInactiveTarget(null); }}
+        onConfirm={confirmInactive}
+        title="Inactive Camera"
+        message="Do you want to set this Camera to Inactive?"
+        confirmText="Yes, Inactive"
         isSubmitting={isSubmitting}
       />
     </div>

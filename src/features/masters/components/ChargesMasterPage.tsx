@@ -1,6 +1,6 @@
 import { cn } from '@/utils/cn';
 import { toast } from 'sonner';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, UserX } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 
 import { PERMISSIONS } from '@/constants/permissions';
@@ -19,6 +19,7 @@ import type { ColumnDef } from '@/types/ui.interfaces';
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { PermissionGate } from '@/components/PermissionGate';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
@@ -33,15 +34,6 @@ const CATEGORY_OPTIONS = [
   { label: '5 Tones and Above',                  value: 'Above5Tones' },
 ];
 
-const STATUS_OPTIONS = [
-  { label: 'Active', value: 'Active' },
-  { label: 'Inactive', value: 'Inactive' },
-];
-
-const ENABLED_OPTIONS = [
-  { label: 'Enabled', value: 'true' },
-  { label: 'Disabled', value: 'false' },
-];
 
 function CustomSelect({ label, options, value, onChange, disabled }: {
   label: string;
@@ -125,6 +117,9 @@ const ChargesMasterPage: React.FC = () => {
   const [selectedItem, setSelectedItem] = useState<ApiCharge | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const [showInactiveModal, setShowInactiveModal] = useState(false);
+  const [inactiveTarget, setInactiveTarget] = useState<ApiCharge | null>(null);
 
   const [formData, setFormData] = useState({
     centre_id: '',
@@ -285,6 +280,31 @@ const ChargesMasterPage: React.FC = () => {
     }
   };
 
+  const openInactiveModal = (item: ApiCharge) => {
+    if (item.status !== 'Active') {
+      toast.info('Only active charges can be set to inactive from this action.');
+      return;
+    }
+    setInactiveTarget(item);
+    setShowInactiveModal(true);
+  };
+
+  const confirmInactive = async () => {
+    if (!inactiveTarget) return;
+    setIsSubmitting(true);
+    try {
+      await masterService.charges.update(inactiveTarget.id, { status: 'Inactive' });
+      setShowInactiveModal(false);
+      setInactiveTarget(null);
+      void fetchCharges();
+      toast.success('Charge set to inactive successfully.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to update charge status.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const openDeleteModal = (id: string) => {
     setDeleteId(id);
     setShowDeleteModal(true);
@@ -383,6 +403,12 @@ const ChargesMasterPage: React.FC = () => {
               label: 'Edit Record',
               icon: <Pencil className="w-4 h-4 text-slate-500" />,
               onClick: () => handleOpenEdit(item),
+            },
+            {
+              id: 'inactive',
+              label: 'Inactive',
+              icon: <UserX className="w-4 h-4 text-slate-500" />,
+              onClick: () => openInactiveModal(item),
             },
             {
               id: 'delete',
@@ -578,48 +604,6 @@ const ChargesMasterPage: React.FC = () => {
 
       <div>
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
-          Active/Inactive <RequiredStar />
-        </label>
-        {isReadOnly ? (
-          <input
-            type="text"
-            readOnly
-            value={formData.status}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
-          />
-        ) : (
-          <CustomSelect
-            label="Select Status"
-            value={formData.status}
-            onChange={(val) => setFormData({ ...formData, status: val as 'Active' | 'Inactive' })}
-            options={STATUS_OPTIONS}
-          />
-        )}
-      </div>
-
-      <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
-          Enable/Disable
-        </label>
-        {isReadOnly ? (
-          <input
-            type="text"
-            readOnly
-            value={formData.is_enabled === 'true' ? 'Enabled' : 'Disabled'}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
-          />
-        ) : (
-          <CustomSelect
-            label="Select"
-            value={formData.is_enabled}
-            onChange={(val) => setFormData({ ...formData, is_enabled: val })}
-            options={ENABLED_OPTIONS}
-          />
-        )}
-      </div>
-
-      <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
           Grand Total (inc. VAT)
         </label>
         <input
@@ -630,6 +614,20 @@ const ChargesMasterPage: React.FC = () => {
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50 font-bold"
         />
       </div>
+
+      {!isReadOnly && (
+        <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
+          <div className="flex flex-col text-left">
+            <span className="text-[14px] font-semibold text-[#344054]">Active</span>
+            <span className="text-[12.5px] text-[#667085]">Set the operational status of this charge</span>
+          </div>
+          <ToggleSwitch
+            label=""
+            checked={formData.status === 'Active'}
+            onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
+          />
+        </div>
+      )}
 
       {/* View mode metadata */}
       {drawerMode === DrawerMode.VIEW && selectedItem && (
@@ -710,6 +708,17 @@ const ChargesMasterPage: React.FC = () => {
         onConfirm={confirmDelete}
         title="Delete Charge Record"
         message="Are you sure you want to delete this record? This action cannot be undone."
+        isSubmitting={isSubmitting}
+      />
+
+      <ConfirmationModal
+        variant="warning"
+        isOpen={showInactiveModal}
+        onClose={() => { setShowInactiveModal(false); setInactiveTarget(null); }}
+        onConfirm={confirmInactive}
+        title="Inactive Charge"
+        message="Do you want to set this Charge to Inactive?"
+        confirmText="Yes, Inactive"
         isSubmitting={isSubmitting}
       />
     </div>

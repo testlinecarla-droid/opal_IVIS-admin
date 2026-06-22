@@ -24,7 +24,7 @@ export function DataTable<TData>({
   showPagination = true,
   loading = false,
   onRowClick,
-  headerWeightClassName = "font-normal",
+  headerWeightClassName = "font-extrabold",
   cellWeightClassName = "font-medium",
   serverSidePagination = false,
   totalRows: totalRowsProp,
@@ -326,7 +326,7 @@ export function DataTable<TData>({
                       key={colId || idx}
                       onClick={() => isSortable && typeof col.accessorKey === 'string' && handleSort(col.accessorKey)}
                       className={cn(
-                        "px-6 py-3.5 text-[13px] text-[#344054] select-none",
+                        "px-6 py-3.5 text-[13px] text-[#0f172a] select-none font-extrabold",
                         headerWeightClassName,
                         isSortable ? "cursor-pointer" : ""
                       )}

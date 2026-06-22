@@ -1,21 +1,23 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { masterService } from '@/features/masters/api/masters.api';
-import type { ApiPayment } from '@/types/payment.interface';
-import { getApiErrorMessage } from '@/lib/apiResponse';
-import { toastLoadApiError } from '@/utils/apiErrorToast';
 import { toast } from 'sonner';
 import { Pencil, Trash2 } from 'lucide-react';
-import { DataTable } from '@/components/ui/DataTable';
-import { RowActions } from '@/components/ui/RowActions';
+import React, { useState, useEffect, useMemo } from 'react';
+
+import { DrawerMode } from '@/enum/common.enum';
 import type { ColumnDef } from '@/types/ui.interfaces';
-import { PermissionGate } from '@/components/PermissionGate';
+import type { ApiPayment } from '@/types/payment.interface';
+
+import { getApiErrorMessage } from '@/lib/apiResponse';
+import { toastLoadApiError } from '@/utils/apiErrorToast';
+import { masterService } from '@/features/masters/api/masters.api';
+
+import { DataTable } from '@/components/ui/DataTable';
 import { PERMISSIONS } from '@/constants/permissions';
-import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
-import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { RowActions } from '@/components/ui/RowActions';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-
-type DrawerMode = 'create' | 'edit' | 'view' | null;
+import { PermissionGate } from '@/components/PermissionGate';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 
 const PaymentMasterPage: React.FC = () => {
   const [payments, setPayments] = useState<ApiPayment[]>([]);
@@ -23,7 +25,7 @@ const PaymentMasterPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Drawer & Modal States
-  const [drawerMode, setDrawerMode] = useState<DrawerMode>(null);
+  const [drawerMode, setDrawerMode] = useState<DrawerMode | null>(null);
   const [selectedItem, setSelectedItem] = useState<ApiPayment | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -49,9 +51,7 @@ const PaymentMasterPage: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    fetchPayments();
-  }, []);
+  useEffect(() => { fetchPayments() }, []);
 
   const resetForm = () => {
     setFormData({
@@ -69,7 +69,7 @@ const PaymentMasterPage: React.FC = () => {
 
   const handleOpenAddModal = () => {
     resetForm();
-    setDrawerMode('create');
+    setDrawerMode(DrawerMode.CREATE);
   };
 
   const handleOpenEdit = (item: ApiPayment) => {
@@ -79,12 +79,12 @@ const PaymentMasterPage: React.FC = () => {
       code: item.code,
       status: item.status,
     });
-    setDrawerMode('edit');
+    setDrawerMode(DrawerMode.EDIT);
   };
 
   const handleOpenView = (item: ApiPayment) => {
     setSelectedItem(item);
-    setDrawerMode('view');
+    setDrawerMode(DrawerMode.VIEW);
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -169,38 +169,6 @@ const PaymentMasterPage: React.FC = () => {
       enableHiding: false,
     },
     {
-      id: 'payment_mode',
-      header: 'Payment Mode',
-      accessorKey: 'payment_mode',
-      cell: ({ value }) => <span className="text-gray-600 font-medium">{value || '—'}</span>,
-      enableSorting: true,
-    },
-    {
-      id: 'amount',
-      header: 'Amount',
-      accessorKey: 'amount',
-      cell: ({ value }) => (
-        <span className="text-gray-600 font-medium">
-          {value !== undefined && value !== null && value !== '' ? value : '—'}
-        </span>
-      ),
-      enableSorting: true,
-    },
-    {
-      id: 'type',
-      header: 'Type',
-      accessorKey: 'type',
-      cell: ({ value }) => <span className="text-gray-600 font-medium">{value || '—'}</span>,
-      enableSorting: true,
-    },
-    {
-      id: 'phoneNo',
-      header: 'Phone No',
-      accessorKey: 'phoneNo',
-      cell: ({ value }) => <span className="text-gray-600 font-medium">{value || '—'}</span>,
-      enableSorting: true,
-    },
-    {
       id: 'code',
       header: 'Code',
       accessorKey: 'code',
@@ -253,17 +221,15 @@ const PaymentMasterPage: React.FC = () => {
   ], []);
 
   const drawerTitle =
-    drawerMode === 'create'
-      ? 'Add Payment'
-      : drawerMode === 'edit'
-        ? 'Edit Payment'
+    drawerMode === DrawerMode.CREATE ? 'Add Payment'
+      : drawerMode === DrawerMode.EDIT ? 'Edit Payment'
         : 'Payment Details';
 
-  const isReadOnly = drawerMode === 'view';
+  const isReadOnly = drawerMode === DrawerMode.VIEW;
   const drawerOpen = drawerMode !== null;
 
   const drawerFooter =
-    drawerMode === 'view' ? (
+    drawerMode === DrawerMode.VIEW ? (
       <div className="flex items-center justify-end w-full">
         <button
           type="button"
@@ -336,7 +302,7 @@ const PaymentMasterPage: React.FC = () => {
         </div>
       )}
 
-      {drawerMode === 'view' && selectedItem && (
+      {drawerMode === DrawerMode.VIEW && selectedItem && (
         <div className="pt-2 space-y-3 border-t border-neutral-100 text-[14px]">
           <div className="flex justify-between gap-4">
             <span className="text-gray-400">Record status</span>
@@ -410,10 +376,10 @@ const PaymentMasterPage: React.FC = () => {
         bodyClassName="pt-6"
         footer={drawerFooter}
       >
-        {drawerMode === 'view' ? (
+        {drawerMode === DrawerMode.VIEW ? (
           renderFormFields()
         ) : (
-          <form id="payment-master-form" onSubmit={drawerMode === 'create' ? handleCreate : handleEditSave}>
+          <form id="payment-master-form" onSubmit={drawerMode === DrawerMode.CREATE ? handleCreate : handleEditSave}>
             {renderFormFields()}
           </form>
         )}

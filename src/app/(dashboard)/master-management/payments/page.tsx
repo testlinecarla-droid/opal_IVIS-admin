@@ -1,7 +1,7 @@
 "use client";
 
-import PaymentMasterPage from '@/features/masters/components/PaymentMasterPage';
+import PaymentTypeMasterPage from '@/features/masters/components/PaymentTypeMasterPage';
 
 export default function PaymentsMasterRoutePage() {
-  return <PaymentMasterPage />;
+  return <PaymentTypeMasterPage />;
 }

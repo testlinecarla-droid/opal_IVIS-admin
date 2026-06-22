@@ -1,5 +1,5 @@
 import { toast } from 'sonner';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, UserX } from 'lucide-react';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 
 import { DrawerMode } from '@/enum/common.enum';
@@ -122,6 +122,9 @@ const AdminPcMasterPage: React.FC = () => {
   const [selectedItem, setSelectedItem] = useState<ApiAdminPc | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const [showInactiveModal, setShowInactiveModal] = useState(false);
+  const [inactiveTarget, setInactiveTarget] = useState<ApiAdminPc | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -268,6 +271,31 @@ const AdminPcMasterPage: React.FC = () => {
     }
   };
 
+  const openInactiveModal = (item: ApiAdminPc) => {
+    if (item.status !== 'Active') {
+      toast.info('Only active records can be set to inactive from this action.');
+      return;
+    }
+    setInactiveTarget(item);
+    setShowInactiveModal(true);
+  };
+
+  const confirmInactive = async () => {
+    if (!inactiveTarget) return;
+    setIsSubmitting(true);
+    try {
+      await masterService.pcs.update(inactiveTarget.id, { status: 'Inactive' });
+      setShowInactiveModal(false);
+      setInactiveTarget(null);
+      fetchPcs();
+      toast.success('Admin PC set to inactive successfully.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to update Admin PC status.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const openDeleteModal = (id: string) => {
     setDeleteId(id);
     setShowDeleteModal(true);
@@ -363,6 +391,12 @@ const AdminPcMasterPage: React.FC = () => {
               label: 'Edit Record',
               icon: <Pencil className="w-4 h-4 text-slate-500" />,
               onClick: () => handleOpenEdit(item),
+            },
+            {
+              id: 'inactive',
+              label: 'Inactive',
+              icon: <UserX className="w-4 h-4 text-slate-500" />,
+              onClick: () => openInactiveModal(item),
             },
             {
               id: 'delete',
@@ -590,6 +624,20 @@ const AdminPcMasterPage: React.FC = () => {
         onConfirm={confirmDelete}
         title="Delete Admin PC"
         message="Are you sure you want to delete this record? This action cannot be undone."
+        isSubmitting={isSubmitting}
+      />
+
+      <ConfirmationModal
+        variant="warning"
+        isOpen={showInactiveModal}
+        onClose={() => {
+          setShowInactiveModal(false);
+          setInactiveTarget(null);
+        }}
+        onConfirm={confirmInactive}
+        title="Inactive Admin PC"
+        message="Do you want to set this Admin PC to Inactive?"
+        confirmText="Yes, Inactive"
         isSubmitting={isSubmitting}
       />
     </div>

@@ -50,8 +50,18 @@ import type {
   UpdateChargePayload,
   ChargeListParams,
 } from '@/types/charge.interface';
+import type {
+  ApiPaymentType,
+  CreatePaymentTypePayload,
+  UpdatePaymentTypePayload,
+  PaymentTypeListParams,
+} from '@/types/payment-type.interface';
 
 export type {
+  ApiPaymentType,
+  CreatePaymentTypePayload,
+  UpdatePaymentTypePayload,
+  PaymentTypeListParams,
   ApiTest,
   CreateTestPayload,
   UpdateTestPayload,
@@ -337,6 +347,42 @@ export const masterService = {
 
     delete: async (id: string): Promise<void> => {
       await axiosInstance.delete(ENDPOINTS.CHARGES.BY_ID(id));
+    },
+  },
+  paymentTypes: {
+    getAll: async (params?: PaymentTypeListParams): Promise<PaginatedResult<ApiPaymentType>> => {
+      const response = await axiosInstance.get<ApiEnvelope<ApiPaymentType[]>>(
+        ENDPOINTS.PAYMENT_TYPES.BASE,
+        { params }
+      );
+      return unwrapPaginated(response);
+    },
+
+    getById: async (id: string): Promise<ApiPaymentType> => {
+      const response = await axiosInstance.get<ApiEnvelope<ApiPaymentType>>(
+        ENDPOINTS.PAYMENT_TYPES.BY_ID(id)
+      );
+      return unwrapData(response);
+    },
+
+    create: async (data: CreatePaymentTypePayload): Promise<ApiPaymentType> => {
+      const response = await axiosInstance.post<ApiEnvelope<ApiPaymentType>>(
+        ENDPOINTS.PAYMENT_TYPES.BASE,
+        data
+      );
+      return unwrapData(response);
+    },
+
+    update: async (id: string, data: UpdatePaymentTypePayload): Promise<ApiPaymentType> => {
+      const response = await axiosInstance.patch<ApiEnvelope<ApiPaymentType>>(
+        ENDPOINTS.PAYMENT_TYPES.BY_ID(id),
+        data
+      );
+      return unwrapData(response);
+    },
+
+    delete: async (id: string): Promise<void> => {
+      await axiosInstance.delete(ENDPOINTS.PAYMENT_TYPES.BY_ID(id));
     },
   },
   tests: {
