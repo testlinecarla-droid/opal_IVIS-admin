@@ -357,17 +357,29 @@ const VehicleMasterPage: React.FC = () => {
         />
       </div>
 
-      <ToggleSwitch
-        checked={formData.status === 'Active'}
-        onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
-        disabled={isReadOnly}
-      />
+      {!isReadOnly && (
+        <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
+          <div className="flex flex-col text-left">
+            <span className="text-[14px] font-semibold text-[#344054]">Status</span>
+            <span className="text-[12.5px] text-[#667085]">Set the operational status of the vehicle</span>
+          </div>
+          <ToggleSwitch
+            label=""
+            checked={formData.status === 'Active'}
+            onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
+          />
+        </div>
+      )}
 
       {drawerMode === 'view' && selectedItem && (
         <div className="pt-2 space-y-3 border-t border-neutral-100 text-[14px]">
           <div className="flex justify-between gap-4">
             <span className="text-gray-400">Record status</span>
             <VehicleStatusBadge status={selectedItem.status} />
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Record ID</span>
+            <span className="font-mono font-bold text-neutral-800">{selectedItem.id}</span>
           </div>
           <div className="flex justify-between gap-4">
             <span className="text-gray-400">Vehicle ID</span>

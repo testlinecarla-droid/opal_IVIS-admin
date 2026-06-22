@@ -13,6 +13,7 @@ import { PERMISSIONS } from '@/constants/permissions';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 
 type DrawerMode = 'create' | 'edit' | 'view' | null;
 
@@ -321,35 +322,26 @@ const PaymentMasterPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
-        <div className="flex flex-col text-left">
-          <span className="text-[14px] font-semibold text-[#344054]">Status</span>
-          <span className="text-[12.5px] text-[#667085]">Set the operational status of the payment mode</span>
-        </div>
-        <button
-          type="button"
-          disabled={isReadOnly}
-          onClick={() =>
-            setFormData({
-              ...formData,
-              status: formData.status === 'Active' ? 'Inactive' : 'Active',
-            })
-          }
-          className="focus:outline-none cursor-pointer disabled:opacity-50"
-          aria-label="Toggle status"
-        >
-          <div className={`relative w-13 h-7 rounded-full transition-colors duration-200 ease-in-out border ${formData.status === 'Active'
-            ? 'bg-[#171717] border-[#171717]'
-            : 'bg-[#f2f4f7] border-[#d0d5dd]'
-            }`}>
-            <div className={`absolute top-0.75 left-0.75 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${formData.status === 'Active' ? 'translate-x-6' : 'translate-x-0'
-              }`} />
+      {!isReadOnly && (
+        <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
+          <div className="flex flex-col text-left">
+            <span className="text-[14px] font-semibold text-[#344054]">Status</span>
+            <span className="text-[12.5px] text-[#667085]">Set the operational status of the payment mode</span>
           </div>
-        </button>
-      </div>
+          <ToggleSwitch
+            label=""
+            checked={formData.status === 'Active'}
+            onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
+          />
+        </div>
+      )}
 
       {drawerMode === 'view' && selectedItem && (
         <div className="pt-2 space-y-3 border-t border-neutral-100 text-[14px]">
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Record status</span>
+            <StatusBadge status={selectedItem.status} />
+          </div>
           <div className="flex justify-between gap-4">
             <span className="text-gray-400">Record ID</span>
             <span className="font-mono font-bold text-neutral-800">{selectedItem.id}</span>
