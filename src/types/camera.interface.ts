@@ -3,11 +3,19 @@ import type { ApiLine } from './line.interface';
 export interface ApiCamera {
   id: string;
   camera_id: number;
-  name: string;
+  camera_name: string;
   code: string;
-  type: string;
   line_id: string;
   line?: ApiLine;
+  ip_address: string;
+  port: number;
+  username?: string;
+  password?: string;
+  integration_method?: 'ftp' | 'http';
+  ftp_directory?: string;
+  is_online: boolean;
+  last_event_at?: string;
+  last_health_check?: string;
   description?: string;
   status: 'Active' | 'Inactive';
   created_by?: string;
@@ -16,19 +24,29 @@ export interface ApiCamera {
 }
 
 export interface CreateCameraPayload {
-  name: string;
+  camera_name: string;
   code: string;
-  type: string;
   line_id: string;
+  ip_address: string;
+  port: number;
+  username?: string;
+  password?: string;
+  integration_method?: 'ftp' | 'http';
+  ftp_directory?: string;
   description?: string;
   status?: 'Active' | 'Inactive';
 }
 
 export interface UpdateCameraPayload {
-  name?: string;
+  camera_name?: string;
   code?: string;
-  type?: string;
   line_id?: string;
+  ip_address?: string;
+  port?: number;
+  username?: string;
+  password?: string;
+  integration_method?: 'ftp' | 'http';
+  ftp_directory?: string;
   description?: string;
   status?: 'Active' | 'Inactive';
 }

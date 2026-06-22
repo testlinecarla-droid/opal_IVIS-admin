@@ -1,26 +1,26 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { masterService } from '@/features/masters/api/masters.api';
-import type { ApiCamera } from '@/types/camera.interface';
-import type { ApiLine } from '@/types/line.interface';
-import { getApiErrorMessage } from '@/lib/apiResponse';
-import { toastLoadApiError } from '@/utils/apiErrorToast';
 import { toast } from 'sonner';
 import { Pencil, Trash2 } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+
+import { PERMISSIONS } from '@/constants/permissions';
+
+import { DrawerMode } from '@/enum/common.enum';
+import type { ApiLine } from '@/types/line.interface';
+import type { ColumnDef } from '@/types/ui.interfaces';
+import type { ApiCamera } from '@/types/camera.interface';
+
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
-import type { ColumnDef } from '@/types/ui.interfaces';
-import { PermissionGate } from '@/components/PermissionGate';
-import { PERMISSIONS } from '@/constants/permissions';
-import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
-import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { PermissionGate } from '@/components/PermissionGate';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 
-const CAMERA_TYPE_OPTIONS = [
-  { label: 'ANPR', value: 'ANPR' },
-  { label: 'CCTV', value: 'CCTV' },
-];
-type DrawerMode = 'create' | 'edit' | 'view' | null;
+import { getApiErrorMessage } from '@/lib/apiResponse';
+import { toastLoadApiError } from '@/utils/apiErrorToast';
+import { masterService } from '@/features/masters/api/masters.api';
 
 const CameraMasterPage: React.FC = () => {
   const [cameras, setCameras] = useState<ApiCamera[]>([]);
@@ -28,20 +28,29 @@ const CameraMasterPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Drawer & Modal States
-  const [drawerMode, setDrawerMode] = useState<DrawerMode>(null);
+  const [drawerMode, setDrawerMode] = useState<DrawerMode | null>(null);
   const [selectedItem, setSelectedItem] = useState<ApiCamera | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
-    name: '',
+    camera_name: '',
     code: '',
-    type: '',
     line_id: '',
+    ip_address: '',
+    port: 80,
+    username: '',
+    password: '',
+    integration_method: 'ftp' as 'ftp' | 'http',
+    ftp_directory: '',
     description: '',
     status: 'Active' as 'Active' | 'Inactive',
   });
+
+  const INTEGRATION_METHOD_OPTIONS = [
+    { label: 'FTP', value: 'ftp' },
+    { label: 'HTTP', value: 'http' },
+  ];
 
   const activeLines = lines.filter((line) => line.status === 'Active');
   const lineSelectOptions = activeLines.map((line) => ({
@@ -49,7 +58,6 @@ const CameraMasterPage: React.FC = () => {
     value: line.id,
   }));
 
-  // Fetch active lines for dropdown select options
   const fetchLines = async () => {
     try {
       const response = await masterService.lines.getAll({ nonPaginated: true });
@@ -59,13 +67,10 @@ const CameraMasterPage: React.FC = () => {
     }
   };
 
-  // Fetch cameras
   const fetchCameras = async () => {
     setIsLoading(true);
     try {
-      const result = await masterService.cameras.getAll({
-        limit: 1000, // Load all at once for seamless local searching & paging
-      });
+      const result = await masterService.cameras.getAll({ limit: 1000 });
       setCameras(result.data);
     } catch (err) {
       toastLoadApiError(err, 'Failed to retrieve Camera records.');
@@ -74,17 +79,19 @@ const CameraMasterPage: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    fetchLines();
-    fetchCameras();
-  }, []);
+  useEffect(() => { fetchLines(); fetchCameras() }, []);
 
   const resetForm = () => {
     setFormData({
-      name: '',
+      camera_name: '',
       code: '',
-      type: '',
       line_id: '',
+      ip_address: '',
+      port: 80,
+      username: '',
+      password: '',
+      integration_method: 'ftp' as 'ftp' | 'http',
+      ftp_directory: '',
       description: '',
       status: 'Active',
     });
@@ -98,53 +105,64 @@ const CameraMasterPage: React.FC = () => {
 
   const handleOpenAddModal = () => {
     resetForm();
-    setDrawerMode('create');
+    setDrawerMode(DrawerMode.CREATE);
   };
 
   const handleOpenEdit = (item: ApiCamera) => {
     setSelectedItem(item);
     setFormData({
-      name: item.name,
+      camera_name: item.camera_name,
       code: item.code,
-      type: item.type,
       line_id: item.line_id,
+      ip_address: item.ip_address,
+      port: item.port,
+      username: item.username ?? '',
+      password: item.password ?? '',
+      integration_method: (item.integration_method ?? 'ftp') as 'ftp' | 'http',
+      ftp_directory: item.ftp_directory || '',
       description: item.description || '',
       status: item.status,
     });
-    setDrawerMode('edit');
+    setDrawerMode(DrawerMode.EDIT);
   };
 
   const handleOpenView = (item: ApiCamera) => {
     setSelectedItem(item);
     setFormData({
-      name: item.name,
+      camera_name: item.camera_name,
       code: item.code,
-      type: item.type,
       line_id: item.line_id,
+      ip_address: item.ip_address,
+      port: item.port,
+      username: item.username ?? '',
+      password: item.password ?? '',
+      integration_method: (item.integration_method ?? 'ftp') as 'ftp' | 'http',
+      ftp_directory: item.ftp_directory || '',
       description: item.description || '',
       status: item.status,
     });
-    setDrawerMode('view');
+    setDrawerMode(DrawerMode.VIEW);
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.type) {
-      toast.error('Please select a camera type.');
-      return;
-    }
-    if (!formData.line_id) {
-      toast.error('Please select a line.');
+    if (!formData.line_id) { toast.error('Please select a line.'); return; }
+    if (formData.integration_method === 'ftp' && !formData.ftp_directory.trim()) {
+      toast.error('FTP Directory is required when integration method is FTP.');
       return;
     }
     setIsSubmitting(true);
-
     try {
       await masterService.cameras.create({
-        name: formData.name.trim(),
+        camera_name: formData.camera_name.trim(),
         code: formData.code.trim(),
-        type: formData.type.trim(),
         line_id: formData.line_id,
+        ip_address: formData.ip_address.trim(),
+        port: Number(formData.port),
+        username: formData.username.trim(),
+        password: formData.password,
+        integration_method: formData.integration_method,
+        ftp_directory: formData.ftp_directory.trim() || undefined,
         description: formData.description.trim() || undefined,
         status: formData.status,
       });
@@ -161,22 +179,23 @@ const CameraMasterPage: React.FC = () => {
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
-    if (!formData.type) {
-      toast.error('Please select a camera type.');
-      return;
-    }
-    if (!formData.line_id) {
-      toast.error('Please select a line.');
+    if (!formData.line_id) { toast.error('Please select a line.'); return; }
+    if (formData.integration_method === 'ftp' && !formData.ftp_directory.trim()) {
+      toast.error('FTP Directory is required when integration method is FTP.');
       return;
     }
     setIsSubmitting(true);
-
     try {
       await masterService.cameras.update(selectedItem.id, {
-        name: formData.name.trim(),
+        camera_name: formData.camera_name.trim(),
         code: formData.code.trim(),
-        type: formData.type.trim(),
         line_id: formData.line_id,
+        ip_address: formData.ip_address.trim(),
+        port: Number(formData.port),
+        username: formData.username.trim(),
+        password: formData.password,
+        integration_method: formData.integration_method,
+        ftp_directory: formData.ftp_directory.trim() || undefined,
         description: formData.description.trim() || undefined,
         status: formData.status,
       });
@@ -219,11 +238,14 @@ const CameraMasterPage: React.FC = () => {
     }
   };
 
+  const inputClass = 'w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm';
+  const readOnlyClass = 'w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50';
+
   const columns = useMemo<ColumnDef<ApiCamera>[]>(() => [
     {
-      id: 'name',
+      id: 'camera_name',
       header: 'Name',
-      accessorKey: 'name',
+      accessorKey: 'camera_name',
       cell: ({ value }) => <span className="font-semibold text-gray-900">{value}</span>,
       enableSorting: true,
       enableHiding: false,
@@ -236,16 +258,22 @@ const CameraMasterPage: React.FC = () => {
       enableSorting: true,
     },
     {
-      id: 'type',
-      header: 'Type',
-      accessorKey: 'type',
-      cell: ({ value }) => <span className="text-gray-600 font-medium font-mono">{value}</span>,
-      enableSorting: true,
-    },
-    {
       id: 'line',
       header: 'Line',
-      cell: ({ row }) => <span className="text-gray-600 font-semibold">{row.line?.name || '—'}</span>,
+      cell: ({ row }) => (
+        <span className="text-gray-600 font-semibold">
+          {row.line?.name
+            ? `${row.line.name}${row.line.centre?.name ? ` (${row.line.centre.name})` : ''}`
+            : '—'}
+        </span>
+      ),
+      enableSorting: false,
+    },
+    {
+      id: 'ip_address',
+      header: 'IP Address',
+      accessorKey: 'ip_address',
+      cell: ({ value }) => <span className="font-mono text-gray-600 text-[13px]">{value || '—'}</span>,
       enableSorting: false,
     },
     {
@@ -259,11 +287,7 @@ const CameraMasterPage: React.FC = () => {
       id: 'created_at',
       header: 'Created',
       accessorKey: 'created_at',
-      cell: ({ value }) => (
-        <span className="text-gray-600 font-medium">
-          {formatDate(value)}
-        </span>
-      ),
+      cell: ({ value }) => <span className="text-gray-600 font-medium">{formatDate(value)}</span>,
       enableSorting: true,
     },
     {
@@ -294,48 +318,46 @@ const CameraMasterPage: React.FC = () => {
   ], []);
 
   const drawerTitle =
-    drawerMode === 'create'
-      ? 'Add Camera'
-      : drawerMode === 'edit'
-        ? 'Edit Camera'
-        : 'Camera Details';
+    drawerMode === DrawerMode.CREATE ? 'Add Camera' :
+      drawerMode === DrawerMode.EDIT ? 'Edit Camera' :
+        'Camera Details';
 
-  const isReadOnly = drawerMode === 'view';
+  const isReadOnly = drawerMode === DrawerMode.VIEW;
   const drawerOpen = drawerMode !== null;
 
-  const drawerFooter =
-    drawerMode === 'view' ? (
-      <div className="flex items-center justify-end w-full">
-        <button
-          type="button"
-          onClick={closeDrawer}
-          className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
-        >
-          Close
-        </button>
-      </div>
-    ) : (
-      <div className="flex items-center justify-end gap-3 w-full">
-        <button
-          type="button"
-          onClick={closeDrawer}
-          className="px-6 py-2 border border-red-500 text-red-500 hover:bg-red-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          form="camera-master-form"
-          disabled={isSubmitting}
-          className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60"
-        >
-          {isSubmitting ? 'Saving...' : 'Save'}
-        </button>
-      </div>
-    );
+  const drawerFooter = drawerMode === DrawerMode.VIEW ? (
+    <div className="flex items-center justify-end w-full">
+      <button
+        type="button"
+        onClick={closeDrawer}
+        className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+      >
+        Close
+      </button>
+    </div>
+  ) : (
+    <div className="flex items-center justify-end gap-3 w-full">
+      <button
+        type="button"
+        onClick={closeDrawer}
+        className="px-6 py-2 border border-red-500 text-red-500 hover:bg-red-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        form="camera-master-form"
+        disabled={isSubmitting}
+        className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60"
+      >
+        {isSubmitting ? 'Saving...' : 'Save'}
+      </button>
+    </div>
+  );
 
   const renderFormFields = () => (
     <div className="space-y-5">
+      {/* Row 1: Name + Code */}
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
@@ -343,10 +365,10 @@ const CameraMasterPage: React.FC = () => {
             type="text"
             required
             readOnly={isReadOnly}
-            placeholder="Enter name"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+            placeholder={isReadOnly ? '' : 'e.g. Gate 1 ANPR'}
+            value={formData.camera_name}
+            onChange={(e) => setFormData({ ...formData, camera_name: e.target.value })}
+            className={isReadOnly ? readOnlyClass : inputClass}
           />
         </div>
         <div>
@@ -355,98 +377,194 @@ const CameraMasterPage: React.FC = () => {
             type="text"
             required
             readOnly={isReadOnly}
-            placeholder="Enter code"
+            placeholder={isReadOnly ? '' : 'e.g. CAM01'}
             value={formData.code}
             onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+            className={isReadOnly ? readOnlyClass : inputClass}
           />
         </div>
       </div>
 
+      {/* Row 2: Line */}
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line <RequiredStar /></label>
+        {isReadOnly ? (
+          <input
+            type="text"
+            readOnly
+            value={
+              selectedItem?.line?.name
+                ? `${selectedItem.line.name}${selectedItem.line.centre?.name ? ` (${selectedItem.line.centre.name})` : ''}`
+                : formData.line_id
+            }
+            className={readOnlyClass}
+          />
+        ) : (
+          <CustomSelect
+            label="Select Line"
+            value={formData.line_id}
+            onChange={(val) => setFormData({ ...formData, line_id: val })}
+            options={lineSelectOptions}
+          />
+        )}
+      </div>
+
+      {/* Row 3: IP Address + Port */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Type <RequiredStar /></label>
-          {isReadOnly ? (
-            <input
-              type="text"
-              readOnly
-              value={formData.type}
-              className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
-            />
-          ) : (
-            <CustomSelect
-              label="Select Type"
-              value={formData.type}
-              onChange={(val) => setFormData({ ...formData, type: val })}
-              options={CAMERA_TYPE_OPTIONS}
-            />
-          )}
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">IP Address <RequiredStar /></label>
+          <input
+            type="text"
+            required
+            readOnly={isReadOnly}
+            placeholder={isReadOnly ? '' : '192.168.1.100'}
+            value={formData.ip_address}
+            onChange={(e) => setFormData({ ...formData, ip_address: e.target.value })}
+            className={isReadOnly ? readOnlyClass : inputClass}
+          />
         </div>
         <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line <RequiredStar /></label>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Port <RequiredStar /></label>
+          <input
+            type="number"
+            required
+            readOnly={isReadOnly}
+            min={1}
+            max={65535}
+            placeholder={isReadOnly ? '' : '80'}
+            value={formData.port}
+            onChange={(e) => setFormData({ ...formData, port: Number(e.target.value) })}
+            className={isReadOnly ? readOnlyClass : inputClass}
+          />
+        </div>
+      </div>
+
+      {/* Row 4: Username + Password */}
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Username</label>
+          <input
+            type="text"
+            readOnly={isReadOnly}
+            autoComplete="off"
+            placeholder={isReadOnly ? '' : 'admin'}
+            value={formData.username}
+            onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+            className={isReadOnly ? readOnlyClass : inputClass}
+          />
+        </div>
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Password</label>
           {isReadOnly ? (
-            <input
-              type="text"
-              readOnly
-              value={
-                selectedItem?.line?.name
-                  ? `${selectedItem.line.name}${selectedItem.line.centre?.name ? ` (${selectedItem.line.centre.name})` : ''}`
-                  : formData.line_id
-              }
-              className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
-            />
+            <input type="text" readOnly value={formData.password ? '••••••••' : '—'} className={readOnlyClass} />
           ) : (
-            <CustomSelect
-              label="Select Line"
-              value={formData.line_id}
-              onChange={(val) => setFormData({ ...formData, line_id: val })}
-              options={lineSelectOptions}
+            <input
+              type="password"
+              autoComplete="new-password"
+              placeholder="Enter password"
+              value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              className={inputClass}
             />
           )}
         </div>
       </div>
 
+      {/* Row 5: Integration Method */}
+      <div>
+        {isReadOnly ? (
+          <>
+            <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Integration Method</label>
+            <input
+              type="text"
+              readOnly
+              value={formData.integration_method.toUpperCase()}
+              className={readOnlyClass}
+            />
+          </>
+        ) : (
+          <CustomSelect
+            label="Integration Method"
+            options={INTEGRATION_METHOD_OPTIONS}
+            value={formData.integration_method}
+            onChange={(val) => setFormData({
+              ...formData,
+              integration_method: val as 'ftp' | 'http',
+              ftp_directory: val === 'http' ? '' : formData.ftp_directory,
+            })}
+          />
+        )}
+      </div>
+
+      {/* Row 6: FTP Directory — only when FTP is selected */}
+      {(formData.integration_method === 'ftp' || (isReadOnly && formData.ftp_directory)) && (
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+            FTP Directory {!isReadOnly && <RequiredStar />}
+          </label>
+          <input
+            type="text"
+            readOnly={isReadOnly}
+            placeholder={isReadOnly ? '' : '/cameras/gate1'}
+            value={formData.ftp_directory}
+            onChange={(e) => setFormData({ ...formData, ftp_directory: e.target.value })}
+            className={isReadOnly ? readOnlyClass : inputClass}
+          />
+        </div>
+      )}
+
+      {/* Row 7: Description */}
       <div>
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Description</label>
         <textarea
           readOnly={isReadOnly}
-          placeholder="Enter description"
+          placeholder={isReadOnly ? '' : 'Enter description'}
           value={formData.description}
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
           rows={3}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm resize-none disabled:bg-neutral-50"
+          className={`${isReadOnly ? readOnlyClass : inputClass} resize-none`}
         />
       </div>
 
-      <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
-        <div className="flex flex-col text-left">
-          <span className="text-[14px] font-semibold text-[#344054]">Status</span>
-          <span className="text-[12.5px] text-[#667085]">Set the operational status of the camera</span>
-        </div>
-        <button
-          type="button"
-          disabled={isReadOnly}
-          onClick={() =>
-            setFormData({
-              ...formData,
-              status: formData.status === 'Active' ? 'Inactive' : 'Active',
-            })
-          }
-          className="focus:outline-none cursor-pointer disabled:opacity-50"
-          aria-label="Toggle status"
-        >
-          <div className={`relative w-13 h-7 rounded-full transition-colors duration-200 ease-in-out border ${formData.status === 'Active'
-            ? 'bg-[#171717] border-[#171717]'
-            : 'bg-[#f2f4f7] border-[#d0d5dd]'
-            }`}>
-            <div className={`absolute top-0.75 left-0.75 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${formData.status === 'Active' ? 'translate-x-6' : 'translate-x-0'
-              }`} />
+      {/* Row 8: Status toggle (hidden in view) */}
+      {!isReadOnly && (
+        <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
+          <div className="flex flex-col text-left">
+            <span className="text-[14px] font-semibold text-[#344054]">Status</span>
+            <span className="text-[12.5px] text-[#667085]">Set the operational status of the camera</span>
           </div>
-        </button>
-      </div>
+          <ToggleSwitch
+            label=""
+            checked={formData.status === 'Active'}
+            onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
+          />
+        </div>
+      )}
 
-      {drawerMode === 'view' && selectedItem && (
+      {/* Metadata (view only) */}
+      {drawerMode === DrawerMode.VIEW && selectedItem && (
         <div className="pt-2 space-y-3 border-t border-neutral-100 text-[14px]">
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Record status</span>
+            <StatusBadge status={selectedItem.status} />
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Online status</span>
+            <StatusBadge status={selectedItem.is_online ? 'Active' : 'Inactive'} />
+          </div>
+          {selectedItem.last_event_at && (
+            <div className="flex justify-between gap-4">
+              <span className="text-gray-400">Last Event</span>
+              <span className="text-neutral-700">{formatDate(selectedItem.last_event_at)}</span>
+            </div>
+          )}
+          {selectedItem.last_health_check && (
+            <div className="flex justify-between gap-4">
+              <span className="text-gray-400">Last Health Check</span>
+              <span className="text-neutral-700">{formatDate(selectedItem.last_health_check)}</span>
+            </div>
+          )}
           <div className="flex justify-between gap-4">
             <span className="text-gray-400">Record ID</span>
             <span className="font-mono font-bold text-neutral-800">{selectedItem.id}</span>
@@ -472,7 +590,7 @@ const CameraMasterPage: React.FC = () => {
         loading={isLoading}
         showColumnVisibility={false}
         searchPlaceholder="Search by"
-        animatedSearchHints={['Name', 'Code', 'Type', 'Line', 'Status']}
+        animatedSearchHints={['Name', 'Code', 'Type', 'Status']}
         defaultPageSize={8}
         onRowClick={handleOpenView}
         rightElement={
@@ -492,19 +610,17 @@ const CameraMasterPage: React.FC = () => {
 
       <SideDrawer
         open={drawerOpen}
-        onOpenChange={(open) => {
-          if (!open) closeDrawer();
-        }}
+        onOpenChange={(open) => { if (!open) closeDrawer(); }}
         title={drawerTitle}
         size="md"
         showCloseButton={false}
         bodyClassName="pt-6"
         footer={drawerFooter}
       >
-        {drawerMode === 'view' ? (
+        {drawerMode === DrawerMode.VIEW ? (
           renderFormFields()
         ) : (
-          <form id="camera-master-form" onSubmit={drawerMode === 'create' ? handleCreate : handleEditSave}>
+          <form id="camera-master-form" onSubmit={drawerMode === DrawerMode.CREATE ? handleCreate : handleEditSave}>
             {renderFormFields()}
           </form>
         )}
@@ -513,10 +629,7 @@ const CameraMasterPage: React.FC = () => {
       <ConfirmationModal
         variant="danger"
         isOpen={showDeleteModal}
-        onClose={() => {
-          setShowDeleteModal(false);
-          setDeleteId(null);
-        }}
+        onClose={() => { setShowDeleteModal(false); setDeleteId(null); }}
         onConfirm={confirmDelete}
         title="Delete Camera Record"
         message="Are you sure you want to delete this record? This action cannot be undone."
