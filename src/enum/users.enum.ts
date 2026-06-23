@@ -1,1 +1,7 @@
-export type UserFormFieldKey = 'user_code' | 'password' | 'confirmPassword' | 'role' | 'line';
+export enum UserFormFieldKey {
+    USER_CODE = 'user_code',
+    PASSWORD = 'password',
+    CONFIRM_PASSWORD = 'confirmPassword',
+    ROLE = 'role',
+    LINE = 'line'
+}
