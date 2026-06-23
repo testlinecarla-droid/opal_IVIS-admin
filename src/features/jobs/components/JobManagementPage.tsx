@@ -596,11 +596,11 @@ const JobManagementPage: React.FC = () => {
     }
   };
 
-  const columns = [
+  const columns: import('@/types/ui.interfaces').ColumnDef<JobListItem>[] = [
     {
       header: 'Job ID',
       accessorKey: 'displayId',
-      cell: ({ row }: any) => (
+      cell: ({ row }) => (
         <span className="underline text-gray-900 hover:text-gray-600 transition-colors font-semibold">
           {row.displayId}
         </span>
@@ -639,7 +639,7 @@ const JobManagementPage: React.FC = () => {
       id: 'action',
       enableSorting: false,
       enableHiding: false,
-      cell: ({ row }: any) => (
+      cell: ({ row }) => (
         <div
           className="flex items-center justify-end gap-3"
           onClick={(e) => e.stopPropagation()}
@@ -736,7 +736,7 @@ const JobManagementPage: React.FC = () => {
         showColumnVisibility={false}
         searchPlaceholder="Search by"
         animatedSearchHints={['Vehicle', 'Customer', 'Center', 'Line', 'Source']}
-        onRowClick={(job: any) => {
+        onRowClick={(job: JobListItem) => {
           navigate(ROUTES.JOB_DETAIL.replace(':id', job.id));
         }}
         leftElement={

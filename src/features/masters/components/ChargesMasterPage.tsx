@@ -421,7 +421,7 @@ const ChargesMasterPage: React.FC = () => {
         />
       ),
     },
-  ], [vehicles]);
+  ], []);
 
   const drawerTitle =
     drawerMode === DrawerMode.CREATE ? 'Add Charge'

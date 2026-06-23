@@ -13,15 +13,7 @@ export function getAdminPcLineIds(pc: ApiAdminPc): string[] {
     ids.add(String(value));
   };
 
-  if (Array.isArray(pc.line_id)) {
-    pc.line_id.forEach((id) => add(id));
-  } else {
-    add(pc.line_id);
-  }
-
   pc.line_ids?.forEach((id) => add(id));
-  add(pc.line?.id);
-  add(pc.line?.line_id);
 
   pc.lines?.forEach((line) => {
     add(line.id);
@@ -37,9 +29,6 @@ export function getLineMatchKeys(line: ApiLine): string[] {
 
 function getAdminPcLineNames(pc: ApiAdminPc): string[] {
   const names = new Set<string>();
-
-  if (pc.line?.name) names.add(pc.line.name);
-  if (pc.line?.code) names.add(pc.line.code);
 
   pc.lines?.forEach((line) => {
     if (line.name) names.add(line.name);

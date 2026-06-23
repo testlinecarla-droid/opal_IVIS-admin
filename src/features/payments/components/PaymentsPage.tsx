@@ -8,6 +8,7 @@ import { FilterDropdown } from '@/components/ui/FilterDropdown';
 import { PaymentTransactionDrawer } from '@/features/payments/components/PaymentTransactionDrawer';
 import { customerTransactionService } from '@/features/customers/api/customers.api';
 import { usePaymentTransactions } from '@/features/payments/hooks/usePaymentTransactions';
+import type { PaymentTransactionListItem } from '@/features/payments/types';
 import { emptyPaymentForm, type PaymentFormState } from '@/features/payments/types';
 import { useIntake } from '@/features/intake/IntakeContext';
 import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
@@ -19,7 +20,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 const PaymentsPage: React.FC = () => {
   const [showNewDrawer, setShowNewDrawer] = useState(false);
   const [paymentForm, setPaymentForm] = useState<PaymentFormState>(emptyPaymentForm);
-  const [activeFilters, setActiveFilters] = useState<Record<string, unknown>>({
+  const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({
     mode: [],
     type: [],
   });
@@ -30,7 +31,7 @@ const PaymentsPage: React.FC = () => {
   });
   const paymentsApi = usePaymentTransactions();
 
-  const columns = useMemo<ColumnDef<any>[]>(() => [
+  const columns = useMemo<ColumnDef<PaymentTransactionListItem>[]>(() => [
     {
       id: 'displayId',
       header: 'Transaction ID',

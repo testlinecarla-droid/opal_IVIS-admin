@@ -12,6 +12,7 @@ const RopManagementPage: React.FC = () => {
 
   useEffect(() => {
     rop.setPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
 
   useEffect(() => {
@@ -31,7 +32,8 @@ const RopManagementPage: React.FC = () => {
       : [];
   }, [activeTab, rop.items]);
 
-  const columns = useMemo<ColumnDef<any>[]>(() => [
+  type RopRow = { id: string; time: string; message: string; status: string };
+  const columns = useMemo<ColumnDef<RopRow>[]>(() => [
     {
       id: 'id',
       header: 'ID',
@@ -73,7 +75,7 @@ const RopManagementPage: React.FC = () => {
         searchPlaceholder="Search By"
         animatedSearchHints={['Message', 'Status', 'ID']}
         leftElement={
-          <div className="flex flex-row bg-white rounded-xl border border-neutral-200 overflow-hidden h-[38px] shrink-0">
+          <div className="flex flex-row bg-white rounded-xl border border-neutral-200 overflow-hidden h-9.5 shrink-0">
             {(['Vehicle Fetch', 'Job Submission'] as const).map((tab) => (
               <button
                 key={tab}

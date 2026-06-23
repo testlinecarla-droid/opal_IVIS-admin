@@ -856,7 +856,7 @@ const UsersPage: React.FC = () => {
                   setFormData({ ...formData, role: val });
                   clearUserFieldError('role');
                 }}
-                options={rolesHook.roleOptions.map((r: any) => ({ label: r, value: r }))}
+                options={rolesHook.roleOptions.map((r: string) => ({ label: r, value: r }))}
               />
             ) : (
               <input
@@ -969,7 +969,7 @@ const UsersPage: React.FC = () => {
                     setFormData({ ...formData, role: val });
                     clearUserFieldError('role');
                   }}
-                  options={rolesHook.roleOptions.map((r: any) => ({ label: r, value: r }))}
+                  options={rolesHook.roleOptions.map((r: string) => ({ label: r, value: r }))}
                 />
               ) : (
                 <input

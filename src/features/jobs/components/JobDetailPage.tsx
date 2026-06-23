@@ -65,11 +65,12 @@ const JobDetailPage: React.FC = () => {
   };
 
   // Payment tables configuration
-  const paymentColumns = [
+  interface PaymentRow { paymentId: string; payDate: string; paymentType: string; charges: string; vat: string; grandTotal: string; }
+  const paymentColumns: import('@/types/ui.interfaces').ColumnDef<PaymentRow>[] = [
     {
       header: 'Payment Id',
       accessorKey: 'paymentId',
-      cell: ({ row }: any) => (
+      cell: ({ row }) => (
         <span className="font-bold text-gray-900">{row.paymentId}</span>
       ),
     },
@@ -155,7 +156,7 @@ const JobDetailPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <div className="flex items-center justify-center min-h-100">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
       </div>
     );
@@ -163,7 +164,7 @@ const JobDetailPage: React.FC = () => {
 
   if (error?.trim() || !job) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] text-gray-900 gap-4" style={{ marginLeft: '20px', marginRight: '20px' }}>
+      <div className="flex flex-col items-center justify-center min-h-100 text-gray-900 gap-4" style={{ marginLeft: '20px', marginRight: '20px' }}>
         <p className="text-red-500 font-semibold">{error?.trim() || 'Job not found'}</p>
         <button
           onClick={() => navigate(ROUTES.JOB_MANAGEMENT)}

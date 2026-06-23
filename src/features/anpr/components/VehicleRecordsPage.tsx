@@ -121,6 +121,7 @@ const VehicleRecordsPage: React.FC = () => {
   const records = anpr.items;
   const ropItems = rop.items;
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const anprColumns = useMemo<ColumnDef<any>[]>(() => [
     {
       id: 'plate',
@@ -209,6 +210,7 @@ const VehicleRecordsPage: React.FC = () => {
     },
   ], [activeDropdownId, intake, anpr]);
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ropColumns = useMemo<ColumnDef<any>[]>(() => [
     {
       id: 'owner',
@@ -277,7 +279,7 @@ const VehicleRecordsPage: React.FC = () => {
         searchPlaceholder="Search By"
         animatedSearchHints={['Plate', 'Camera', 'Status']}
         leftElement={
-          <div className="flex flex-row bg-white rounded-xl border border-neutral-200 overflow-hidden h-[38px] shrink-0">
+          <div className="flex flex-row bg-white rounded-xl border border-neutral-200 overflow-hidden h-9.5 shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab('ANPR capture')}

@@ -58,13 +58,13 @@ const ConfigurationPage: React.FC = () => {
   const searchParams = useSearchParams();
   const activeTab = searchParams?.get('tab') || 'Configuration';
 
-  const setSearchParams = (params: Record<string, string>) => {
+  const setSearchParams = React.useCallback((params: Record<string, string>) => {
     const nextParams = new URLSearchParams(searchParams?.toString() || '');
     Object.entries(params).forEach(([key, value]) => {
       nextParams.set(key, value);
     });
     router.push(`${pathname}?${nextParams.toString()}`);
-  };
+  }, [searchParams, pathname, router]);
 
   const columns = useMemo<ColumnDef<(typeof centers)[0]>[]>(
     () => [

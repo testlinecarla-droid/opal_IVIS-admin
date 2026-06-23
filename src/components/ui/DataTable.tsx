@@ -7,6 +7,10 @@ import type { ColumnDef, DataTableProps, DropdownMenuSection } from '@/types/ui.
 import { useAnimatedPlaceholder } from '../../hooks/useAnimatedPlaceholder';
 
 
+function getColumnId<TData>(col: ColumnDef<TData>): string {
+  return col.id || String(col.accessorKey || '');
+}
+
 export function DataTable<TData>({
   data,
   columns,
@@ -74,11 +78,6 @@ export function DataTable<TData>({
     return columns.filter(col => col.enableHiding !== false && (col.accessorKey || col.id));
   }, [columns]);
 
-  // Determine actual unique string ID for a column
-  const getColumnId = (col: ColumnDef<TData>): string => {
-    return (col.id || String(col.accessorKey || ''));
-  };
-
   const getColumnLabel = (col: ColumnDef<TData>): string => {
     if (typeof col.header === 'string') return col.header;
     return String(col.id || col.accessorKey || 'Column');
@@ -117,7 +116,7 @@ export function DataTable<TData>({
     // Status / Category Filters
     if (filterColumnKey && filterValue !== 'All') {
       result = result.filter(item => {
-        const val = String((item as any)[filterColumnKey] || '');
+        const val = String((item as Record<string, unknown>)[filterColumnKey as string] ?? '');
         return val.toLowerCase() === filterValue.toLowerCase();
       });
     }
@@ -127,11 +126,10 @@ export function DataTable<TData>({
       const q = searchQuery.toLowerCase();
       result = result.filter(item => {
         if (searchKey) {
-          const val = String((item as any)[searchKey] || '');
+          const val = String((item as Record<string, unknown>)[searchKey as string] ?? '');
           return val.toLowerCase().includes(q);
         }
-        // General search across all string values
-        return Object.values(item as any).some(val =>
+        return Object.values(item as Record<string, unknown>).some(val =>
           typeof val === 'string' && val.toLowerCase().includes(q)
         );
       });
@@ -141,8 +139,8 @@ export function DataTable<TData>({
     if (sortConfig) {
       const { key, direction } = sortConfig;
       result.sort((a, b) => {
-        const valA = String((a as any)[key] || '').toLowerCase();
-        const valB = String((b as any)[key] || '').toLowerCase();
+        const valA = String((a as Record<string, unknown>)[key] ?? '').toLowerCase();
+        const valB = String((b as Record<string, unknown>)[key] ?? '').toLowerCase();
 
         if (valA < valB) return direction === 'asc' ? -1 : 1;
         if (valA > valB) return direction === 'asc' ? 1 : -1;
@@ -361,7 +359,7 @@ export function DataTable<TData>({
                   >
                     {visibleColumns.map((col, colIdx) => {
                       const colId = getColumnId(col);
-                      const rawValue = col.accessorKey ? (row as any)[col.accessorKey] : undefined;
+                      const rawValue = col.accessorKey ? (row as Record<string, unknown>)[col.accessorKey as string] : undefined;
 
                       return (
                         <td key={colId || colIdx} className={cn("px-6 py-4 text-[14px]", cellWeightClassName)}>

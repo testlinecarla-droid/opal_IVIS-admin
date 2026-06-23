@@ -41,6 +41,7 @@ export interface ColumnDef<TData> {
   id?: string;
   header: string | React.ReactNode;
   accessorKey?: keyof TData | string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   cell?: (info: { row: TData; value: any }) => React.ReactNode;
   enableSorting?: boolean;
   enableHiding?: boolean;
@@ -91,13 +92,13 @@ export interface FilterField {
   type: 'select' | 'boolean' | 'text';
   options?: FilterOption[];
   // Selected value(s) - string, array of strings, or boolean
-  value?: any;
+  value?: string | string[] | boolean;
   selectType?: 'single' | 'multiple';
 }
 
 export interface FilterDropdownProps {
   fields: FilterField[];
-  onChange: (selectedFilters: Record<string, any>) => void;
+  onChange: (selectedFilters: Record<string, string[]>) => void;
   align?: 'left' | 'right';
   className?: string;
 }

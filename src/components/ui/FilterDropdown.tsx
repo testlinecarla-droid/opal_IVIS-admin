@@ -14,10 +14,10 @@ export function FilterDropdown({
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   // Local state to store active filters before applying
-  const [localValues, setLocalValues] = useState<Record<string, any>>(() => {
-    const initial: Record<string, any> = {};
+  const [localValues, setLocalValues] = useState<Record<string, string[]>>(() => {
+    const initial: Record<string, string[]> = {};
     fields.forEach(field => {
-      initial[field.id] = field.value || [];
+      initial[field.id] = Array.isArray(field.value) ? field.value : [];
     });
     return initial;
   });
@@ -25,9 +25,9 @@ export function FilterDropdown({
   // Sync external field values when dropdown opens or fields change
   useEffect(() => {
     if (isOpen) {
-      const currentValues: Record<string, any> = {};
+      const currentValues: Record<string, string[]> = {};
       fields.forEach(field => {
-        currentValues[field.id] = field.value || [];
+        currentValues[field.id] = Array.isArray(field.value) ? field.value : [];
       });
       setLocalValues(currentValues);
     }
@@ -76,7 +76,7 @@ export function FilterDropdown({
   };
 
   const handleClearFilters = () => {
-    const cleared: Record<string, any> = {};
+    const cleared: Record<string, string[]> = {};
     fields.forEach(field => {
       cleared[field.id] = [];
     });
@@ -114,13 +114,13 @@ export function FilterDropdown({
       {isOpen && (
         <div
           className={cn(
-            "absolute mt-2 w-[480px] bg-white border border-neutral-200 rounded-2xl shadow-[0_16px_48px_rgba(0,0,0,0.1),0_4px_12px_rgba(0,0,0,0.03)] z-50 overflow-hidden flex flex-row h-[320px] font-sans select-none animate-fadeInMenu",
+            "absolute mt-2 w-120 bg-white border border-neutral-200 rounded-2xl shadow-[0_16px_48px_rgba(0,0,0,0.1),0_4px_12px_rgba(0,0,0,0.03)] z-50 overflow-hidden flex flex-row h-80 font-sans select-none animate-fadeInMenu",
             align === 'left' ? 'left-0' : 'right-0',
             className
           )}
         >
           {/* Left Panel: Sidebar */}
-          <div className="w-[190px] border-r border-neutral-100 bg-[#FCFCFD] p-3 flex flex-col gap-1 overflow-y-auto flex-none">
+          <div className="w-47.5 border-r border-neutral-100 bg-[#FCFCFD] p-3 flex flex-col gap-1 overflow-y-auto flex-none">
             {fields.map((field) => {
               const isActive = field.id === activeCategory;
               const selectedOpts = localValues[field.id] || [];

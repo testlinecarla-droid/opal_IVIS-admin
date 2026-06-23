@@ -32,13 +32,13 @@ export const AppointmentsCalendarView: React.FC<AppointmentsCalendarViewProps> =
   appointments,
   onAppointmentClick,
 }) => {
-  const monthIdx = MONTH_NAMES.indexOf(currentMonth as any);
+  const monthIdx = MONTH_NAMES.indexOf(currentMonth as typeof MONTH_NAMES[number]);
   const viewDate = new Date(parseInt(currentYear, 10), monthIdx >= 0 ? monthIdx : new Date().getMonth(), 1);
 
   const events = appointments.map((appt) => {
     const start = appt.raw?.appointment_at
       ? new Date(appt.raw.appointment_at)
-      : new Date(parseInt(appt.year, 10), MONTH_NAMES.indexOf(appt.month as any), appt.day);
+      : new Date(parseInt(appt.year, 10), MONTH_NAMES.indexOf(appt.month as typeof MONTH_NAMES[number]), appt.day);
     const end = new Date(start.getTime() + 60 * 60 * 1000); // 1 hour duration
     return {
       id: appt.id,

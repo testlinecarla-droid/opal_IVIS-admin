@@ -59,6 +59,7 @@ export function Calendar({
             "aria-selected:bg-neutral-800/30 aria-selected:text-stone-100",
           hidden: "invisible",
           ...classNames,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } as any}
         components={{
           Chevron: ({ orientation, className: chevronClassName, ...chevronProps }) => {
