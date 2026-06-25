@@ -4,7 +4,7 @@ import { PermissionGate } from '@/components/PermissionGate';
 import { PERMISSIONS } from '@/constants/permissions';
 import { toast } from 'sonner';
 import { shouldShowApiErrorToast } from '@/lib/apiResponse';
-import { FilterDropdown } from '@/components/ui/FilterDropdown';
+// import { FilterDropdown } from '@/components/ui/FilterDropdown';
 import { PaymentTransactionDrawer } from '@/features/payments/components/PaymentTransactionDrawer';
 import { customerTransactionService } from '@/features/customers/api/customers.api';
 import { usePaymentTransactions } from '@/features/payments/hooks/usePaymentTransactions';
@@ -20,10 +20,12 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 const PaymentsPage: React.FC = () => {
   const [showNewDrawer, setShowNewDrawer] = useState(false);
   const [paymentForm, setPaymentForm] = useState<PaymentFormState>(emptyPaymentForm);
+  /*
   const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({
     mode: [],
     type: [],
   });
+  */
 
   const intake = useIntake();
   const { centres, lines, cameras, adminPcs, paymentModes } = useMasterLookups({
@@ -193,13 +195,7 @@ const PaymentsPage: React.FC = () => {
     }
   };
 
-  const filteredPayments = paymentsApi.items.filter((p) => {
-    const modeFilter = activeFilters.mode as string[] | undefined;
-    const typeFilter = activeFilters.type as string[] | undefined;
-    if (modeFilter?.length && !modeFilter.includes(p.mode)) return false;
-    if (typeFilter?.length && !typeFilter.includes(p.type)) return false;
-    return true;
-  });
+  const filteredPayments = paymentsApi.items;
 
   return (
     <div className="w-full flex flex-col relative">

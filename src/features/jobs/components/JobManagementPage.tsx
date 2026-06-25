@@ -346,13 +346,14 @@ const JobManagementPage: React.FC = () => {
   const [lineScopedAdminPcs, setLineScopedAdminPcs] = useState<ApiAdminPc[] | null>(null);
 
   // Filter states
-  const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({
+  const [activeFilters] = useState<Record<string, string[]>>({
     center: [],
     line: [],
     source: [],
     ropApiStatus: [],
   });
 
+  /*
   const getFilterOptions = (key: keyof JobListItem) => {
     const values = Array.from(
       new Set(
@@ -361,6 +362,7 @@ const JobManagementPage: React.FC = () => {
     ).sort();
     return values.map((val) => ({ label: val, value: val }));
   };
+  */
 
   const filteredJobs = (jobsApi.items || []).filter((job) => {
     if (activeFilters.center?.length > 0 && !activeFilters.center.includes(job.center))

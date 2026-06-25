@@ -3,8 +3,8 @@ import Image from 'next/image';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import SwirlingEffectSpinner from './SwirlingEffectSpinner';
 import { cn } from '../../utils/cn';
-import { DropdownMenu } from './DropdownMenu';
-import type { ColumnDef, DataTableProps, DropdownMenuSection, FilterField } from '@/types/ui.interfaces';
+// import { DropdownMenu } from './DropdownMenu';
+import type { ColumnDef, DataTableProps } from '@/types/ui.interfaces';
 import { useAnimatedPlaceholder } from '../../hooks/useAnimatedPlaceholder';
 // import { FilterDropdown } from './FilterDropdown';
 import NoResultFoundImg from '@/assets/images/NoResultFound.png';
@@ -21,11 +21,11 @@ export function DataTable<TData>({
   animatedSearchHints,
   searchKey,
   filterColumnKey,
-  filterPlaceholder = "Filter",
-  filterOptions,
+  // filterPlaceholder = "Filter",
+  // filterOptions,
   filterFields,
   defaultPageSize = 10,
-  filterElement,
+  // filterElement,
   leftElement,
   rightElement,
   showControls = true,
@@ -56,9 +56,9 @@ export function DataTable<TData>({
   };
 
   const animatedPlaceholder = useAnimatedPlaceholder(searchPlaceholder, animatedSearchHints);
-  const [filterValue, setFilterValue] = useState('All');
+  const [filterValue] = useState('All');
   // Multi-category filter state for the shared FilterDropdown (keyed by field id)
-  const [multiFilterValues, setMultiFilterValues] = useState<Record<string, string[]>>({});
+  const [multiFilterValues] = useState<Record<string, string[]>>({});
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(defaultPageSize);
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
@@ -170,6 +170,7 @@ export function DataTable<TData>({
   }, [data, searchQuery, filterColumnKey, filterValue, filterFields, multiFilterValues, searchKey, sortConfig]);
 
   // Build FilterDropdown fields, auto-deriving distinct options from the data
+  /*
   const filterDropdownFields = useMemo<FilterField[]>(() => {
     if (!filterFields || filterFields.length === 0) return [];
     return filterFields.map(field => {
@@ -194,6 +195,7 @@ export function DataTable<TData>({
       };
     });
   }, [filterFields, data, multiFilterValues]);
+  */
 
   // Pagination bounds and server side helper variables
   const isServerSide = serverSidePagination === true;
@@ -221,6 +223,7 @@ export function DataTable<TData>({
   };
 
   // Reusable filter dropdown component renderer
+  /*
   const renderFilterDropdown = () => {
     if (filterElement) return filterElement;
     if (!filterColumnKey || !filterOptions) return null;
@@ -266,6 +269,7 @@ export function DataTable<TData>({
       />
     );
   };
+  */
 
   const renderFilterControl = () => {
     return null;

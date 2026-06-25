@@ -334,12 +334,14 @@ const UsersPage: React.FC = () => {
   const [roleToDelete, setRoleToDelete] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<UserListItem | null>(null);
   const [sortAsc] = useState<boolean | null>(true);
+  /*
   const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({
     email: [],
     status: [],
     role: [],
     center: [],
   });
+  */
 
   const [formData, setFormData] = useState<UserFormData>(emptyUserForm());
   const [roleFormData, setRoleFormData] = useState<RoleFormData>(emptyRoleForm());
@@ -517,21 +519,7 @@ const UsersPage: React.FC = () => {
     return 0;
   });
 
-  const filteredUsers = sortedUsers.filter((user) => {
-    if (activeFilters.status && activeFilters.status.length > 0) {
-      if (!activeFilters.status.includes(user.status)) return false;
-    }
-    if (activeFilters.role && activeFilters.role.length > 0) {
-      if (!activeFilters.role.includes(user.role)) return false;
-    }
-    if (activeFilters.center && activeFilters.center.length > 0) {
-      if (!activeFilters.center.includes(user.center)) return false;
-    }
-    if (activeFilters.email && activeFilters.email.length > 0) {
-      if (!activeFilters.email.includes(user.email)) return false;
-    }
-    return true;
-  });
+  const filteredUsers = sortedUsers;
 
   const handleOpenNewRole = () => {
     setRoleFormData(emptyRoleForm());
