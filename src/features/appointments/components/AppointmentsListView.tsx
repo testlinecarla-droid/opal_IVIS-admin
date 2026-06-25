@@ -2,17 +2,23 @@ import React, { useMemo } from 'react';
 import { DataTable } from '@/components/ui/DataTable';
 import type { AppointmentListRow } from '@/features/appointments/types';
 import type { ColumnDef } from '@/types/ui.interfaces';
+import { RowActions } from '@/components/ui/RowActions';
+import { Pencil, Trash2 } from 'lucide-react';
 
 interface AppointmentsListViewProps {
   rows: AppointmentListRow[];
   searchQuery: string;
   isLoading?: boolean;
+  onEdit: (row: AppointmentListRow) => void;
+  onDelete: (row: AppointmentListRow) => void;
 }
 
 export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
   rows,
   searchQuery,
   isLoading = false,
+  onEdit,
+  onDelete,
 }) => {
   const columns = useMemo<ColumnDef<AppointmentListRow>[]>(() => [
     {
@@ -54,7 +60,31 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
       cell: ({ value }) => <span className="text-gray-500">{value}</span>,
       enableSorting: true,
     },
-  ], []);
+    {
+      header: 'Actions',
+      enableSorting: false,
+      enableHiding: false,
+      cell: ({ row }) => (
+        <RowActions
+          actions={[
+            {
+              id: 'edit',
+              label: 'Edit Appointment',
+              icon: <Pencil className="w-4 h-4 text-slate-500" />,
+              onClick: () => onEdit(row),
+            },
+            {
+              id: 'delete',
+              label: 'Delete Appointment',
+              icon: <Trash2 className="w-4 h-4 text-rose-500" />,
+              onClick: () => onDelete(row),
+              variant: 'danger' as const,
+            },
+          ]}
+        />
+      ),
+    },
+  ], [onEdit, onDelete]);
 
   // Filter vehicles based on search query
   const filteredRows = useMemo(() => {

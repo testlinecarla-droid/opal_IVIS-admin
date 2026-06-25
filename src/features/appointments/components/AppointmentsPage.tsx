@@ -5,7 +5,7 @@ import { useAppointments } from '../hooks/useAppointments';
 import { useIntake } from '@/features/intake/IntakeContext';
 import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
 import { anprCaptureService } from '@/features/anpr/api/anpr.api';
-import type { AppointmentCalendarItem } from '../types';
+import type { AppointmentCalendarItem, AppointmentListRow } from '../types';
 import { MONTH_NAMES } from '@/constants/appointments';
 import { getDaysInMonth } from '@/utils/calendarGrid';
 import { AppointmentsToolbar } from '@/features/appointments/components/AppointmentsToolbar';
@@ -13,25 +13,21 @@ import { AppointmentsCalendarView } from '@/features/appointments/components/App
 import { AppointmentsListView } from '@/features/appointments/components/AppointmentsListView';
 import { WalkInEntryDrawer } from '@/features/appointments/components/WalkInEntryDrawer';
 import { AppointmentDetailModal } from '@/features/appointments/components/AppointmentDetailModal';
-import type { WalkInFormState, WalkInPaymentState } from '@/types/appointment.interface';
+import type { WalkInFormState } from '@/types/appointment.interface';
 import { toastAppointmentValidationErrors } from '@/utils/apiErrorToast';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 
 const emptyWalkInForm = (): WalkInFormState => ({
   plate: '',
   customerName: '',
   phoneNumber: '',
+  ownerName: '',
+  plateColour: '',
   type: '',
-  vehicleNo: '',
+  vehicleCategory: 'N/A',
   chassisNo: '',
   mulkiyaId: '',
   day: String(new Date().getDate()),
-});
-
-const emptyWalkInPayment = (): WalkInPaymentState => ({
-  phone: '',
-  amount: '',
-  type: 'Paid',
-  mode: 'Cash',
 });
 
 const AppointmentsPage: React.FC = () => {
@@ -78,13 +74,13 @@ const AppointmentsPage: React.FC = () => {
   const [selectedAppointment, setSelectedAppointment] =
     useState<AppointmentCalendarItem | null>(null);
 
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<AppointmentListRow | null>(null);
+
   const [walkInForm, setWalkInForm] = useState<WalkInFormState>(emptyWalkInForm());
-  const [walkInPayment, setWalkInPayment] =
-    useState<WalkInPaymentState>(emptyWalkInPayment);
 
   const resetWalkInState = () => {
     setWalkInForm(emptyWalkInForm());
-    setWalkInPayment(emptyWalkInPayment());
   };
 
   const updateWalkInForm = <K extends keyof WalkInFormState>(
@@ -94,31 +90,43 @@ const AppointmentsPage: React.FC = () => {
     setWalkInForm((prev) => ({ ...prev, [key]: value }));
   };
 
-  const updateWalkInPayment = <K extends keyof WalkInPaymentState>(
-    key: K,
-    value: WalkInPaymentState[K]
-  ) => {
-    setWalkInPayment((prev) => ({ ...prev, [key]: value }));
+  const openEdit = (row: AppointmentListRow) => {
+    const appt = row.raw;
+    const d = new Date(appt.appointment_at);
+    setWalkInForm({
+      id: appt.id,
+      customerName: appt.customer_name ?? '',
+      phoneNumber: appt.customer_phone ?? '',
+      ownerName: appt.customer_name ?? '',
+      plate: appt.plate_number ?? '',
+      plateColour: appt.anprCapture?.plate_color || 'Green',
+      type: appt.vehicleRecord?.vehicle_type || 'Sedan',
+      vehicleCategory: 'N/A',
+      chassisNo: appt.chassis_no ?? '',
+      mulkiyaId: appt.mulkiya_id ?? '',
+      day: String(d.getDate()),
+    });
+    setShowNewModal(true);
   };
 
-  const handleCreateWalkIn = async (e: React.FormEvent) => {
+  const openDelete = (row: AppointmentListRow) => {
+    setDeleteTarget(row);
+    setShowDeleteModal(true);
+  };
+
+  const handleSaveWalkIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
       !walkInForm.plate.trim() ||
       !walkInForm.customerName.trim() ||
-      !walkInForm.phoneNumber.trim()
+      !walkInForm.phoneNumber.trim() ||
+      !walkInForm.ownerName.trim() ||
+      !walkInForm.plateColour.trim() ||
+      !walkInForm.type.trim() ||
+      !walkInForm.vehicleCategory.trim()
     ) {
-      toast.error('Plate, customer name, and phone are required');
+      toast.error('Please fill in all required fields');
       return;
-    }
-
-    let anprId = intake.anprCaptureId;
-    if (!anprId && cameras[0]) {
-      const capture = await anprCaptureService.create(
-        buildAnprCapturePayload(walkInForm.plate.trim(), cameras[0].id)
-      );
-      anprId = capture.id;
-      intake.setFromAnpr(capture);
     }
 
     const appointmentAt = new Date(
@@ -129,35 +137,58 @@ const AppointmentsPage: React.FC = () => {
       0
     ).toISOString();
 
-    const paymentType = walkInPayment.type === 'FOC' ? 'Unpaid' : 'Paid';
-    const parsedAmount = parseFloat(walkInPayment.amount);
-    const amount =
-      paymentType === 'Paid' && !Number.isNaN(parsedAmount) ? parsedAmount : undefined;
+    if (walkInForm.id) {
+      // Edit mode
+      const updated = await appointmentsApi.updateAppointment(walkInForm.id, {
+        plate_number: walkInForm.plate.trim(),
+        customer_name: walkInForm.customerName.trim(),
+        customer_phone: walkInForm.phoneNumber.trim(),
+        mulkiya_id: walkInForm.mulkiyaId.trim() || undefined,
+        chassis_no: walkInForm.chassisNo.trim() || undefined,
+        appointment_at: appointmentAt,
+      });
 
-    const { data: created, error: createError } = await appointmentsApi.createAppointment({
-      anpr_capture_id: anprId,
-      centre_id: centreId || undefined,
-      line_id: lineId || undefined,
-      plate_number: walkInForm.plate.trim(),
-      customer_name: walkInForm.customerName.trim(),
-      customer_phone: walkInForm.phoneNumber.trim(),
-      mulkiya_id: walkInForm.mulkiyaId.trim() || undefined,
-      chassis_no: walkInForm.chassisNo.trim() || undefined,
-      appointment_at: appointmentAt,
-      status: 'Scheduled',
-      sync_customer: true,
-      payment_mode: walkInPayment.mode,
-      type: paymentType,
-      ...(amount !== undefined ? { amount } : {}),
-    });
+      if (updated) {
+        toast.success('Appointment updated successfully');
+        resetWalkInState();
+        setShowNewModal(false);
+      } else {
+        toast.error(appointmentsApi.error || 'Failed to update appointment');
+      }
+    } else {
+      // Create mode
+      let anprId = intake.anprCaptureId;
+      if (!anprId && cameras[0]) {
+        const capturePayload = buildAnprCapturePayload(walkInForm.plate.trim(), cameras[0].id);
+        capturePayload.vehicle_type = walkInForm.type;
+        capturePayload.plate_color = walkInForm.plateColour;
+        const capture = await anprCaptureService.create(capturePayload);
+        anprId = capture.id;
+        intake.setFromAnpr(capture);
+      }
 
-    if (created) {
-      intake.setFromAppointment(created);
-      toast.success('Appointment created');
-      resetWalkInState();
-      setShowNewModal(false);
-    } else if (createError) {
-      toastAppointmentValidationErrors(createError);
+      const { data: created, error: createError } = await appointmentsApi.createAppointment({
+        anpr_capture_id: anprId,
+        centre_id: centreId || undefined,
+        line_id: lineId || undefined,
+        plate_number: walkInForm.plate.trim(),
+        customer_name: walkInForm.customerName.trim(),
+        customer_phone: walkInForm.phoneNumber.trim(),
+        mulkiya_id: walkInForm.mulkiyaId.trim() || undefined,
+        chassis_no: walkInForm.chassisNo.trim() || undefined,
+        appointment_at: appointmentAt,
+        status: 'Scheduled',
+        sync_customer: true,
+      });
+
+      if (created) {
+        intake.setFromAppointment(created);
+        toast.success('Appointment created');
+        resetWalkInState();
+        setShowNewModal(false);
+      } else if (createError) {
+        toastAppointmentValidationErrors(createError);
+      }
     }
   };
 
@@ -204,6 +235,8 @@ const AppointmentsPage: React.FC = () => {
           rows={appointmentsApi.listRows}
           searchQuery={appointmentsApi.searchQuery}
           isLoading={appointmentsApi.isLoading}
+          onEdit={openEdit}
+          onDelete={openDelete}
         />
       )}
 
@@ -217,13 +250,11 @@ const AppointmentsPage: React.FC = () => {
         currentYear={currentYear}
         daysInMonth={daysInMonth}
         form={walkInForm}
-        payment={walkInPayment}
-        onSubmit={handleCreateWalkIn}
+        onSubmit={handleSaveWalkIn}
         onConvertToJob={() => {
-          void handleCreateWalkIn({ preventDefault: () => undefined } as React.FormEvent);
+          void handleSaveWalkIn({ preventDefault: () => undefined } as React.FormEvent);
         }}
         onFormChange={updateWalkInForm}
-        onPaymentChange={updateWalkInPayment}
       />
 
       {showDetailModal && selectedAppointment && (
@@ -234,6 +265,30 @@ const AppointmentsPage: React.FC = () => {
           onClose={() => setShowDetailModal(false)}
         />
       )}
+
+      <ConfirmationModal
+        variant="danger"
+        isOpen={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setDeleteTarget(null);
+        }}
+        onConfirm={async () => {
+          if (deleteTarget) {
+            const success = await appointmentsApi.deleteAppointment(deleteTarget.id);
+            if (success) {
+              toast.success('Appointment deleted successfully.');
+            } else {
+              toast.error(appointmentsApi.error || 'Failed to delete appointment.');
+            }
+            setShowDeleteModal(false);
+            setDeleteTarget(null);
+          }
+        }}
+        title="Delete Appointment"
+        message="Are you sure you want to delete this Appointment? This action cannot be undone."
+        isSubmitting={appointmentsApi.isSubmitting}
+      />
     </div>
   );
 };

@@ -54,23 +54,23 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
           style={
             viewMode === 'calendar'
               ? {
-                  backgroundColor: '#ffffff',
-                  border: '1px solid #cbd5e1',
-                  borderRadius: '8px',
-                  boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-                  color: '#1e293b',
-                  fontWeight: 'bold',
-                  padding: '6px 16px',
-                  fontSize: '13px',
-                }
+                backgroundColor: '#ffffff',
+                border: '1px solid #cbd5e1',
+                borderRadius: '8px',
+                boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+                color: '#1e293b',
+                fontWeight: 'bold',
+                padding: '6px 16px',
+                fontSize: '13px',
+              }
               : {
-                  backgroundColor: 'transparent',
-                  border: '1px solid transparent',
-                  color: '#64748b',
-                  fontWeight: '600',
-                  padding: '6px 16px',
-                  fontSize: '13px',
-                }
+                backgroundColor: 'transparent',
+                border: '1px solid transparent',
+                color: '#64748b',
+                fontWeight: '600',
+                padding: '6px 16px',
+                fontSize: '13px',
+              }
           }
         >
           Calendar
@@ -82,23 +82,23 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
           style={
             viewMode === 'list'
               ? {
-                  backgroundColor: '#ffffff',
-                  border: '1px solid #cbd5e1',
-                  borderRadius: '8px',
-                  boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-                  color: '#1e293b',
-                  fontWeight: 'bold',
-                  padding: '6px 16px',
-                  fontSize: '13px',
-                }
+                backgroundColor: '#ffffff',
+                border: '1px solid #cbd5e1',
+                borderRadius: '8px',
+                boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+                color: '#1e293b',
+                fontWeight: 'bold',
+                padding: '6px 16px',
+                fontSize: '13px',
+              }
               : {
-                  backgroundColor: 'transparent',
-                  border: '1px solid transparent',
-                  color: '#64748b',
-                  fontWeight: '600',
-                  padding: '6px 16px',
-                  fontSize: '13px',
-                }
+                backgroundColor: 'transparent',
+                border: '1px solid transparent',
+                color: '#64748b',
+                fontWeight: '600',
+                padding: '6px 16px',
+                fontSize: '13px',
+              }
           }
         >
           List View
@@ -189,6 +189,27 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
                 )}
               </div>
             </div>
+          </>
+        ) : (
+          <div className="flex items-center gap-3">
+            <div className="relative w-full sm:w-80">
+              <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search"
+                value={searchQuery}
+                onChange={(e) => onSearchChange(e.target.value)}
+                className="w-full h-9.5 pl-10 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-xl text-[13.5px] font-medium text-slate-800 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-slate-500 focus:ring-1 focus:ring-slate-500/20 transition-all"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => onSearchChange('')}
+                  className="absolute right-2.5 top-2.5 text-gray-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
 
             <PermissionGate permission={PERMISSIONS.APPOINTMENTS_CREATE}>
               <button
@@ -215,25 +236,6 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
                 <span>New Walk-in</span>
               </button>
             </PermissionGate>
-          </>
-        ) : (
-          <div className="relative w-full sm:w-80">
-            <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              className="w-full h-9.5 pl-10 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-xl text-[13.5px] font-medium text-slate-800 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-slate-500 focus:ring-1 focus:ring-slate-500/20 transition-all"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => onSearchChange('')}
-                className="absolute right-2.5 top-2.5 text-gray-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
           </div>
         )}
       </div>

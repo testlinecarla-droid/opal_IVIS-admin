@@ -130,7 +130,7 @@ const CustomersPage: React.FC = () => {
         showColumnVisibility={false}
         searchPlaceholder="Search By"
         animatedSearchHints={['Name', 'Phone', 'Plate', 'Vehicle']}
-        filterColumnKey="vehicle"
+        /* filterColumnKey="vehicle"
         filterPlaceholder="All Vehicles"
         filterPosition="left"
         filterOptions={[
@@ -138,7 +138,7 @@ const CustomersPage: React.FC = () => {
           { label: 'SUV', value: 'SUV' },
           { label: 'Hatchback', value: 'Hatchback' },
           { label: 'Coupe', value: 'Coupe' },
-        ]}
+        ]} */
       />
     </div>
   );

@@ -24,7 +24,21 @@ export interface ApiAppointment {
   updated_at?: string;
   center?: { id: string; name: string; code?: string };
   line?: { id: string; name: string; code?: string };
-  anprCapture?: { id: string; plate_number?: string };
+  anprCapture?: {
+    id: string;
+    plate_number?: string;
+    plate_color?: string;
+    vehicle_type?: string;
+    vehicle_color?: string;
+  };
+  vehicleRecord?: {
+    id: string;
+    plate_number?: string;
+    chassis_no?: string;
+    vehicle_type?: string;
+    make?: string;
+    model?: string;
+  };
 }
 
 export interface CreateAppointmentPayload {
@@ -54,11 +68,14 @@ export type AppointmentListParams = TransactionListParams;
 
 
 export interface WalkInFormState {
-  plate: string;
+  id?: string;
   customerName: string;
   phoneNumber: string;
+  ownerName: string;
+  plate: string;
+  plateColour: string;
   type: string;
-  vehicleNo: string;
+  vehicleCategory: string;
   chassisNo: string;
   mulkiyaId: string;
   day: string;
@@ -77,10 +94,8 @@ export interface WalkInEntryDrawerProps {
   currentYear: string;
   daysInMonth: number;
   form: WalkInFormState;
-  payment: WalkInPaymentState;
   onOpenChange: (open: boolean) => void;
   onSubmit: (e: React.FormEvent) => void;
   onConvertToJob: () => void;
   onFormChange: <K extends keyof WalkInFormState>(key: K, value: WalkInFormState[K]) => void;
-  onPaymentChange: <K extends keyof WalkInPaymentState>(key: K, value: WalkInPaymentState[K]) => void;
 }

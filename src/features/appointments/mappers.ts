@@ -31,5 +31,6 @@ export function toAppointmentListRow(row: ApiAppointment, index: number): Appoin
     center: row.center?.name ?? '—',
     line: row.line?.name ?? '—',
     created: formatDateShort(row.created_at),
+    raw: row,
   };
 }

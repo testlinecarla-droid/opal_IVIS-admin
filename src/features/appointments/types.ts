@@ -22,4 +22,5 @@ export interface AppointmentListRow {
   line: string;
   created: string;
   id: string;
+  raw: ApiAppointment;
 }

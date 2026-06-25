@@ -33,7 +33,7 @@ const routeToMenu: Record<string, string> = Object.fromEntries(
 
 const routeToTitle: Record<string, string> = {
   [ROUTES.DASHBOARD]: 'Dashboard',
-  [ROUTES.APPOINTMENTS]: 'Appointments & Walk-ins',
+  [ROUTES.APPOINTMENTS]: 'Vehicles Queue - Job Queue Appointments',
   [ROUTES.PAYMENTS]: 'Payments',
   [ROUTES.VEHICLE_RECORDS]: 'Vehicle Records',
   [ROUTES.JOB_MANAGEMENT]: 'Job Management',
@@ -56,7 +56,7 @@ const routeToTitle: Record<string, string> = {
 
 const routeToSubtitle: Record<string, string> = {
   [ROUTES.DASHBOARD]: 'Overview of today\'s activity',
-  [ROUTES.APPOINTMENTS]: 'Manage scheduled appointments and walk-in entries',
+  [ROUTES.APPOINTMENTS]: 'ANPR capture and ROP verification records',
   [ROUTES.PAYMENTS]: 'Track and manage payment records',
   [ROUTES.VEHICLE_RECORDS]: 'ANPR capture and ROP verification records',
   [ROUTES.JOB_MANAGEMENT]: 'Manage inspection jobs and assignments',
@@ -113,7 +113,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
     
     const path = pathname;
     if (path.startsWith(ROUTES.JOB_MANAGEMENT)) return 'Job Management';
-    if (path.startsWith(ROUTES.APPOINTMENTS)) return 'Appointments & Walk-ins';
+    if (path.startsWith(ROUTES.APPOINTMENTS)) return 'Vehicles Queue - Job Queue Appointments';
     if (path.startsWith(ROUTES.REPORTS)) return 'Reports & Analytics';
     
     return routeToTitle[path] || 'Dashboard';
@@ -125,7 +125,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
     
     const path = pathname;
     if (path.startsWith(ROUTES.JOB_MANAGEMENT)) return 'Manage inspection jobs and assignments';
-    if (path.startsWith(ROUTES.APPOINTMENTS)) return 'Manage scheduled appointments and walk-in entries';
+    if (path.startsWith(ROUTES.APPOINTMENTS)) return 'ANPR capture and ROP verification records';
     if (path.startsWith(ROUTES.REPORTS)) return 'Analytics and reporting insights';
     
     return routeToSubtitle[path] || '';

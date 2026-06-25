@@ -220,7 +220,7 @@ const PaymentsPage: React.FC = () => {
         showColumnVisibility={false}
         searchPlaceholder="Search By"
         animatedSearchHints={['Customer', 'Vehicle', 'Transaction ID']}
-        filterElement={
+        /* filterElement={
           <FilterDropdown
             align="right"
             fields={[
@@ -256,7 +256,7 @@ const PaymentsPage: React.FC = () => {
               paymentsApi.setPage(1);
             }}
           />
-        }
+        } */
         rightElement={
           <PermissionGate permission={PERMISSIONS.PAYMENTS_CREATE}>
             <button

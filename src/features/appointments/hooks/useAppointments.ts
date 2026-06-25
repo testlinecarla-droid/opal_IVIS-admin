@@ -95,6 +95,20 @@ export function useAppointments() {
     }
   };
 
+  const deleteAppointment = async (id: string) => {
+    setIsSubmitting(true);
+    try {
+      await appointmentService.delete(id);
+      await fetchList();
+      return true;
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to delete appointment'));
+      return false;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return {
     calendarItems,
     listRows,
@@ -111,5 +125,6 @@ export function useAppointments() {
     createAppointment,
     getById,
     updateAppointment,
+    deleteAppointment,
   };
 }
