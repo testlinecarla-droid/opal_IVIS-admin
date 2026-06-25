@@ -56,6 +56,12 @@ export interface DataTableProps<TData> {
   filterColumnKey?: keyof TData | string;
   filterPlaceholder?: string;
   filterOptions?: { label: string; value: string }[];
+  /**
+   * Multi-category filter fields rendered with the shared FilterDropdown.
+   * The table manages the filter state and applies the filtering itself.
+   * Options are auto-derived from the data when not explicitly provided.
+   */
+  filterFields?: DataTableFilterField<TData>[];
   defaultPageSize?: number;
   filterElement?: React.ReactNode;
   leftElement?: React.ReactNode;
@@ -94,6 +100,18 @@ export interface FilterField {
   // Selected value(s) - string, array of strings, or boolean
   value?: string | string[] | boolean;
   selectType?: 'single' | 'multiple';
+}
+
+/**
+ * Declarative filter category consumed by DataTable's built-in FilterDropdown.
+ * `id` doubles as the data accessor key used to match/derive values.
+ */
+export interface DataTableFilterField<TData = unknown> {
+  id: keyof TData | string;
+  label: string;
+  selectType?: 'single' | 'multiple';
+  /** Explicit options; when omitted, distinct values are derived from the data. */
+  options?: FilterOption[];
 }
 
 export interface FilterDropdownProps {

@@ -666,6 +666,10 @@ const ChargesMasterPage: React.FC = () => {
         showColumnVisibility={false}
         searchPlaceholder="Search by"
         animatedSearchHints={['Centre Name', 'Vehicle Type', 'Category', 'Status']}
+        filterFields={[
+          { id: 'category', label: 'Category', selectType: 'multiple' },
+          { id: 'status', label: 'Status', selectType: 'single' },
+        ]}
         defaultPageSize={8}
         onRowClick={handleOpenView}
         rightElement={

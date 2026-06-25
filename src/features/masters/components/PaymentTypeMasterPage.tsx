@@ -355,6 +355,7 @@ const PaymentTypeMasterPage: React.FC = () => {
         showColumnVisibility={false}
         searchPlaceholder="Search by"
         animatedSearchHints={['Name', 'Code', 'Status']}
+        filterFields={[{ id: 'status', label: 'Status', selectType: 'single' }]}
         defaultPageSize={8}
         onRowClick={handleOpenView}
         rightElement={

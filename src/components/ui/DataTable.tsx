@@ -2,8 +2,9 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import SwirlingEffectSpinner from './SwirlingEffectSpinner';
 import { cn } from '../../utils/cn';
 import { DropdownMenu } from './DropdownMenu';
+import { FilterDropdown } from './FilterDropdown';
 import { Inbox } from 'lucide-react';
-import type { ColumnDef, DataTableProps, DropdownMenuSection } from '@/types/ui.interfaces';
+import type { ColumnDef, DataTableProps, DropdownMenuSection, FilterField } from '@/types/ui.interfaces';
 import { useAnimatedPlaceholder } from '../../hooks/useAnimatedPlaceholder';
 
 
@@ -20,6 +21,7 @@ export function DataTable<TData>({
   filterColumnKey,
   filterPlaceholder = "Filter",
   filterOptions,
+  filterFields,
   defaultPageSize = 10,
   filterElement,
   leftElement,
@@ -53,6 +55,8 @@ export function DataTable<TData>({
 
   const animatedPlaceholder = useAnimatedPlaceholder(searchPlaceholder, animatedSearchHints);
   const [filterValue, setFilterValue] = useState('All');
+  // Multi-category filter state for the shared FilterDropdown (keyed by field id)
+  const [multiFilterValues, setMultiFilterValues] = useState<Record<string, string[]>>({});
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(defaultPageSize);
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
@@ -121,6 +125,18 @@ export function DataTable<TData>({
       });
     }
 
+    // Multi-category FilterDropdown filters
+    if (filterFields && filterFields.length > 0) {
+      result = result.filter(item => {
+        return filterFields.every(field => {
+          const selected = multiFilterValues[field.id as string];
+          if (!selected || selected.length === 0) return true;
+          const val = String((item as Record<string, unknown>)[field.id as string] ?? '');
+          return selected.includes(val);
+        });
+      });
+    }
+
     // Search Query filter
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -149,7 +165,33 @@ export function DataTable<TData>({
     }
 
     return result;
-  }, [data, searchQuery, filterColumnKey, filterValue, searchKey, sortConfig]);
+  }, [data, searchQuery, filterColumnKey, filterValue, filterFields, multiFilterValues, searchKey, sortConfig]);
+
+  // Build FilterDropdown fields, auto-deriving distinct options from the data
+  const filterDropdownFields = useMemo<FilterField[]>(() => {
+    if (!filterFields || filterFields.length === 0) return [];
+    return filterFields.map(field => {
+      const options =
+        field.options ??
+        Array.from(
+          new Set(
+            data
+              .map(item => String((item as Record<string, unknown>)[field.id as string] ?? ''))
+              .filter(Boolean),
+          ),
+        )
+          .sort()
+          .map(val => ({ label: val, value: val }));
+      return {
+        id: field.id as string,
+        label: field.label,
+        type: 'select' as const,
+        selectType: field.selectType ?? 'multiple',
+        options,
+        value: multiFilterValues[field.id as string] ?? [],
+      };
+    });
+  }, [filterFields, data, multiFilterValues]);
 
   // Pagination bounds and server side helper variables
   const isServerSide = serverSidePagination === true;
@@ -223,18 +265,40 @@ export function DataTable<TData>({
     );
   };
 
+  // Unified filter control: explicit element > shared multi-category dropdown > legacy single dropdown
+  const renderFilterControl = () => {
+    if (filterElement) return filterElement;
+    if (filterDropdownFields.length > 0) {
+      return (
+        <FilterDropdown
+          align={filterPosition === 'left' ? 'left' : 'right'}
+          fields={filterDropdownFields}
+          onChange={(updated) => {
+            setMultiFilterValues(updated);
+            if (!isControlledSearch) {
+              setCurrentPage(1);
+            } else {
+              onPageChange?.(1);
+            }
+          }}
+        />
+      );
+    }
+    return renderFilterDropdown();
+  };
+
 
 
   return (
-    <div className="w-full flex flex-col gap-4">
+    <div className="w-full flex flex-col gap-2">
 
       {/* Top Filter and Controller Row */}
       {showControls && (
-        <div className="flex items-center justify-between flex-wrap gap-3 w-full px-6 py-3.5">
+        <div className="flex items-center justify-between flex-wrap gap-3 w-full px-6 pt-0.5 pb-1">
           {/* Left side content (e.g. switcher) or spacer */}
           <div className="flex items-center gap-2">
             {leftElement}
-            {filterPosition === 'left' && renderFilterDropdown()}
+            {filterPosition === 'left' && renderFilterControl()}
           </div>
 
           {/* Right side controls: Search & Dropdowns */}
@@ -263,7 +327,7 @@ export function DataTable<TData>({
             </div>
 
             {/* 2. Filter Dropdowns if right-positioned */}
-            {filterPosition === 'right' && (filterElement || renderFilterDropdown())}
+            {filterPosition === 'right' && renderFilterControl()}
 
             {/* 3. Column Controller Trigger Dropdown */}
             {showColumnVisibility && hidableColumns.length > 0 && (

@@ -558,6 +558,7 @@ const LineMasterPage: React.FC = () => {
         showColumnVisibility={false}
         searchPlaceholder="Search by"
         animatedSearchHints={['Name', 'Code', 'Center', 'Status']}
+        filterFields={[{ id: 'status', label: 'Status', selectType: 'single' }]}
         defaultPageSize={8}
         onRowClick={handleOpenView}
         rightElement={

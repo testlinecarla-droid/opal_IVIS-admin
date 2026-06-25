@@ -11,7 +11,7 @@ export default function MasterManagementLayout({
 }) {
   return (
     <PermissionRoute required={PERMISSIONS.MASTERS_VIEW}>
-      <div className="w-full flex flex-col pt-3 pb-8">
+      <div className="w-full flex flex-col pt-0 pb-8">
         <div className="w-full">{children}</div>
       </div>
     </PermissionRoute>

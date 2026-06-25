@@ -403,6 +403,18 @@ const VehicleMasterPage: React.FC = () => {
         showColumnVisibility={false}
         searchPlaceholder="Search by"
         animatedSearchHints={['Name', 'Code', 'VIN No', 'Description', 'Status']}
+        filterFields={[
+          {
+            id: 'status',
+            label: 'Status',
+            selectType: 'single',
+            options: [
+              { value: 'Active', label: 'Active' },
+              { value: 'Inactive', label: 'Inactive' },
+              { value: 'Suspended', label: 'Suspended' },
+            ],
+          },
+        ]}
         defaultPageSize={10}
         onRowClick={openView}
         rightElement={

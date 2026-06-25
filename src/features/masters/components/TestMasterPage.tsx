@@ -335,6 +335,7 @@ const TestMasterPage: React.FC = () => {
         showColumnVisibility={false}
         searchPlaceholder="Search by"
         animatedSearchHints={['Name', 'Code', 'Status']}
+        filterFields={[{ id: 'status', label: 'Status', selectType: 'single' }]}
         defaultPageSize={10}
         onRowClick={openView}
         rightElement={
