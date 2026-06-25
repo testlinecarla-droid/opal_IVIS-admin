@@ -1,11 +1,13 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
+import Image from 'next/image';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import SwirlingEffectSpinner from './SwirlingEffectSpinner';
 import { cn } from '../../utils/cn';
 import { DropdownMenu } from './DropdownMenu';
-import { FilterDropdown } from './FilterDropdown';
-import { Inbox, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import type { ColumnDef, DataTableProps, DropdownMenuSection, FilterField } from '@/types/ui.interfaces';
 import { useAnimatedPlaceholder } from '../../hooks/useAnimatedPlaceholder';
+// import { FilterDropdown } from './FilterDropdown';
+import NoResultFoundImg from '@/assets/images/NoResultFound.png';
 
 
 function getColumnId<TData>(col: ColumnDef<TData>): string {
@@ -265,26 +267,8 @@ export function DataTable<TData>({
     );
   };
 
-  // Unified filter control: explicit element > shared multi-category dropdown > legacy single dropdown
   const renderFilterControl = () => {
-    if (filterElement) return filterElement;
-    if (filterDropdownFields.length > 0) {
-      return (
-        <FilterDropdown
-          align={filterPosition === 'left' ? 'left' : 'right'}
-          fields={filterDropdownFields}
-          onChange={(updated) => {
-            setMultiFilterValues(updated);
-            if (!isControlledSearch) {
-              setCurrentPage(1);
-            } else {
-              onPageChange?.(1);
-            }
-          }}
-        />
-      );
-    }
-    return renderFilterDropdown();
+    return null;
   };
 
 
@@ -437,9 +421,12 @@ export function DataTable<TData>({
                 <tr>
                   <td colSpan={visibleColumns.length} className="px-6 py-16 text-center select-none bg-white">
                     <div className="flex flex-col items-center justify-center gap-4 max-w-sm mx-auto">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-50 border border-neutral-200/60 mb-1">
-                        <Inbox className="w-6 h-6 text-neutral-400" strokeWidth={1.75} />
-                      </div>
+                      <Image
+                        src={NoResultFoundImg}
+                        alt="No results found"
+                        className="w-48 h-auto object-contain mb-1"
+                        priority
+                      />
                       <div>
                         <h4 className="text-[15.5px] font-bold text-[#101828] mb-0.5">No results found</h4>
                       </div>

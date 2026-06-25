@@ -9,7 +9,7 @@ import { useJobs } from '../hooks/useJobs';
 import type { JobTabFilter, JobListItem } from '../types';
 import { DataTable } from '@/components/ui/DataTable';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
-import { FilterDropdown } from '@/components/ui/FilterDropdown';
+// import { FilterDropdown } from '@/components/ui/FilterDropdown';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/utils/cn';
 import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
@@ -760,7 +760,7 @@ const JobManagementPage: React.FC = () => {
             )}
           </div>
         }
-        filterElement={
+        /* filterElement={
           <FilterDropdown
             align="right"
             fields={[
@@ -799,7 +799,7 @@ const JobManagementPage: React.FC = () => {
             ]}
             onChange={(updated) => setActiveFilters(updated)}
           />
-        }
+        } */
         rightElement={
           <div className="flex items-center gap-3">
             <button

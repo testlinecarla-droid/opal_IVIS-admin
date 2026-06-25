@@ -24,6 +24,22 @@ import { PermissionGate } from '@/components/PermissionGate';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 
+
+export interface Charge {
+  id: string;
+  centerName: string;
+  vehicleType: string;
+  category: string;
+  centerCharges: number;
+  ropCharges: number;
+  validateTo: string;
+  status: 'Active' | 'Inactive';
+  vatPercent: number;
+  isEnabled: boolean;
+  grandTotal: number;
+  created_at: string;
+}
+
 const CATEGORY_OPTIONS = [
   { label: 'Below 3 Tones – Less than 1500cc',  value: 'Below3T_Lt1500cc' },
   { label: 'Below 3 Tones – 1500cc to 3000cc',  value: 'Below3T_1500To3000cc' },
@@ -463,27 +479,26 @@ const ChargesMasterPage: React.FC = () => {
     );
 
   const renderFormFields = () => (
-    <div className="space-y-4 text-left">
+    <div className="space-y-5 text-left">
       <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
-          Centre
-        </label>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Center Name</label>
         {isReadOnly ? (
           <input
             type="text"
             readOnly
-            value={selectedItem?.centre?.name ?? 'Global (all centres)'}
+            value={selectedItem?.centre?.name ?? 'Global'}
             className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
           />
         ) : (
           <CustomSelect
-            label="Global (all centres)"
+            label="Select Center"
             value={formData.centre_id}
             onChange={(val) => setFormData({ ...formData, centre_id: val })}
             options={centreOptions}
           />
         )}
       </div>
+
 
       <div>
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
@@ -616,16 +631,22 @@ const ChargesMasterPage: React.FC = () => {
       </div>
 
       {!isReadOnly && (
-        <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
-          <div className="flex flex-col text-left">
-            <span className="text-[14px] font-semibold text-[#344054]">Active</span>
-            <span className="text-[12.5px] text-[#667085]">Set the operational status of this charge</span>
-          </div>
-          <ToggleSwitch
-            label=""
-            checked={formData.status === 'Active'}
-            onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
-          />
+        <ToggleSwitch
+          label="Status"
+          checked={formData.status === 'Active'}
+          onChange={(val) =>
+            setFormData((prev) => ({
+              ...prev,
+              status: val ? 'Active' : 'Inactive',
+            }))
+          }
+        />
+      )}
+
+      {/* <div className="flex items-center justify-between py-2 border-t border-b border-neutral-100">
+        <div className="flex flex-col text-left">
+          <span className="text-[14px] font-semibold text-[#344054]">Enable/Disable</span>
+          <span className="text-[12.5px] text-[#667085]">Turn this specific charge configuration on or off</span>
         </div>
       )}
 

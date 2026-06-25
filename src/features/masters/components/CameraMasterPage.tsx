@@ -14,13 +14,13 @@ import { RowActions } from '@/components/ui/RowActions';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { CustomSelect } from '@/components/ui/CustomSelect';
-import { PermissionGate } from '@/components/PermissionGate';
-import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
-import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { toastLoadApiError } from '@/utils/apiErrorToast';
 import { masterService } from '@/features/masters/api/masters.api';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
+import { PermissionGate } from '@/components/PermissionGate';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 
 const CameraMasterPage: React.FC = () => {
   const [cameras, setCameras] = useState<ApiCamera[]>([]);
@@ -391,35 +391,31 @@ const CameraMasterPage: React.FC = () => {
 
   const renderFormFields = () => (
     <div className="space-y-5">
-      {/* Row 1: Name + Code */}
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
-          <input
-            type="text"
-            required
-            readOnly={isReadOnly}
-            placeholder={isReadOnly ? '' : 'e.g. Gate 1 ANPR'}
-            value={formData.camera_name}
-            onChange={(e) => setFormData({ ...formData, camera_name: e.target.value })}
-            className={isReadOnly ? readOnlyClass : inputClass}
-          />
-        </div>
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code <RequiredStar /></label>
-          <input
-            type="text"
-            required
-            readOnly={isReadOnly}
-            placeholder={isReadOnly ? '' : 'e.g. CAM01'}
-            value={formData.code}
-            onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-            className={isReadOnly ? readOnlyClass : inputClass}
-          />
-        </div>
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
+        <input
+          type="text"
+          required
+          readOnly={isReadOnly}
+          placeholder="Enter name"
+          value={formData.camera_name}
+          onChange={(e) => setFormData({ ...formData, camera_name: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
+      </div>
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code <RequiredStar /></label>
+        <input
+          type="text"
+          required
+          readOnly={isReadOnly}
+          placeholder="Enter code"
+          value={formData.code}
+          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
       </div>
 
-      {/* Row 2: Line */}
       <div>
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line <RequiredStar /></label>
         {isReadOnly ? (
@@ -431,7 +427,7 @@ const CameraMasterPage: React.FC = () => {
                 ? `${selectedItem.line.name}${selectedItem.line.centre?.name ? ` (${selectedItem.line.centre.name})` : ''}`
                 : formData.line_id
             }
-            className={readOnlyClass}
+            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
           />
         ) : (
           <CustomSelect
@@ -441,68 +437,6 @@ const CameraMasterPage: React.FC = () => {
             options={lineSelectOptions}
           />
         )}
-      </div>
-
-      {/* Row 3: IP Address + Port */}
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">IP Address <RequiredStar /></label>
-          <input
-            type="text"
-            required
-            readOnly={isReadOnly}
-            placeholder={isReadOnly ? '' : '192.168.1.100'}
-            value={formData.ip_address}
-            onChange={(e) => setFormData({ ...formData, ip_address: e.target.value })}
-            className={isReadOnly ? readOnlyClass : inputClass}
-          />
-        </div>
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Port <RequiredStar /></label>
-          <input
-            type="number"
-            required
-            readOnly={isReadOnly}
-            min={1}
-            max={65535}
-            placeholder={isReadOnly ? '' : '80'}
-            value={formData.port}
-            onChange={(e) => setFormData({ ...formData, port: Number(e.target.value) })}
-            className={isReadOnly ? readOnlyClass : inputClass}
-          />
-        </div>
-      </div>
-
-      {/* Row 4: Username + Password */}
-
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Username</label>
-          <input
-            type="text"
-            readOnly={isReadOnly}
-            autoComplete="off"
-            placeholder={isReadOnly ? '' : 'admin'}
-            value={formData.username}
-            onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-            className={isReadOnly ? readOnlyClass : inputClass}
-          />
-        </div>
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Password</label>
-          {isReadOnly ? (
-            <input type="text" readOnly value={formData.password ? '••••••••' : '—'} className={readOnlyClass} />
-          ) : (
-            <input
-              type="password"
-              autoComplete="new-password"
-              placeholder="Enter password"
-              value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              className={inputClass}
-            />
-          )}
-        </div>
       </div>
 
       {/* Row 5: Integration Method */}
@@ -561,19 +495,17 @@ const CameraMasterPage: React.FC = () => {
         />
       </div>
 
-      {/* Row 8: Status toggle (hidden in view) */}
       {!isReadOnly && (
-        <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
-          <div className="flex flex-col text-left">
-            <span className="text-[14px] font-semibold text-[#344054]">Status</span>
-            <span className="text-[12.5px] text-[#667085]">Set the operational status of the camera</span>
-          </div>
-          <ToggleSwitch
-            label=""
-            checked={formData.status === 'Active'}
-            onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
-          />
-        </div>
+        <ToggleSwitch
+          label="Status"
+          checked={formData.status === 'Active'}
+          onChange={(val) =>
+            setFormData((prev) => ({
+              ...prev,
+              status: val ? 'Active' : 'Inactive',
+            }))
+          }
+        />
       )}
 
       {/* Metadata (view only) */}
@@ -645,7 +577,7 @@ const CameraMasterPage: React.FC = () => {
 
       <SideDrawer
         open={drawerOpen}
-        onOpenChange={(open) => { if (!open) closeDrawer(); }}
+        onOpenChange={(open: boolean) => { if (!open) closeDrawer(); }}
         title={drawerTitle}
         size="md"
         showCloseButton={false}

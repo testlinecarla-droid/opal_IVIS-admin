@@ -36,6 +36,7 @@ const CentreMasterPage: React.FC = () => {
     code: '',
     description: '',
     status: 'Active' as 'Active' | 'Inactive',
+    auto_submit: false,
   });
 
   // Fetch centres on component mount
@@ -63,6 +64,7 @@ const CentreMasterPage: React.FC = () => {
       code: '',
       description: '',
       status: 'Active',
+      auto_submit: false,
     });
   };
 
@@ -84,6 +86,7 @@ const CentreMasterPage: React.FC = () => {
       code: item.code,
       description: item.description || '',
       status: item.status,
+      auto_submit: item.auto_submit ?? false,
     });
     setDrawerMode('edit');
   };
@@ -95,6 +98,7 @@ const CentreMasterPage: React.FC = () => {
       code: item.code,
       description: item.description || '',
       status: item.status,
+      auto_submit: item.auto_submit ?? false,
     });
     setDrawerMode('view');
   };
@@ -109,6 +113,7 @@ const CentreMasterPage: React.FC = () => {
         code: formData.code.trim(),
         description: formData.description.trim() || undefined,
         status: formData.status,
+        auto_submit: formData.auto_submit,
       });
       closeDrawer();
       fetchCentres();
@@ -131,6 +136,7 @@ const CentreMasterPage: React.FC = () => {
         code: formData.code.trim(),
         description: formData.description.trim() || undefined,
         status: formData.status,
+        auto_submit: formData.auto_submit,
       });
       closeDrawer();
       fetchCentres();
@@ -320,31 +326,29 @@ const CentreMasterPage: React.FC = () => {
 
   const renderFormFields = () => (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
-          <input
-            type="text"
-            required
-            readOnly={isReadOnly}
-            placeholder="Enter name"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
-          />
-        </div>
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code <RequiredStar /></label>
-          <input
-            type="text"
-            required
-            readOnly={isReadOnly}
-            placeholder="Enter code"
-            value={formData.code}
-            onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
-          />
-        </div>
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
+        <input
+          type="text"
+          required
+          readOnly={isReadOnly}
+          placeholder="Enter name"
+          value={formData.name}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
+      </div>
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code <RequiredStar /></label>
+        <input
+          type="text"
+          required
+          readOnly={isReadOnly}
+          placeholder="Enter code"
+          value={formData.code}
+          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
       </div>
 
       <div>
@@ -360,17 +364,29 @@ const CentreMasterPage: React.FC = () => {
       </div>
 
       {!isReadOnly && (
-        <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
-          <div className="flex flex-col text-left">
-            <span className="text-[14px] font-semibold text-[#344054]">Status</span>
-            <span className="text-[12.5px] text-[#667085]">Set the operational status of the centre</span>
-          </div>
-          <ToggleSwitch
-            label=""
-            checked={formData.status === 'Active'}
-            onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
-          />
-        </div>
+        <ToggleSwitch
+          label="Auto Submit"
+          checked={formData.auto_submit}
+          onChange={(val) =>
+            setFormData((prev) => ({
+              ...prev,
+              auto_submit: val,
+            }))
+          }
+        />
+      )}
+
+      {!isReadOnly && (
+        <ToggleSwitch
+          label="Status"
+          checked={formData.status === 'Active'}
+          onChange={(val) =>
+            setFormData((prev) => ({
+              ...prev,
+              status: val ? 'Active' : 'Inactive',
+            }))
+          }
+        />
       )}
 
       {drawerMode === 'view' && selectedItem && (
@@ -386,6 +402,10 @@ const CentreMasterPage: React.FC = () => {
           <div className="flex justify-between gap-4">
             <span className="text-gray-400">Center ID</span>
             <span className="font-mono font-bold text-neutral-800">#{selectedItem.centre_id}</span>
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Auto Submit</span>
+            <span className="font-semibold text-neutral-800">{selectedItem.auto_submit ? 'Enabled' : 'Disabled'}</span>
           </div>
           <div className="flex justify-between gap-4">
             <span className="text-gray-400">Created Date</span>

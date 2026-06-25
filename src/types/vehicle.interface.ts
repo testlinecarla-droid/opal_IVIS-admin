@@ -8,6 +8,16 @@ export interface ApiVehicle {
   name: string;
   code: string;
   vin_no?: string;
+  plate_number?: string;
+  plate_code?: string;
+  vehicle_type?: string;
+  make_name?: string;
+  capacity?: string;
+  model_year?: string;
+  fuel_type?: string;
+  customer_name?: string;
+  contact_no?: string;
+  vehicle_weight?: string;
   description?: string;
   status: VehicleMasterStatus;
   created_by?: string;
@@ -20,6 +30,16 @@ export interface CreateVehiclePayload {
   name: string;
   code: string;
   vin_no?: string;
+  plate_number?: string;
+  plate_code?: string;
+  vehicle_type?: string;
+  make_name?: string;
+  capacity?: string;
+  model_year?: string;
+  fuel_type?: string;
+  customer_name?: string;
+  contact_no?: string;
+  vehicle_weight?: string;
   description?: string;
   status?: VehicleMasterStatus;
 }
@@ -28,6 +48,16 @@ export interface UpdateVehiclePayload {
   name?: string;
   code?: string;
   vin_no?: string;
+  plate_number?: string;
+  plate_code?: string;
+  vehicle_type?: string;
+  make_name?: string;
+  capacity?: string;
+  model_year?: string;
+  fuel_type?: string;
+  customer_name?: string;
+  contact_no?: string;
+  vehicle_weight?: string;
   description?: string;
   status?: VehicleMasterStatus;
 }
@@ -45,6 +75,16 @@ export interface VehicleFormState {
   name: string;
   code: string;
   vin_no: string;
+  plate_number: string;
+  plate_code: string;
+  vehicle_type: string;
+  make_name: string;
+  capacity: string;
+  model_year: string;
+  fuel_type: string;
+  customer_name: string;
+  contact_no: string;
+  vehicle_weight: string;
   description: string;
   status: VehicleMasterStatus;
 }

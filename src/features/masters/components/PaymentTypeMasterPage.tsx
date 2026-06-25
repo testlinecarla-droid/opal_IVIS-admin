@@ -310,17 +310,16 @@ const PaymentTypeMasterPage: React.FC = () => {
       </div>
 
       {!isReadOnly && (
-        <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
-          <div className="flex flex-col text-left">
-            <span className="text-[14px] font-semibold text-[#344054]">Active</span>
-            <span className="text-[12.5px] text-[#667085]">Set the operational status of this payment type</span>
-          </div>
-          <ToggleSwitch
-            label=""
-            checked={formData.status === 'Active'}
-            onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
-          />
-        </div>
+        <ToggleSwitch
+          label="Status"
+          checked={formData.status === 'Active'}
+          onChange={(val) =>
+            setFormData((prev) => ({
+              ...prev,
+              status: val ? 'Active' : 'Inactive',
+            }))
+          }
+        />
       )}
 
       {drawerMode === DrawerMode.VIEW && selectedItem && (

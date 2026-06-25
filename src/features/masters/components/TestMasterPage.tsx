@@ -274,42 +274,47 @@ const TestMasterPage: React.FC = () => {
 
   const renderFormFields = () => (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
-            Name <RequiredStar />
-          </label>
-          <input
-            type="text"
-            required
-            readOnly={isReadOnly}
-            placeholder="Enter"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm"
-          />
-        </div>
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
-            Code <RequiredStar />
-          </label>
-          <input
-            type="text"
-            required
-            readOnly={isReadOnly}
-            placeholder="Enter"
-            value={formData.code}
-            onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm"
-          />
-        </div>
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Name <RequiredStar />
+        </label>
+        <input
+          type="text"
+          required
+          readOnly={isReadOnly}
+          placeholder="Enter"
+          value={formData.name}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm"
+        />
+      </div>
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Code <RequiredStar />
+        </label>
+        <input
+          type="text"
+          required
+          readOnly={isReadOnly}
+          placeholder="Enter"
+          value={formData.code}
+          onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm"
+        />
       </div>
 
-      <ToggleSwitch
-        checked={formData.status === 'Active'}
-        onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
-        disabled={isReadOnly}
-      />
+      {!isReadOnly && (
+        <ToggleSwitch
+          label="Status"
+          checked={formData.status === 'Active'}
+          onChange={(val) =>
+            setFormData((prev) => ({
+              ...prev,
+              status: val ? 'Active' : 'Inactive',
+            }))
+          }
+        />
+      )}
 
       {drawerMode === DrawerMode.VIEW && selectedItem && (
         <div className="pt-2 space-y-3 border-t border-neutral-100 text-[14px]">
