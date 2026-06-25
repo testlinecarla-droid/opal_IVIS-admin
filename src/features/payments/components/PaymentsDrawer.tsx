@@ -1,14 +1,13 @@
 import React from 'react';
-import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { cn } from '@/utils/cn';
+import { DefaultModeOptions } from '@/enum/common.enum';
 import type { PaymentFormType } from '@/features/payments/types';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import type { PaymentTransactionDrawerProps } from '@/types/payment-transaction.interface';
 
 const fieldClass =
   'w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400 disabled:bg-neutral-50 disabled:text-neutral-400';
 const labelClass = 'mb-1.5 block text-[13px] font-semibold text-neutral-600';
-
-const DEFAULT_MODE_OPTIONS = ['Cash', 'UPI', 'Card'] as const;
 
 function ModeIcon({ mode }: { mode: string }) {
   const normMode = mode.toLowerCase();
@@ -54,7 +53,7 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
   paymentModeOptions,
   isSubmitting = false,
 }) => {
-  const modes = paymentModeOptions.length >= 3 ? paymentModeOptions : [...DEFAULT_MODE_OPTIONS];
+  const modes = paymentModeOptions.length >= 3 ? paymentModeOptions : Object.values(DefaultModeOptions);
   const isFoc = form.paymentType === 'FOC';
 
   return (
@@ -93,7 +92,7 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
             type="text"
             value={form.jobId}
             onChange={(e) => onFormChange('jobId', e.target.value)}
-            placeholder="Enter"
+            placeholder="e.g. #J01"
             required
             className={fieldClass}
           />
@@ -106,7 +105,7 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
             type="text"
             value={form.customerName}
             onChange={(e) => onFormChange('customerName', e.target.value)}
-            placeholder="Enter"
+            placeholder="Enter customer name"
             required
             className={fieldClass}
           />
@@ -119,7 +118,7 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
             type="text"
             value={form.vehicleNumber}
             onChange={(e) => onFormChange('vehicleNumber', e.target.value)}
-            placeholder="Enter"
+            placeholder="e.g. 1234 A"
             required
             className={fieldClass}
           />
@@ -132,7 +131,7 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
             type="text"
             value={form.vehicleType}
             onChange={(e) => onFormChange('vehicleType', e.target.value)}
-            placeholder="Enter"
+            placeholder="e.g. Sedan, SUV"
             required
             className={fieldClass}
           />
@@ -145,7 +144,7 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
             type="text"
             value={form.vehicleCategory}
             onChange={(e) => onFormChange('vehicleCategory', e.target.value)}
-            placeholder="Enter"
+            placeholder="e.g. Light, Heavy"
             required
             className={fieldClass}
           />
@@ -160,7 +159,7 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
             min="0"
             value={isFoc ? '0' : form.amount}
             onChange={(e) => onFormChange('amount', e.target.value)}
-            placeholder="Enter"
+            placeholder="e.g. 26.25"
             disabled={isFoc}
             required={!isFoc}
             className={cn(fieldClass, isFoc && 'bg-neutral-50 text-neutral-400')}

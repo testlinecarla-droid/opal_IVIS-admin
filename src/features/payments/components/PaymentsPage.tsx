@@ -1,35 +1,32 @@
-
-import React, { useEffect, useMemo, useState } from 'react';
-import { PermissionGate } from '@/components/PermissionGate';
-import { PERMISSIONS } from '@/constants/permissions';
 import { toast } from 'sonner';
-import { shouldShowApiErrorToast } from '@/lib/apiResponse';
-// import { FilterDropdown } from '@/components/ui/FilterDropdown';
-import { PaymentTransactionDrawer } from '@/features/payments/components/PaymentTransactionDrawer';
-import { customerTransactionService } from '@/features/customers/api/customers.api';
-import { usePaymentTransactions } from '@/features/payments/hooks/usePaymentTransactions';
-import type { PaymentTransactionListItem } from '@/features/payments/types';
-import { emptyPaymentForm, type PaymentFormState } from '@/features/payments/types';
-import { useIntake } from '@/features/intake/IntakeContext';
-import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
-import { DataTable } from '@/components/ui/DataTable';
+import { useEffect, useMemo, useState } from 'react';
+
+import { PERMISSIONS } from '@/constants/permissions';
+import { PermissionGate } from '@/components/PermissionGate';
+
 import type { ColumnDef } from '@/types/ui.interfaces';
+import { shouldShowApiErrorToast } from '@/lib/apiResponse';
+import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
+
+import { useIntake } from '@/features/intake/IntakeContext';
+import type { PaymentTransactionListItem } from '@/features/payments/types';
+import { customerTransactionService } from '@/features/customers/api/customers.api';
+import { emptyPaymentForm, type PaymentFormState } from '@/features/payments/types';
+import { usePaymentTransactions } from '@/features/payments/hooks/usePaymentTransactions';
+import { PaymentTransactionDrawer } from '@/features/payments/components/PaymentsDrawer';
+
+import { DataTable } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
 const PaymentsPage: React.FC = () => {
   const [showNewDrawer, setShowNewDrawer] = useState(false);
   const [paymentForm, setPaymentForm] = useState<PaymentFormState>(emptyPaymentForm);
-  /*
-  const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({
-    mode: [],
-    type: [],
-  });
-  */
 
   const intake = useIntake();
   const { centres, lines, cameras, adminPcs, paymentModes } = useMasterLookups({
     include: MASTER_LOOKUP_PRESETS.payments,
   });
+
   const paymentsApi = usePaymentTransactions();
 
   const columns = useMemo<ColumnDef<PaymentTransactionListItem>[]>(() => [
@@ -83,10 +80,7 @@ const PaymentsPage: React.FC = () => {
   const [adminPcId, setAdminPcId] = useState('');
   const [cameraId, setCameraId] = useState('');
 
-  const paymentModeOptions = useMemo(
-    () => paymentModes.map((m) => m.name),
-    [paymentModes],
-  );
+  const paymentModeOptions = useMemo(() => paymentModes.map((m) => m.name), [paymentModes]);
 
   useEffect(() => {
     if (centres.length && !centreId) setCentreId(centres[0].id);
@@ -95,10 +89,7 @@ const PaymentsPage: React.FC = () => {
     if (cameras.length && !cameraId) setCameraId(cameras[0].id);
   }, [centres, lines, adminPcs, cameras, centreId, lineId, adminPcId, cameraId]);
 
-  const updatePaymentForm = <K extends keyof PaymentFormState>(
-    key: K,
-    value: PaymentFormState[K],
-  ) => {
+  const updatePaymentForm = <K extends keyof PaymentFormState>(key: K, value: PaymentFormState[K]) => {
     setPaymentForm((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -213,44 +204,7 @@ const PaymentsPage: React.FC = () => {
         }}
         showColumnVisibility={false}
         searchPlaceholder="Search By"
-        animatedSearchHints={['Customer', 'Vehicle', 'Transaction ID']}
-        /* filterElement={
-          <FilterDropdown
-            align="right"
-            fields={[
-              {
-                id: 'mode',
-                label: 'Payment Mode',
-                type: 'select',
-                selectType: 'single',
-                options: [
-                  { label: 'Cash', value: 'Cash' },
-                  { label: 'Card', value: 'Card' },
-                  { label: 'UPI', value: 'UPI' },
-                  { label: 'External API', value: 'External API' },
-                ],
-                value: activeFilters.mode,
-              },
-              {
-                id: 'type',
-                label: 'Payment Type',
-                type: 'select',
-                selectType: 'multiple',
-                options: [
-                  { label: 'Paid', value: 'Paid' },
-                  { label: 'FOC', value: 'FOC' },
-                  { label: 'Pending', value: 'Pending' },
-                  { label: 'Cancelled', value: 'Cancelled' },
-                ],
-                value: activeFilters.type,
-              },
-            ]}
-            onChange={(updated) => {
-              setActiveFilters(updated);
-              paymentsApi.setPage(1);
-            }}
-          />
-        } */
+        animatedSearchHints={['Customer', 'Vehicle', 'Payment ID', 'Mode', 'Type']}
         rightElement={
           <PermissionGate permission={PERMISSIONS.PAYMENTS_CREATE}>
             <button
@@ -266,7 +220,6 @@ const PaymentsPage: React.FC = () => {
           </PermissionGate>
         }
       />
-
       <PaymentTransactionDrawer
         open={showNewDrawer}
         onOpenChange={handleDrawerOpenChange}

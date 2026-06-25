@@ -1,18 +1,13 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
-import SwirlingEffectSpinner from './SwirlingEffectSpinner';
-import { cn } from '../../utils/cn';
-// import { DropdownMenu } from './DropdownMenu';
-import type { ColumnDef, DataTableProps } from '@/types/ui.interfaces';
-import { useAnimatedPlaceholder } from '../../hooks/useAnimatedPlaceholder';
-// import { FilterDropdown } from './FilterDropdown';
 import NoResultFoundImg from '@/assets/images/NoResultFound.png';
 
+import { cn } from '../../utils/cn';
+import { useState, useMemo, useRef, useEffect } from 'react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 
-function getColumnId<TData>(col: ColumnDef<TData>): string {
-  return col.id || String(col.accessorKey || '');
-}
+import SwirlingEffectSpinner from './SwirlingEffectSpinner';
+import type { ColumnDef, DataTableProps } from '@/types/ui.interfaces';
+import { useAnimatedPlaceholder } from '../../hooks/useAnimatedPlaceholder';
 
 export function DataTable<TData>({
   data,
@@ -21,11 +16,8 @@ export function DataTable<TData>({
   animatedSearchHints,
   searchKey,
   filterColumnKey,
-  // filterPlaceholder = "Filter",
-  // filterOptions,
   filterFields,
   defaultPageSize = 10,
-  // filterElement,
   leftElement,
   rightElement,
   showControls = true,
@@ -44,9 +36,11 @@ export function DataTable<TData>({
   searchValue,
   onSearchChange,
 }: DataTableProps<TData>) {
+
   const [localSearchQuery, setLocalSearchQuery] = useState('');
   const isControlledSearch = searchValue !== undefined;
   const searchQuery = isControlledSearch ? searchValue : localSearchQuery;
+
   const setSearchQuery = (val: string) => {
     if (isControlledSearch) {
       onSearchChange?.(val);
@@ -98,7 +92,7 @@ export function DataTable<TData>({
 
   // Compute final visible columns to render
   const visibleColumns = useMemo(() => {
-    return columns.filter(col => !hiddenColumns.includes(getColumnId(col)));
+    return columns.filter(col => !hiddenColumns.includes(col.id || String(col.accessorKey || '')));
   }, [columns, hiddenColumns]);
 
   // Handle column header clicks for sorting
@@ -169,34 +163,6 @@ export function DataTable<TData>({
     return result;
   }, [data, searchQuery, filterColumnKey, filterValue, filterFields, multiFilterValues, searchKey, sortConfig]);
 
-  // Build FilterDropdown fields, auto-deriving distinct options from the data
-  /*
-  const filterDropdownFields = useMemo<FilterField[]>(() => {
-    if (!filterFields || filterFields.length === 0) return [];
-    return filterFields.map(field => {
-      const options =
-        field.options ??
-        Array.from(
-          new Set(
-            data
-              .map(item => String((item as Record<string, unknown>)[field.id as string] ?? ''))
-              .filter(Boolean),
-          ),
-        )
-          .sort()
-          .map(val => ({ label: val, value: val }));
-      return {
-        id: field.id as string,
-        label: field.label,
-        type: 'select' as const,
-        selectType: field.selectType ?? 'multiple',
-        options,
-        value: multiFilterValues[field.id as string] ?? [],
-      };
-    });
-  }, [filterFields, data, multiFilterValues]);
-  */
-
   // Pagination bounds and server side helper variables
   const isServerSide = serverSidePagination === true;
   const displayCurrentPage = isServerSide ? (currentPageProp ?? 1) : currentPage;
@@ -222,60 +188,9 @@ export function DataTable<TData>({
     }
   };
 
-  // Reusable filter dropdown component renderer
-  /*
-  const renderFilterDropdown = () => {
-    if (filterElement) return filterElement;
-    if (!filterColumnKey || !filterOptions) return null;
-
-    const activeFilterLabel = filterValue === 'All' ? filterPlaceholder : (filterOptions.find(opt => opt.value === filterValue)?.label || filterValue);
-    const filterDropdownSections: DropdownMenuSection[] = [
-      {
-        items: [
-          {
-            id: 'all',
-            label: filterPlaceholder,
-            selected: filterValue === 'All',
-            onClick: () => {
-              setFilterValue('All');
-              setCurrentPage(1);
-            }
-          },
-          ...filterOptions.map(opt => ({
-            id: opt.value,
-            label: opt.label,
-            selected: filterValue === opt.value,
-            onClick: () => {
-              setFilterValue(opt.value);
-              setCurrentPage(1);
-            }
-          }))
-        ]
-      }
-    ];
-
-    return (
-      <DropdownMenu
-        trigger={
-          <button className="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-neutral-200 text-[#344054] hover:bg-neutral-50 shadow-sm rounded-xl text-[13.5px] font-semibold transition-all cursor-pointer whitespace-nowrap">
-            <span>{activeFilterLabel}</span>
-            <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-            </svg>
-          </button>
-        }
-        sections={filterDropdownSections}
-        align={filterPosition === 'left' ? 'left' : 'right'}
-      />
-    );
-  };
-  */
-
   const renderFilterControl = () => {
     return null;
   };
-
-
 
   return (
     <div className="w-full flex flex-col gap-2">
@@ -333,7 +248,7 @@ export function DataTable<TData>({
                 {showColumnDropdown && (
                   <div className="absolute right-0 mt-1.5 w-44 bg-white border border-neutral-200 rounded-xl shadow-lg py-2.5 z-40 text-left animate-fadeInMenu max-h-60 overflow-y-auto">
                     {hidableColumns.map(col => {
-                      const colId = getColumnId(col);
+                      const colId = col.id || String(col.accessorKey || '');
                       const isVisible = !hiddenColumns.includes(colId);
                       return (
                         <label
@@ -368,7 +283,7 @@ export function DataTable<TData>({
             <thead>
               <tr className="border-b border-neutral-100 bg-[#FCFCFD]">
                 {visibleColumns.map((col, idx) => {
-                  const colId = getColumnId(col);
+                  const colId = col.id || String(col.accessorKey || '');
                   const isSortable = col.enableSorting !== false && col.accessorKey;
 
                   return (
@@ -410,7 +325,7 @@ export function DataTable<TData>({
                     )}
                   >
                     {visibleColumns.map((col, colIdx) => {
-                      const colId = getColumnId(col);
+                      const colId = col.id || String(col.accessorKey || '');
                       const rawValue = col.accessorKey ? (row as Record<string, unknown>)[col.accessorKey as string] : undefined;
 
                       return (
