@@ -314,7 +314,7 @@ const LineMasterPage: React.FC = () => {
       id: 'name',
       header: 'Name',
       accessorKey: 'name',
-      cell: ({ value }) => <span className="font-semibold text-gray-900">{value}</span>,
+      cell: ({ value }) => <span className="font-semibold text-gray-900 text-[13.5px]">{value}</span>,
       enableSorting: true,
       enableHiding: false,
     },

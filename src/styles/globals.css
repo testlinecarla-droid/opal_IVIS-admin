@@ -48,7 +48,7 @@
 
 /* Sidebar Button Custom Styles */
 .sidebar-btn {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+  font-family: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif !important;
   width: 100% !important;
   text-align: left !important;
   padding-left: 16px !important;

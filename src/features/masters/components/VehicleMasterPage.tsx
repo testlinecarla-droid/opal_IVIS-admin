@@ -232,7 +232,7 @@ const VehicleMasterPage: React.FC = () => {
         header: 'Name',
         accessorKey: 'name',
         cell: ({ value }) => (
-          <span className="font-semibold text-gray-900">{String(value)}</span>
+          <span className="font-semibold text-gray-900 text-[13.5px]">{String(value)}</span>
         ),
         enableSorting: true,
       },
@@ -241,7 +241,7 @@ const VehicleMasterPage: React.FC = () => {
         header: 'VIN No',
         accessorKey: 'vin_no',
         cell: ({ value }) => (
-          <span className="font-semibold text-[13px] text-gray-900">
+          <span className="font-semibold text-gray-900">
             {value ? String(value) : '—'}
           </span>
         ),
@@ -251,7 +251,7 @@ const VehicleMasterPage: React.FC = () => {
         id: 'code',
         header: 'Code',
         accessorKey: 'code',
-        cell: ({ value }) => <span className="text-gray-900 font-bold text-[13px]">{String(value)}</span>,
+        cell: ({ value }) => <span className="text-gray-900 font-bold">{String(value)}</span>,
         enableSorting: true,
       },
       {
@@ -266,7 +266,7 @@ const VehicleMasterPage: React.FC = () => {
         header: 'Created',
         accessorKey: 'created_at',
         cell: ({ value }) => (
-          <span className="text-gray-900 text-[13.5px]">{formatCreatedDate(String(value))}</span>
+          <span className="text-gray-900">{formatCreatedDate(String(value))}</span>
         ),
         enableSorting: true,
       },

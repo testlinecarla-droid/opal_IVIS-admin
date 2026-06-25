@@ -211,7 +211,7 @@ const TestMasterPage: React.FC = () => {
         id: 'name',
         header: 'Name',
         accessorKey: 'name',
-        cell: ({ value }) => <span className="font-semibold text-gray-900">{String(value)}</span>,
+        cell: ({ value }) => <span className="font-semibold text-gray-900 text-[13.5px]">{String(value)}</span>,
         enableSorting: true,
       },
       {

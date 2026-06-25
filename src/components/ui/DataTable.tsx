@@ -3,7 +3,7 @@ import SwirlingEffectSpinner from './SwirlingEffectSpinner';
 import { cn } from '../../utils/cn';
 import { DropdownMenu } from './DropdownMenu';
 import { FilterDropdown } from './FilterDropdown';
-import { Inbox } from 'lucide-react';
+import { Inbox, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import type { ColumnDef, DataTableProps, DropdownMenuSection, FilterField } from '@/types/ui.interfaces';
 import { useAnimatedPlaceholder } from '../../hooks/useAnimatedPlaceholder';
 
@@ -30,8 +30,8 @@ export function DataTable<TData>({
   showPagination = true,
   loading = false,
   onRowClick,
-  headerWeightClassName = "font-extrabold",
-  cellWeightClassName = "font-medium",
+  headerWeightClassName = "font-bold",
+  cellWeightClassName = "font-normal",
   serverSidePagination = false,
   totalRows: totalRowsProp,
   totalPages: totalPagesProp,
@@ -388,7 +388,7 @@ export function DataTable<TData>({
                       key={colId || idx}
                       onClick={() => isSortable && typeof col.accessorKey === 'string' && handleSort(col.accessorKey)}
                       className={cn(
-                        "px-6 py-3.5 text-[13px] text-[#0f172a] select-none font-extrabold",
+                        "px-6 py-3.5 text-body text-ink-strong select-none",
                         headerWeightClassName,
                         isSortable ? "cursor-pointer" : ""
                       )}
@@ -426,7 +426,7 @@ export function DataTable<TData>({
                       const rawValue = col.accessorKey ? (row as Record<string, unknown>)[col.accessorKey as string] : undefined;
 
                       return (
-                        <td key={colId || colIdx} className={cn("px-6 py-4 text-[14px]", cellWeightClassName)}>
+                        <td key={colId || colIdx} className={cn("px-6 py-3.5 text-body-xs text-ink", cellWeightClassName)}>
                           {col.cell ? col.cell({ row, value: rawValue }) : String(rawValue ?? '')}
                         </td>
                       );
@@ -455,7 +455,7 @@ export function DataTable<TData>({
         {/* Custom Premium Pagination Footer (Matching User Mockup) */}
         {
           showPagination && (
-            <div className="flex items-center justify-between px-6 py-4 border-t border-neutral-100 bg-[#FCFCFD] text-[13.5px] text-[#475467] select-none font-medium">
+            <div className="flex items-center justify-between px-6 py-3.5 border-t border-neutral-100 bg-[#FCFCFD] text-[13px] text-[#475467] select-none font-medium">
               {/* Left side: Showing X of Y row(s) */}
               <div>
                 Showing <span className="font-semibold text-[#101828]">{paginatedData.length}</span> of <span className="font-semibold text-[#101828]">{displayTotalRows}</span> row(s).
@@ -474,7 +474,7 @@ export function DataTable<TData>({
                           setPageSize(Number(e.target.value));
                           setCurrentPage(1);
                         }}
-                        className="appearance-none bg-white border border-[#d0d5dd] rounded-lg px-3 py-1.5 pr-8 text-[13px] font-semibold text-[#344054] focus:outline-none focus:border-neutral-400 cursor-pointer shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
+                        className="appearance-none bg-white border border-[#d0d5dd] rounded-lg px-2.5 py-1 pr-7 text-[11px] font-semibold text-[#344054] focus:outline-none focus:border-neutral-400 cursor-pointer shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
                       >
                         {[5, 10, 15, 20, 30, 50, 100].map((size) => (
                           <option key={size} value={size}>
@@ -502,37 +502,37 @@ export function DataTable<TData>({
                   <button
                     onClick={() => handlePageChange(1)}
                     disabled={displayCurrentPage === 1}
-                    className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] text-[15px] font-bold"
+                    className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-900 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
                     title="First Page"
                   >
-                    «
+                    <ChevronsLeft className="w-4 h-4" strokeWidth={2.25} />
                   </button>
                   {/* Previous */}
                   <button
                     onClick={() => handlePageChange(displayCurrentPage - 1)}
                     disabled={displayCurrentPage === 1}
-                    className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] text-[15px] font-bold"
+                    className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-900 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
                     title="Previous Page"
                   >
-                    ‹
+                    <ChevronLeft className="w-4 h-4" strokeWidth={2.25} />
                   </button>
                   {/* Next */}
                   <button
                     onClick={() => handlePageChange(displayCurrentPage + 1)}
                     disabled={displayCurrentPage === displayTotalPages}
-                    className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] text-[15px] font-bold"
+                    className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-900 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
                     title="Next Page"
                   >
-                    ›
+                    <ChevronRight className="w-4 h-4" strokeWidth={2.25} />
                   </button>
                   {/* Last page */}
                   <button
                     onClick={() => handlePageChange(displayTotalPages)}
                     disabled={displayCurrentPage === displayTotalPages}
-                    className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] text-[15px] font-bold"
+                    className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#d0d5dd] text-[#344054] bg-white hover:bg-neutral-50 hover:text-neutral-900 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
                     title="Last Page"
                   >
-                    »
+                    <ChevronsRight className="w-4 h-4" strokeWidth={2.25} />
                   </button>
                 </div>
               </div>
