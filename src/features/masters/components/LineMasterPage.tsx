@@ -17,6 +17,7 @@ import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
+
 function CustomSelect({ label, options, value, onChange, disabled }: {
   label: string;
   options: { label: string, value: string }[];
@@ -192,9 +193,7 @@ const LineMasterPage: React.FC = () => {
     setDrawerMode('view');
   };
 
-  const formatDisplayOrder = (num: number) => {
-    return `Line ${num}`;
-  };
+
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -331,13 +330,7 @@ const LineMasterPage: React.FC = () => {
       cell: ({ row }) => <span className="text-gray-600 font-semibold">{row.centre?.name || '—'}</span>,
       enableSorting: false,
     },
-    {
-      id: 'display_order',
-      header: 'Display Order',
-      accessorKey: 'display_order',
-      cell: ({ value }) => <span className="text-gray-600 font-bold">{formatDisplayOrder(value)}</span>,
-      enableSorting: true,
-    },
+
     {
       id: 'description',
       header: 'Description',
@@ -493,19 +486,7 @@ const LineMasterPage: React.FC = () => {
         />
       </div>
 
-      <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Display Order</label>
-        <CustomSelect
-          label="Select"
-          value={String(formData.display_order)}
-          onChange={(val) => setFormData({ ...formData, display_order: Number(val) })}
-          options={Array.from({ length: 10 }, (_, i) => i + 1).map((num) => ({
-            label: formatDisplayOrder(num),
-            value: String(num),
-          }))}
-          disabled={isReadOnly}
-        />
-      </div>
+
 
       <div>
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Description</label>
@@ -521,8 +502,14 @@ const LineMasterPage: React.FC = () => {
 
       {!isReadOnly && (
         <ToggleSwitch
+          label="Status"
           checked={formData.status === 'Active'}
-          onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
+          onChange={(val) =>
+            setFormData((prev) => ({
+              ...prev,
+              status: val ? 'Active' : 'Inactive',
+            }))
+          }
         />
       )}
 

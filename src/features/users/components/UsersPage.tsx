@@ -20,7 +20,7 @@ import { userFormFromListItem } from '../mappers';
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { FilterDropdown } from '@/components/ui/FilterDropdown';
+// import { FilterDropdown } from '@/components/ui/FilterDropdown';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 
@@ -392,8 +392,9 @@ const UsersPage: React.FC = () => {
   }, [formData.center]);
 
 
-  const clearUserFieldError = (field: UserFormFieldKey) => {
-    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: false } : prev));
+  const clearUserFieldError = (field: UserFormFieldKey | `${UserFormFieldKey}`) => {
+    const key = field as UserFormFieldKey;
+    setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: false } : prev));
   };
 
   const handleOpenAdd = () => {
@@ -630,7 +631,7 @@ const UsersPage: React.FC = () => {
           rightElement={primaryActionButton}
           showColumnVisibility={false}
           onRowClick={handleOpenView}
-          filterElement={
+          /* filterElement={
             <FilterDropdown
               align="right"
               fields={[
@@ -672,7 +673,7 @@ const UsersPage: React.FC = () => {
               ]}
               onChange={(updated) => setActiveFilters(updated)}
             />
-          }
+          } */
         />
       ) : (
         <DataTable

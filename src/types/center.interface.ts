@@ -5,6 +5,7 @@ export interface ApiCentre {
   code: string;
   description?: string;
   status: 'Active' | 'Inactive';
+  auto_submit?: boolean;
   created_by?: string;
   created_at: string;
   updated_at: string;
@@ -15,6 +16,7 @@ export interface CreateCentrePayload {
   code: string;
   description?: string;
   status?: 'Active' | 'Inactive';
+  auto_submit?: boolean;
 }
 
 export interface UpdateCentrePayload {
@@ -22,6 +24,7 @@ export interface UpdateCentrePayload {
   code?: string;
   description?: string;
   status?: 'Active' | 'Inactive';
+  auto_submit?: boolean;
 }
 
 export interface CentreListParams {

@@ -28,6 +28,16 @@ const emptyForm = (): VehicleFormState => ({
   name: '',
   code: '',
   vin_no: '',
+  plate_number: '',
+  plate_code: '',
+  vehicle_type: '',
+  make_name: '',
+  capacity: '',
+  model_year: '',
+  fuel_type: '',
+  customer_name: '',
+  contact_no: '',
+  vehicle_weight: '',
   description: '',
   status: 'Active',
 });
@@ -44,6 +54,16 @@ function vehicleToForm(item: ApiVehicle): VehicleFormState {
     name: item.name,
     code: item.code,
     vin_no: item.vin_no ?? '',
+    plate_number: item.plate_number ?? '',
+    plate_code: item.plate_code ?? '',
+    vehicle_type: item.vehicle_type ?? '',
+    make_name: item.make_name ?? '',
+    capacity: item.capacity ?? '',
+    model_year: item.model_year ?? '',
+    fuel_type: item.fuel_type ?? '',
+    customer_name: item.customer_name ?? '',
+    contact_no: item.contact_no ?? '',
+    vehicle_weight: item.vehicle_weight ?? '',
     description: item.description ?? '',
     status: item.status,
   };
@@ -88,12 +108,33 @@ const VehicleMasterPage: React.FC = () => {
 
   const validateForm = (): boolean => {
     if (!formData.name.trim()) {
-      toast.error('Name is required.');
+      toast.error('Vehicle Model is required.');
       return false;
     }
 
     if (!formData.code.trim()) {
-      toast.error('Code is required.');
+      toast.error('Vehicle Code is required.');
+      return false;
+    }
+
+    const vin = formData.vin_no.trim();
+    if (!vin) {
+      toast.error('VIN No/Chasis No is required.');
+      return false;
+    }
+
+    if (vin.length !== 17 || !/^[A-Za-z0-9]{17}$/.test(vin)) {
+      toast.error('VIN No/Chasis No must be exactly 17 alphanumeric characters.');
+      return false;
+    }
+
+    const duplicate = vehicles.find(
+      (v) =>
+        v.vin_no?.toLowerCase() === vin.toLowerCase() &&
+        v.id !== selectedItem?.id
+    );
+    if (duplicate) {
+      toast.error('VIN No/Chasis No must be unique.');
       return false;
     }
 
@@ -108,7 +149,17 @@ const VehicleMasterPage: React.FC = () => {
       await masterService.vehicles.create({
         name: formData.name.trim(),
         code: formData.code.trim(),
-        vin_no: formData.vin_no.trim() || undefined,
+        vin_no: formData.vin_no.trim(),
+        plate_number: formData.plate_number.trim() || undefined,
+        plate_code: formData.plate_code.trim() || undefined,
+        vehicle_type: formData.vehicle_type.trim() || undefined,
+        make_name: formData.make_name.trim() || undefined,
+        capacity: formData.capacity.trim() || undefined,
+        model_year: formData.model_year.trim() || undefined,
+        fuel_type: formData.fuel_type.trim() || undefined,
+        customer_name: formData.customer_name.trim() || undefined,
+        contact_no: formData.contact_no.trim() || undefined,
+        vehicle_weight: formData.vehicle_weight.trim() || undefined,
         description: formData.description.trim() || undefined,
         status: formData.status,
       });
@@ -131,7 +182,17 @@ const VehicleMasterPage: React.FC = () => {
       await masterService.vehicles.update(selectedItem.id, {
         name: formData.name.trim(),
         code: formData.code.trim(),
-        vin_no: formData.vin_no.trim() || undefined,
+        vin_no: formData.vin_no.trim(),
+        plate_number: formData.plate_number.trim() || undefined,
+        plate_code: formData.plate_code.trim() || undefined,
+        vehicle_type: formData.vehicle_type.trim() || undefined,
+        make_name: formData.make_name.trim() || undefined,
+        capacity: formData.capacity.trim() || undefined,
+        model_year: formData.model_year.trim() || undefined,
+        fuel_type: formData.fuel_type.trim() || undefined,
+        customer_name: formData.customer_name.trim() || undefined,
+        contact_no: formData.contact_no.trim() || undefined,
+        vehicle_weight: formData.vehicle_weight.trim() || undefined,
         description: formData.description.trim() || undefined,
         status: formData.status,
       });
@@ -229,7 +290,7 @@ const VehicleMasterPage: React.FC = () => {
     () => [
       {
         id: 'name',
-        header: 'Name',
+        header: 'Vehicle Model',
         accessorKey: 'name',
         cell: ({ value }) => (
           <span className="font-semibold text-gray-900 text-[13.5px]">{String(value)}</span>
@@ -238,7 +299,7 @@ const VehicleMasterPage: React.FC = () => {
       },
       {
         id: 'vin_no',
-        header: 'VIN No',
+        header: 'VIN No/Chasis No',
         accessorKey: 'vin_no',
         cell: ({ value }) => (
           <span className="font-semibold text-gray-900">
@@ -249,9 +310,23 @@ const VehicleMasterPage: React.FC = () => {
       },
       {
         id: 'code',
-        header: 'Code',
+        header: 'Vehicle Code',
         accessorKey: 'code',
         cell: ({ value }) => <span className="text-gray-900 font-bold">{String(value)}</span>,
+        enableSorting: true,
+      },
+      {
+        id: 'plate_number',
+        header: 'Plate Number',
+        accessorKey: 'plate_number',
+        cell: ({ value }) => <span className="text-gray-900 text-[13.5px]">{value ? String(value) : '—'}</span>,
+        enableSorting: true,
+      },
+      {
+        id: 'vehicle_type',
+        header: 'Vehicle Type',
+        accessorKey: 'vehicle_type',
+        cell: ({ value }) => <span className="text-gray-900 text-[13.5px]">{value ? String(value) : '—'}</span>,
         enableSorting: true,
       },
       {
@@ -307,21 +382,27 @@ const VehicleMasterPage: React.FC = () => {
 
   const renderFormFields = () => (
     <div className="space-y-5">
+      {/* Vehicle Model */}
       <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Vehicle Model <RequiredStar />
+        </label>
         <input
           type="text"
           required
           readOnly={isReadOnly}
-          placeholder="e.g. Toyota"
+          placeholder="e.g. Toyota Camry"
           value={formData.name}
           onChange={(e) => setFormData({ ...formData, name: e.target.value })}
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
         />
       </div>
 
+      {/* Vehicle Code */}
       <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code <RequiredStar /></label>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Vehicle Code <RequiredStar />
+        </label>
         <input
           type="text"
           required
@@ -333,46 +414,188 @@ const VehicleMasterPage: React.FC = () => {
         />
       </div>
 
+      {/* VIN No/Chasis No */}
       <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">VIN No</label>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          VIN No/Chasis No <RequiredStar />
+        </label>
         <input
           type="text"
+          required
           readOnly={isReadOnly}
-          placeholder="Enter VIN No"
+          placeholder="17-char Alphanumeric"
           value={formData.vin_no}
-          onChange={(e) => setFormData({ ...formData, vin_no: e.target.value })}
+          onChange={(e) => setFormData({ ...formData, vin_no: e.target.value.toUpperCase() })}
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
         />
       </div>
 
+      {/* Plate Number */}
       <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Description</label>
-        <textarea
-          rows={3}
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Plate Number
+        </label>
+        <input
+          type="text"
           readOnly={isReadOnly}
-          placeholder="Enter description"
-          value={formData.description}
-          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all resize-none shadow-sm disabled:bg-neutral-50"
+          placeholder="e.g. 12345"
+          value={formData.plate_number}
+          onChange={(e) => setFormData({ ...formData, plate_number: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
         />
       </div>
 
+      {/* Plate Code */}
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Plate Code
+        </label>
+        <input
+          type="text"
+          readOnly={isReadOnly}
+          placeholder="e.g. A"
+          value={formData.plate_code}
+          onChange={(e) => setFormData({ ...formData, plate_code: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
+      </div>
+
+      {/* Vehicle Type */}
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Vehicle Type
+        </label>
+        <input
+          type="text"
+          readOnly={isReadOnly}
+          placeholder="e.g. Sedan"
+          value={formData.vehicle_type}
+          onChange={(e) => setFormData({ ...formData, vehicle_type: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
+      </div>
+
+      {/* Vehicle Make Name */}
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Vehicle Make Name
+        </label>
+        <input
+          type="text"
+          readOnly={isReadOnly}
+          placeholder="e.g. Toyota"
+          value={formData.make_name}
+          onChange={(e) => setFormData({ ...formData, make_name: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
+      </div>
+
+      {/* Capacity */}
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Capacity
+        </label>
+        <input
+          type="text"
+          readOnly={isReadOnly}
+          placeholder="e.g. 5"
+          value={formData.capacity}
+          onChange={(e) => setFormData({ ...formData, capacity: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
+      </div>
+
+      {/* Model Year */}
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Model Year
+        </label>
+        <input
+          type="text"
+          readOnly={isReadOnly}
+          placeholder="e.g. 2024"
+          value={formData.model_year}
+          onChange={(e) => setFormData({ ...formData, model_year: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
+      </div>
+
+      {/* Fuel Type */}
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Fuel Type
+        </label>
+        <input
+          type="text"
+          readOnly={isReadOnly}
+          placeholder="e.g. Petrol"
+          value={formData.fuel_type}
+          onChange={(e) => setFormData({ ...formData, fuel_type: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
+      </div>
+
+      {/* Customer Name */}
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Customer Name
+        </label>
+        <input
+          type="text"
+          readOnly={isReadOnly}
+          placeholder="e.g. John Doe"
+          value={formData.customer_name}
+          onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
+      </div>
+
+      {/* Contact No */}
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Contact No
+        </label>
+        <input
+          type="text"
+          readOnly={isReadOnly}
+          placeholder="e.g. +968 12345678"
+          value={formData.contact_no}
+          onChange={(e) => setFormData({ ...formData, contact_no: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
+      </div>
+
+      {/* Vehicle Weight */}
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Vehicle Weight
+        </label>
+        <input
+          type="text"
+          readOnly={isReadOnly}
+          placeholder="e.g. 1500 kg"
+          value={formData.vehicle_weight}
+          onChange={(e) => setFormData({ ...formData, vehicle_weight: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
+      </div>
+
+      {/* Active Status (Create & Edit modes only) */}
       {!isReadOnly && (
-        <div className="flex items-center justify-between py-2 border-t border-b border-neutral-50">
-          <div className="flex flex-col text-left">
-            <span className="text-[14px] font-semibold text-[#344054]">Status</span>
-            <span className="text-[12.5px] text-[#667085]">Set the operational status of the vehicle</span>
-          </div>
-          <ToggleSwitch
-            label=""
-            checked={formData.status === 'Active'}
-            onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
-          />
-        </div>
+        <ToggleSwitch
+          label="Status"
+          checked={formData.status === 'Active'}
+          onChange={(val) =>
+            setFormData((prev) => ({
+              ...prev,
+              status: val ? 'Active' : 'Inactive',
+            }))
+          }
+        />
       )}
 
       {drawerMode === 'view' && selectedItem && (
-        <div className="pt-2 space-y-3 border-t border-neutral-100 text-[14px]">
+        <div className="pt-4 space-y-3 border-t border-neutral-100 text-[14px]">
           <div className="flex justify-between gap-4">
             <span className="text-gray-400">Record status</span>
             <VehicleStatusBadge status={selectedItem.status} />
@@ -402,19 +625,7 @@ const VehicleMasterPage: React.FC = () => {
         loading={isLoading}
         showColumnVisibility={false}
         searchPlaceholder="Search by"
-        animatedSearchHints={['Name', 'Code', 'VIN No', 'Description', 'Status']}
-        filterFields={[
-          {
-            id: 'status',
-            label: 'Status',
-            selectType: 'single',
-            options: [
-              { value: 'Active', label: 'Active' },
-              { value: 'Inactive', label: 'Inactive' },
-              { value: 'Suspended', label: 'Suspended' },
-            ],
-          },
-        ]}
+        animatedSearchHints={['Vehicle Model', 'Vehicle Code', 'VIN No/Chasis No', 'Plate Number', 'Vehicle Type', 'Status']}
         defaultPageSize={10}
         onRowClick={openView}
         rightElement={

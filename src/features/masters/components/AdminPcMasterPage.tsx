@@ -19,9 +19,10 @@ import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { PermissionGate } from '@/components/PermissionGate';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
-import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
+
 
 function CustomMultiSelect({ label, options, value, onChange, disabled }: {
   label: string;
@@ -451,68 +452,75 @@ const AdminPcMasterPage: React.FC = () => {
 
   const renderFormFields = () => (
     <div className="space-y-5 text-left">
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
-          <input
-            type="text"
-            required
-            readOnly={isReadOnly}
-            placeholder="Enter name"
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
-          />
-        </div>
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code <RequiredStar /></label>
-          <input
-            type="text"
-            required
-            readOnly={isReadOnly}
-            placeholder="Enter code"
-            value={formData.code}
-            onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
-          />
-        </div>
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
+        <input
+          type="text"
+          required
+          readOnly={isReadOnly}
+          placeholder="Enter name"
+          value={formData.name}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
+        />
+      </div>
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code <RequiredStar /></label>
+        <input
+          type="text"
+          required
+          readOnly={isReadOnly}
+          placeholder="Enter code"
+          value={formData.code}
+          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
+        />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">IP Address <RequiredStar /></label>
-          <input
-            type="text"
-            required
-            readOnly={isReadOnly}
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="192.168.1.100"
-            maxLength={15}
-            value={formData.ip_address}
-            onChange={(e) =>
-              setFormData({ ...formData, ip_address: formatIpv4Input(e.target.value) })
-            }
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] font-mono text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
-          />
-        </div>
-        <div>
-          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line <RequiredStar /></label>
-          {isReadOnly ? (
-            <div className="flex flex-wrap gap-1.5 min-h-10.5 px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl bg-neutral-50">
-              {selectedItem?.lines && selectedItem.lines.length > 0
-                ? selectedItem.lines.map((l) => (
-                  <span
-                    key={l.id}
-                    className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[12.5px] font-medium bg-neutral-100 text-neutral-800 border border-neutral-200/80"
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">IP Address <RequiredStar /></label>
+        <input
+          type="text"
+          required
+          readOnly={isReadOnly}
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="192.168.1.100"
+          maxLength={15}
+          value={formData.ip_address}
+          onChange={(e) =>
+            setFormData({ ...formData, ip_address: formatIpv4Input(e.target.value) })
+          }
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] font-mono text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
+        />
+      </div>
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line <RequiredStar /></label>
+        {isReadOnly ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
+            {Array.isArray(formData.line_id) && formData.line_id.length > 0 ? (
+              formData.line_id.map((id) => {
+                const line = lines.find((l) => l.id === id);
+                const label = line
+                  ? line.centre?.name
+                    ? `${line.name} (${line.centre.name})`
+                    : line.name
+                  : id;
+                return (
+                  <div
+                    key={id}
+                    className="flex items-center justify-between px-3.5 py-2 border border-neutral-200 bg-neutral-50 rounded-xl text-[13px] font-medium text-neutral-600 shadow-sm"
                   >
-                    {l.centre?.name ? `${l.name} (${l.centre.name})` : l.name}
-                  </span>
-                ))
-                : <span className="text-[#98a2b3] text-[13.5px]">—</span>
-              }
-            </div>
-          ) : (
+                    <span className="truncate">{label}</span>
+                  </div>
+                );
+              })
+            ) : (
+              <span className="text-[14.5px] text-gray-500 italic">—</span>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-3">
             <CustomMultiSelect
               label="Select Line(s)"
               value={formData.line_id as string[]}
@@ -522,8 +530,43 @@ const AdminPcMasterPage: React.FC = () => {
                 value: l.id,
               }))}
             />
-          )}
-        </div>
+            {Array.isArray(formData.line_id) && formData.line_id.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                {formData.line_id.map((id) => {
+                  const line = lines.find((l) => l.id === id);
+                  const label = line
+                    ? line.centre?.name
+                      ? `${line.name} (${line.centre.name})`
+                      : line.name
+                    : id;
+                  return (
+                    <div
+                      key={id}
+                      className="flex items-center justify-between px-3.5 py-2 border border-[#d0d5dd] bg-white hover:bg-neutral-50 rounded-xl text-[13px] font-semibold text-neutral-700 shadow-sm transition-all"
+                    >
+                      <span className="truncate pr-2">{label}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const current = formData.line_id as string[];
+                          setFormData({
+                            ...formData,
+                            line_id: current.filter((v) => v !== id),
+                          });
+                        }}
+                        className="text-neutral-400 hover:text-red-500 transition-colors p-0.5 cursor-pointer shrink-0"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div>
@@ -540,8 +583,14 @@ const AdminPcMasterPage: React.FC = () => {
 
       {!isReadOnly && (
         <ToggleSwitch
+          label="Status"
           checked={formData.status === 'Active'}
-          onChange={(val) => setFormData({ ...formData, status: val ? 'Active' : 'Inactive' })}
+          onChange={(val) =>
+            setFormData((prev) => ({
+              ...prev,
+              status: val ? 'Active' : 'Inactive',
+            }))
+          }
         />
       )}
 
@@ -597,7 +646,7 @@ const AdminPcMasterPage: React.FC = () => {
 
       <SideDrawer
         open={drawerOpen}
-        onOpenChange={(open) => {
+        onOpenChange={(open: boolean) => {
           if (!open) closeDrawer();
         }}
         title={drawerTitle}
