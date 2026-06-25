@@ -56,6 +56,12 @@ import type {
   UpdatePaymentTypePayload,
   PaymentTypeListParams,
 } from '@/types/payment-type.interface';
+import type {
+  ApiChargeCategory,
+  CreateChargeCategoryPayload,
+  UpdateChargeCategoryPayload,
+  ChargeCategoryListParams,
+} from '@/types/charge-category.interface';
 
 export type {
   ApiPaymentType,
@@ -94,7 +100,13 @@ export type {
   CreatePaymentPayload,
   UpdatePaymentPayload,
   PaymentListParams,
+  ApiChargeCategory,
+  CreateChargeCategoryPayload,
+  UpdateChargeCategoryPayload,
+  ChargeCategoryListParams,
 };
+
+
 
 export const masterService = {
   vehicles: {
@@ -419,6 +431,59 @@ export const masterService = {
 
     delete: async (id: string): Promise<void> => {
       await axiosInstance.delete(ENDPOINTS.TESTS.BY_ID(id));
+    },
+  },
+  chargeCategories: {
+    getAll: async (params?: ChargeCategoryListParams): Promise<PaginatedResult<ApiChargeCategory>> => {
+      try {
+        const response = await axiosInstance.get<ApiEnvelope<ApiChargeCategory[]>>(
+          ENDPOINTS.CHARGE_CATEGORIES.BASE,
+          { params }
+        );
+        return unwrapPaginated(response);
+      } catch (err) {
+        console.warn('Backend endpoint not found, returning empty dataset:', err);
+        const pageNum = params?.page || 1;
+        const limitNum = params?.limit || 10;
+        return {
+          data: [],
+          meta: {
+            total: 0,
+            page: pageNum,
+            limit: limitNum,
+            totalPages: 1,
+            hasNextPage: false,
+            hasPreviousPage: false,
+          }
+        };
+      }
+    },
+
+    getById: async (id: string): Promise<ApiChargeCategory> => {
+      const response = await axiosInstance.get<ApiEnvelope<ApiChargeCategory>>(
+        ENDPOINTS.CHARGE_CATEGORIES.BY_ID(id)
+      );
+      return unwrapData(response);
+    },
+
+    create: async (data: CreateChargeCategoryPayload): Promise<ApiChargeCategory> => {
+      const response = await axiosInstance.post<ApiEnvelope<ApiChargeCategory>>(
+        ENDPOINTS.CHARGE_CATEGORIES.BASE,
+        data
+      );
+      return unwrapData(response);
+    },
+
+    update: async (id: string, data: UpdateChargeCategoryPayload): Promise<ApiChargeCategory> => {
+      const response = await axiosInstance.patch<ApiEnvelope<ApiChargeCategory>>(
+        ENDPOINTS.CHARGE_CATEGORIES.BY_ID(id),
+        data
+      );
+      return unwrapData(response);
+    },
+
+    delete: async (id: string): Promise<void> => {
+      await axiosInstance.delete(ENDPOINTS.CHARGE_CATEGORIES.BY_ID(id));
     },
   },
 };

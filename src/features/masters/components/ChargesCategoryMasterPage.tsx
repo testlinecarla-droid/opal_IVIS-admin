@@ -1,0 +1,447 @@
+import { toast } from 'sonner';
+import { Pencil, Trash2, UserX } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+
+import { DrawerMode } from '@/enum/common.enum';
+import type { ColumnDef } from '@/types/ui.interfaces';
+import type { ApiChargeCategory } from '@/types/charge-category.interface';
+
+import { getApiErrorMessage } from '@/lib/apiResponse';
+import { toastLoadApiError } from '@/utils/apiErrorToast';
+import { masterService } from '@/features/masters/api/masters.api';
+
+import { DataTable } from '@/components/ui/DataTable';
+import { PERMISSIONS } from '@/constants/permissions';
+import { RowActions } from '@/components/ui/RowActions';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { PermissionGate } from '@/components/PermissionGate';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+
+const ChargesCategoryMasterPage: React.FC = () => {
+  const [categories, setCategories] = useState<ApiChargeCategory[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [drawerMode, setDrawerMode] = useState<DrawerMode | null>(null);
+  const [selectedItem, setSelectedItem] = useState<ApiChargeCategory | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const [showInactiveModal, setShowInactiveModal] = useState(false);
+  const [inactiveTarget, setInactiveTarget] = useState<ApiChargeCategory | null>(null);
+
+  const [formData, setFormData] = useState({
+    vehicle_weight: '',
+    engine_capacity: '',
+    fees: '',
+    status: 'Active' as 'Active' | 'Inactive',
+  });
+
+  const fetchCategories = async () => {
+    setIsLoading(true);
+    try {
+      const result = await masterService.chargeCategories.getAll({ limit: 1000 });
+      setCategories(result.data);
+    } catch (err) {
+      toastLoadApiError(err, 'Failed to retrieve charge category records.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  const resetForm = () => {
+    setFormData({
+      vehicle_weight: '',
+      engine_capacity: '',
+      fees: '',
+      status: 'Active',
+    });
+  };
+
+  const closeDrawer = () => {
+    setDrawerMode(null);
+    setSelectedItem(null);
+    resetForm();
+  };
+
+  const handleOpenAddModal = () => {
+    resetForm();
+    setDrawerMode(DrawerMode.CREATE);
+  };
+
+  const handleOpenEdit = (item: ApiChargeCategory) => {
+    setSelectedItem(item);
+    setFormData({
+      vehicle_weight: item.vehicle_weight,
+      engine_capacity: item.engine_capacity,
+      fees: String(item.fees),
+      status: item.status,
+    });
+    setDrawerMode(DrawerMode.EDIT);
+  };
+
+  const handleOpenView = (item: ApiChargeCategory) => {
+    setSelectedItem(item);
+    setFormData({
+      vehicle_weight: item.vehicle_weight,
+      engine_capacity: item.engine_capacity,
+      fees: String(item.fees),
+      status: item.status,
+    });
+    setDrawerMode(DrawerMode.VIEW);
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      await masterService.chargeCategories.create({
+        vehicle_weight: formData.vehicle_weight.trim(),
+        engine_capacity: formData.engine_capacity.trim(),
+        fees: parseFloat(formData.fees) || 0,
+        status: formData.status,
+      });
+      closeDrawer();
+      fetchCategories();
+      toast.success('Charge category created successfully.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to create charge category.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleEditSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedItem) return;
+    setIsSubmitting(true);
+    try {
+      await masterService.chargeCategories.update(selectedItem.id, {
+        vehicle_weight: formData.vehicle_weight.trim(),
+        engine_capacity: formData.engine_capacity.trim(),
+        fees: parseFloat(formData.fees) || 0,
+        status: formData.status,
+      });
+      closeDrawer();
+      fetchCategories();
+      toast.success('Charge category updated successfully.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to update charge category.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const openInactiveModal = (item: ApiChargeCategory) => {
+    if (item.status !== 'Active') {
+      toast.info('Only active categories can be set to inactive from this action.');
+      return;
+    }
+    setInactiveTarget(item);
+    setShowInactiveModal(true);
+  };
+
+  const confirmInactive = async () => {
+    if (!inactiveTarget) return;
+    setIsSubmitting(true);
+    try {
+      await masterService.chargeCategories.update(inactiveTarget.id, { status: 'Inactive' });
+      setShowInactiveModal(false);
+      setInactiveTarget(null);
+      fetchCategories();
+      toast.success('Charge category set to inactive successfully.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to update charge category status.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const openDeleteModal = (id: string) => {
+    setDeleteId(id);
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteId) return;
+    try {
+      await masterService.chargeCategories.delete(deleteId);
+      setShowDeleteModal(false);
+      setDeleteId(null);
+      fetchCategories();
+      toast.success('Charge category deleted successfully.');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to delete charge category.'));
+      setShowDeleteModal(false);
+      setDeleteId(null);
+    }
+  };
+
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return '—';
+    try {
+      return new Date(dateStr).toISOString().split('T')[0];
+    } catch {
+      return dateStr;
+    }
+  };
+
+  const columns = useMemo<ColumnDef<ApiChargeCategory>[]>(() => [
+
+    {
+      id: 'vehicle_weight',
+      header: 'Vehicle / Equipment Weight',
+      accessorKey: 'vehicle_weight',
+      cell: ({ value }) => <span className="font-semibold text-gray-900 text-[13.5px]">{value}</span>,
+      enableSorting: true,
+      enableHiding: false,
+    },
+    {
+      id: 'engine_capacity',
+      header: 'Engine Capacity / Equipment Type',
+      accessorKey: 'engine_capacity',
+      cell: ({ value }) => <span className="text-gray-600 font-medium">{value}</span>,
+      enableSorting: true,
+    },
+    {
+      id: 'fees',
+      header: 'Fees',
+      accessorKey: 'fees',
+      cell: ({ value }) => <span className="text-gray-800 font-bold font-mono">OMR {Number(value).toFixed(3)}</span>,
+      enableSorting: true,
+    },
+    {
+      id: 'status',
+      header: 'Status',
+      accessorKey: 'status',
+      cell: ({ value }) => <StatusBadge status={value} />,
+      enableSorting: true,
+    },
+    {
+      id: 'actions',
+      header: 'Actions',
+      enableSorting: false,
+      enableHiding: false,
+      cell: ({ row: item }) => (
+        <RowActions
+          actions={[
+            {
+              id: 'edit',
+              label: 'Edit Record',
+              icon: <Pencil className="w-4 h-4 text-slate-500" />,
+              onClick: () => handleOpenEdit(item),
+            },
+            {
+              id: 'inactive',
+              label: 'Inactive',
+              icon: <UserX className="w-4 h-4 text-slate-500" />,
+              onClick: () => openInactiveModal(item),
+            },
+            {
+              id: 'delete',
+              label: 'Delete',
+              icon: <Trash2 className="w-4 h-4 text-rose-500" />,
+              onClick: () => openDeleteModal(item.id),
+              variant: 'danger',
+            },
+          ]}
+        />
+      ),
+    },
+  ], []);
+
+  const drawerTitle =
+    drawerMode === DrawerMode.CREATE ? 'Add Charge Category' :
+      drawerMode === DrawerMode.EDIT ? 'Edit Charge Category' :
+        'Charge Category Details';
+
+  const isReadOnly = drawerMode === DrawerMode.VIEW;
+  const drawerOpen = drawerMode !== null;
+
+  const drawerFooter = drawerMode === DrawerMode.VIEW ? (
+    <div className="flex items-center justify-end w-full">
+      <button
+        type="button"
+        onClick={closeDrawer}
+        className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+      >
+        Close
+      </button>
+    </div>
+  ) : (
+    <div className="flex items-center justify-end gap-3 w-full">
+      <button
+        type="button"
+        onClick={closeDrawer}
+        className="px-6 py-2 border border-red-500 text-red-500 hover:bg-red-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        form="charge-category-master-form"
+        disabled={isSubmitting}
+        className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60"
+      >
+        {isSubmitting ? 'Saving...' : 'Save'}
+      </button>
+    </div>
+  );
+
+  const renderFormFields = () => (
+    <div className="space-y-5 text-left">
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Vehicle or Equipment Weight <RequiredStar /></label>
+        <input
+          type="text"
+          required
+          readOnly={isReadOnly}
+          placeholder="e.g. Below 3 Tones"
+          value={formData.vehicle_weight}
+          onChange={(e) => setFormData({ ...formData, vehicle_weight: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
+      </div>
+
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Engine Capacity or Equipment Type <RequiredStar /></label>
+        <input
+          type="text"
+          required
+          readOnly={isReadOnly}
+          placeholder="e.g. Less than 1500cc"
+          value={formData.engine_capacity}
+          onChange={(e) => setFormData({ ...formData, engine_capacity: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
+      </div>
+
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Fees (OMR) <RequiredStar /></label>
+        <input
+          type="number"
+          step="0.001"
+          min="0"
+          required
+          readOnly={isReadOnly}
+          placeholder="0.000"
+          value={formData.fees}
+          onChange={(e) => setFormData({ ...formData, fees: e.target.value })}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+        />
+      </div>
+
+      {!isReadOnly && (
+        <ToggleSwitch
+          label="Status"
+          checked={formData.status === 'Active'}
+          onChange={(val) =>
+            setFormData((prev) => ({
+              ...prev,
+              status: val ? 'Active' : 'Inactive',
+            }))
+          }
+        />
+      )}
+
+      {drawerMode === DrawerMode.VIEW && selectedItem && (
+        <div className="pt-4 space-y-3 border-t border-neutral-100 text-[14px]">
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Record status</span>
+            <StatusBadge status={selectedItem.status} />
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Category ID</span>
+            <span className="font-mono font-bold text-neutral-800">#{selectedItem.category_id}</span>
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Created Date</span>
+            <span className="text-neutral-700">{formatDate(selectedItem.created_at)}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="w-full">
+      <DataTable
+        data={categories}
+        columns={columns}
+        loading={isLoading}
+        showColumnVisibility={false}
+        searchPlaceholder="Search category"
+        animatedSearchHints={['Weight', 'Capacity']}
+        filterFields={[{ id: 'status', label: 'Status', selectType: 'single' }]}
+        defaultPageSize={8}
+        onRowClick={handleOpenView}
+        rightElement={
+          <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
+            <button
+              onClick={handleOpenAddModal}
+              className="inline-flex items-center gap-1.5 px-5 py-2 bg-[#171717] hover:bg-neutral-800 text-white font-semibold text-[13.5px] rounded-xl transition-all cursor-pointer shadow-sm shrink-0"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5H4.5" />
+              </svg>
+              <span>Add Category</span>
+            </button>
+          </PermissionGate>
+        }
+      />
+
+      <SideDrawer
+        open={drawerOpen}
+        onOpenChange={(open: boolean) => { if (!open) closeDrawer(); }}
+        title={drawerTitle}
+        size="md"
+        showCloseButton={false}
+        bodyClassName="pt-6"
+        footer={drawerFooter}
+      >
+        {drawerMode === DrawerMode.VIEW ? (
+          renderFormFields()
+        ) : (
+          <form id="charge-category-master-form" onSubmit={drawerMode === DrawerMode.CREATE ? handleCreate : handleEditSave}>
+            {renderFormFields()}
+          </form>
+        )}
+      </SideDrawer>
+
+      <ConfirmationModal
+        variant="danger"
+        isOpen={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setDeleteId(null);
+        }}
+        onConfirm={confirmDelete}
+        title="Delete Charge Category"
+        message="Are you sure you want to delete this record? This action cannot be undone."
+        isSubmitting={isSubmitting}
+      />
+
+      <ConfirmationModal
+        variant="warning"
+        isOpen={showInactiveModal}
+        onClose={() => {
+          setShowInactiveModal(false);
+          setInactiveTarget(null);
+        }}
+        onConfirm={confirmInactive}
+        title="Inactive Charge Category"
+        message="Do you want to set this charge category to Inactive?"
+        confirmText="Yes, Inactive"
+        isSubmitting={isSubmitting}
+      />
+    </div>
+  );
+};
+
+export default ChargesCategoryMasterPage;
