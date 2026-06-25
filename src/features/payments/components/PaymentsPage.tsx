@@ -34,7 +34,7 @@ const PaymentsPage: React.FC = () => {
   const columns = useMemo<ColumnDef<PaymentTransactionListItem>[]>(() => [
     {
       id: 'displayId',
-      header: 'Transaction ID',
+      header: 'Payment ID',
       accessorKey: 'displayId',
       cell: ({ value }) => <span className="font-semibold text-gray-900 underline">{value}</span>,
       enableSorting: true,
@@ -70,7 +70,7 @@ const PaymentsPage: React.FC = () => {
     },
     {
       id: 'type',
-      header: 'Status',
+      header: 'Type',
       accessorKey: 'type',
       cell: ({ value }) => <StatusBadge status={String(value)} />,
       enableSorting: true,
@@ -104,10 +104,11 @@ const PaymentsPage: React.FC = () => {
   const handleOpenDrawer = () => {
     setPaymentForm({
       ...emptyPaymentForm(),
-      phone: intake.customerPhone ?? '',
       customerName: intake.customerName ?? '',
       vehicleNumber: intake.plateNumber ?? '',
       paymentMode: paymentModeOptions[0] ?? 'Cash',
+      customerId: intake.customerId ?? undefined,
+      vehicleRecordId: intake.vehicleRecordId ?? undefined,
     });
     setShowNewDrawer(true);
   };
@@ -122,23 +123,22 @@ const PaymentsPage: React.FC = () => {
   const handleCreatePayment = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const phone = paymentForm.phone.trim();
     const customerName = paymentForm.customerName.trim();
     const vehicleNumber = paymentForm.vehicleNumber.trim();
 
-    if (!phone || !customerName || !vehicleNumber) {
-      toast.error('Phone, customer name, and vehicle number are required');
+    if (!customerName || !vehicleNumber) {
+      toast.error('Customer name and vehicle number are required');
       return;
     }
 
-    let customerId = intake.customerId;
-    let vehicleRecordId = intake.vehicleRecordId;
+    let customerId = paymentForm.customerId || intake.customerId;
+    let vehicleRecordId = paymentForm.vehicleRecordId || intake.vehicleRecordId;
 
     if (!customerId || !vehicleRecordId) {
       try {
         const customer = await customerTransactionService.create({
           name: customerName,
-          phone,
+          phone: intake.customerPhone || '00000000',
           plate_number: vehicleNumber,
         });
         customerId = customer.id;
@@ -162,6 +162,7 @@ const PaymentsPage: React.FC = () => {
     }
 
     const { charges, vat } = isFoc ? { charges: 0, vat: 0 } : computePaymentAmounts(grandTotal);
+    const hasJobId = !!paymentForm.jobId.trim();
 
     const created = await paymentsApi.createPayment({
       customer_id: customerId,
@@ -178,8 +179,9 @@ const PaymentsPage: React.FC = () => {
       vat,
       grand_total: grandTotal,
       pay_date: new Date().toISOString(),
-      auto_create_job: true,
+      auto_create_job: !hasJobId,
       job_source: 'Booked',
+      job_id: hasJobId ? paymentForm.jobId.trim() : undefined,
     });
 
     if (created) {

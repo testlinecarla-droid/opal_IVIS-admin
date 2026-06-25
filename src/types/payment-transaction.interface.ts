@@ -44,6 +44,7 @@ export interface CreatePaymentTransactionPayload {
   pay_date?: string;
   auto_create_job?: boolean;
   job_source?: string;
+  job_id?: string;
 }
 
 export type UpdatePaymentTransactionPayload = Partial<CreatePaymentTransactionPayload>;
