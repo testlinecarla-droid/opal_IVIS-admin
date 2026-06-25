@@ -1,7 +1,11 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { toast } from 'sonner';
 import { shouldShowApiErrorToast } from '@/lib/apiResponse';
-import { buildAnprCapturePayload } from '@/features/anpr/buildAnprCapturePayload';
+import {
+  buildAnprCapturePayload,
+  emptyAnprCaptureForm,
+  type AnprCaptureFormState,
+} from '@/features/anpr/buildAnprCapturePayload';
 import { useAnprCaptures } from '../hooks/useAnprCaptures';
 import { useRopVerifications } from '@/features/rop/hooks/useRopVerifications';
 import { useIntake } from '@/features/intake/IntakeContext';
@@ -10,7 +14,17 @@ import { DataTable } from '@/components/ui/DataTable';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { cn } from '@/utils/cn';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { RequiredStar } from '@/components/ui/SideDrawer';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
+
+const fieldClass =
+  'w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400';
+const labelClass = 'mb-1.5 block text-[13px] font-semibold text-neutral-600';
+
+function nowLocalDateTime(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 function CustomSelect({ label, options, value, onChange }: {
   label: string;
@@ -81,9 +95,13 @@ function CustomSelect({ label, options, value, onChange }: {
 const VehicleRecordsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'ANPR capture' | 'ROP verification'>('ANPR capture');
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [plateNumber, setPlateNumber] = useState('');
-  const [cameraId, setCameraId] = useState('');
+  const [anprForm, setAnprForm] = useState<AnprCaptureFormState>(emptyAnprCaptureForm);
   const [activeDropdownId, setActiveDropdownId] = useState<string | null>(null);
+
+  const updateAnprForm = <K extends keyof AnprCaptureFormState>(
+    key: K,
+    value: AnprCaptureFormState[K],
+  ) => setAnprForm((prev) => ({ ...prev, [key]: value }));
 
   const intake = useIntake();
   const { cameras } = useMasterLookups({ include: MASTER_LOOKUP_PRESETS.anpr });
@@ -91,10 +109,19 @@ const VehicleRecordsPage: React.FC = () => {
   const rop = useRopVerifications({ enabled: activeTab === 'ROP verification' });
 
   React.useEffect(() => {
-    if (cameras.length && !cameraId) {
-      setCameraId(cameras[0].id);
+    if (cameras.length && !anprForm.cameraId) {
+      setAnprForm((prev) => ({ ...prev, cameraId: cameras[0].id }));
     }
-  }, [cameras, cameraId]);
+  }, [cameras, anprForm.cameraId]);
+
+  const openCreateDrawer = () => {
+    setAnprForm({
+      ...emptyAnprCaptureForm(),
+      cameraId: cameras[0]?.id ?? '',
+      captureTime: nowLocalDateTime(),
+    });
+    setShowCreateModal(true);
+  };
 
   React.useEffect(() => {
     const handleOutsideClick = () => setActiveDropdownId(null);
@@ -104,11 +131,11 @@ const VehicleRecordsPage: React.FC = () => {
 
   const handleCreateCapture = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!plateNumber.trim() || !cameraId) {
+    if (!anprForm.plateNumber.trim() || !anprForm.cameraId) {
       toast.error('Plate number and camera are required');
       return;
     }
-    const created = await anpr.createCapture(buildAnprCapturePayload(plateNumber.trim(), cameraId));
+    const created = await anpr.createCapture(buildAnprCapturePayload(anprForm));
     if (created) {
       intake.setFromAnpr(created);
       toast.success('ANPR capture created — ROP processed automatically');
@@ -125,7 +152,7 @@ const VehicleRecordsPage: React.FC = () => {
   const anprColumns = useMemo<ColumnDef<any>[]>(() => [
     {
       id: 'plate',
-      header: 'Plate',
+      header: 'Plate Number',
       accessorKey: 'plate',
       cell: ({ value }) => <span className="font-bold text-gray-900">{value}</span>,
       enableSorting: true,
@@ -243,8 +270,22 @@ const VehicleRecordsPage: React.FC = () => {
     },
     {
       id: 'chassisNo',
-      header: 'Chassis No',
+      header: 'VIN No',
       accessorKey: 'chassisNo',
+      cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
+      enableSorting: true,
+    },
+    {
+      id: 'insurance',
+      header: 'Insurance',
+      accessorKey: 'insurance',
+      cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
+      enableSorting: true,
+    },
+    {
+      id: 'regExpiry',
+      header: 'Reg Expiry',
+      accessorKey: 'regExpiry',
       cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
       enableSorting: true,
     },
@@ -310,7 +351,7 @@ const VehicleRecordsPage: React.FC = () => {
           activeTab === 'ANPR capture' ? (
             <button
               type="button"
-              onClick={() => setShowCreateModal(true)}
+              onClick={openCreateDrawer}
               className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#101828] hover:bg-neutral-800 text-white font-semibold text-[13.5px] rounded-xl transition-all cursor-pointer shadow-sm disabled:opacity-60 whitespace-nowrap shrink-0"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
@@ -322,52 +363,136 @@ const VehicleRecordsPage: React.FC = () => {
         }
       />
 
-      {showCreateModal && (
-        <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/35">
-          <form
-            onSubmit={handleCreateCapture}
-            className="bg-white rounded-xl p-6 w-full max-w-md shadow-xl border border-gray-100 overflow-visible"
-          >
-            <h3 className="text-lg font-bold text-gray-900 mb-4">New ANPR Capture</h3>
-            <label className="block text-sm font-semibold text-gray-600 mb-1">Plate number <RequiredStar /></label>
+      <SideDrawer
+        open={showCreateModal}
+        onOpenChange={setShowCreateModal}
+        size="sm"
+        title="New ANPR Capture"
+        showCloseButton={false}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(false)}
+              disabled={anpr.isSubmitting}
+              className="px-6 py-2 border border-red-500 text-red-500 hover:bg-red-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="new-anpr-capture-form"
+              disabled={anpr.isSubmitting}
+              className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60 shadow-sm"
+            >
+              {anpr.isSubmitting ? 'Creating…' : 'Create'}
+            </button>
+          </>
+        }
+      >
+        <form id="new-anpr-capture-form" onSubmit={handleCreateCapture} className="flex flex-col gap-4 pt-2.5">
+          <div className="text-left">
+            <label className={labelClass}>Plate Number <RequiredStar /></label>
             <input
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-3 text-sm"
-              value={plateNumber}
-              onChange={(e) => setPlateNumber(e.target.value)}
+              className={fieldClass}
+              value={anprForm.plateNumber}
+              onChange={(e) => updateAnprForm('plateNumber', e.target.value)}
+              placeholder="Enter"
               required
             />
-            <label className="block text-sm font-semibold text-gray-600 mb-1">Camera <RequiredStar /></label>
-            <div className="mb-4">
-              <CustomSelect
-                label="Select Camera"
-                value={cameraId}
-                onChange={(val) => setCameraId(val)}
-                options={cameras.map((c) => ({
-                  label: `${c.camera_name} (${c.code})`,
-                  value: c.id,
-                }))}
-              />
-            </div>
-            <p className="text-xs text-gray-500 mb-4">Simulated ROP and vehicle record upsert will run automatically.</p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowCreateModal(false)}
-                className="px-4 py-2 text-sm border border-gray-300 rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={anpr.isSubmitting}
-                className="px-4 py-2 text-sm font-semibold text-white bg-[#1e293b] rounded-lg disabled:opacity-50"
-              >
-                {anpr.isSubmitting ? 'Creating…' : 'Create'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          </div>
+
+          <div className="text-left">
+            <label className={labelClass}>Camera <RequiredStar /></label>
+            <CustomSelect
+              label="Select Camera"
+              value={anprForm.cameraId}
+              onChange={(val) => updateAnprForm('cameraId', val)}
+              options={cameras.map((c) => ({
+                label: `${c.camera_name} (${c.code})`,
+                value: c.id,
+              }))}
+            />
+          </div>
+
+          <div className="text-left">
+            <label className={labelClass}>Capture Time <RequiredStar /></label>
+            <input
+              type="datetime-local"
+              className={fieldClass}
+              value={anprForm.captureTime}
+              onChange={(e) => updateAnprForm('captureTime', e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="text-left">
+            <label className={labelClass}>Plate Confidence (%)</label>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.1"
+              className={fieldClass}
+              value={anprForm.plateConfidence}
+              onChange={(e) => updateAnprForm('plateConfidence', e.target.value)}
+              placeholder="Enter"
+            />
+          </div>
+
+          <div className="text-left">
+            <label className={labelClass}>Line ID</label>
+            <input
+              className={fieldClass}
+              value={anprForm.lineId}
+              onChange={(e) => updateAnprForm('lineId', e.target.value)}
+              placeholder="Enter"
+            />
+          </div>
+
+          <div className="text-left">
+            <label className={labelClass}>Direction</label>
+            <input
+              className={fieldClass}
+              value={anprForm.direction}
+              onChange={(e) => updateAnprForm('direction', e.target.value)}
+              placeholder="e.g. forward"
+            />
+          </div>
+
+          <div className="text-left">
+            <label className={labelClass}>Plate Color</label>
+            <input
+              className={fieldClass}
+              value={anprForm.plateColor}
+              onChange={(e) => updateAnprForm('plateColor', e.target.value)}
+              placeholder="Enter"
+            />
+          </div>
+
+          <div className="text-left">
+            <label className={labelClass}>Vehicle Type</label>
+            <input
+              className={fieldClass}
+              value={anprForm.vehicleType}
+              onChange={(e) => updateAnprForm('vehicleType', e.target.value)}
+              placeholder="Enter"
+            />
+          </div>
+
+          <div className="text-left">
+            <label className={labelClass}>Vehicle Color</label>
+            <input
+              className={fieldClass}
+              value={anprForm.vehicleColor}
+              onChange={(e) => updateAnprForm('vehicleColor', e.target.value)}
+              placeholder="Enter"
+            />
+          </div>
+
+          <p className="text-xs text-gray-500">Simulated ROP and vehicle record upsert will run automatically.</p>
+        </form>
+      </SideDrawer>
     </div>
   );
 };

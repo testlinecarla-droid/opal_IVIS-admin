@@ -13,11 +13,11 @@ export function toPaymentTransactionListItem(
 ): PaymentTransactionListItem {
   return {
     id: row.id,
-    displayId: `#${row.payment_transaction_id}`,
+    displayId: `#${row.payment_id}`,
     customer: row.customer?.name ?? '—',
     vehicle: row.vehicleRecord?.plate_number ?? '—',
     total: `OMR ${Number(row.grand_total).toFixed(2)}`,
-    mode: row.payment_type,
+    mode: row.paymentType?.name ?? '—',
     type: resolveDisplayType(row),
     raw: row,
   };

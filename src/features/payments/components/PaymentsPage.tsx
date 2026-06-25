@@ -12,7 +12,6 @@ import type { PaymentTransactionListItem } from '@/features/payments/types';
 import { emptyPaymentForm, type PaymentFormState } from '@/features/payments/types';
 import { useIntake } from '@/features/intake/IntakeContext';
 import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
-import { computePaymentAmounts } from '@/features/payments/paymentAmounts';
 import { DataTable } from '@/components/ui/DataTable';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -129,7 +128,7 @@ const PaymentsPage: React.FC = () => {
     const vehicleNumber = paymentForm.vehicleNumber.trim();
 
     if (!customerName || !vehicleNumber) {
-      toast.error('Customer name and vehicle number are required');
+      toast.error('Customer name and plate number are required');
       return;
     }
 
@@ -163,7 +162,7 @@ const PaymentsPage: React.FC = () => {
       return;
     }
 
-    const { charges, vat } = isFoc ? { charges: 0, vat: 0 } : computePaymentAmounts(grandTotal);
+    const selectedMode = paymentModes.find((m) => m.name === paymentForm.paymentMode);
     const hasJobId = !!paymentForm.jobId.trim();
 
     const created = await paymentsApi.createPayment({
@@ -175,10 +174,7 @@ const PaymentsPage: React.FC = () => {
       line_id: lineId || undefined,
       admin_pc_id: adminPcId || undefined,
       camera_id: cameraId || undefined,
-      payment_type: paymentForm.paymentMode,
-      status: 'Paid',
-      charges,
-      vat,
+      payment_type_id: isFoc ? undefined : selectedMode?.id,
       grand_total: grandTotal,
       pay_date: new Date().toISOString(),
       auto_create_job: !hasJobId,

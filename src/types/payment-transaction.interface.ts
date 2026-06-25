@@ -4,7 +4,7 @@ import type { TransactionListParams } from './transaction-list.interface';
 
 export interface ApiPaymentTransaction {
   id: string;
-  payment_transaction_id: number;
+  payment_id: number;
   appointment_id?: string | null;
   customer_id: string;
   vehicle_record_id: string;
@@ -12,12 +12,9 @@ export interface ApiPaymentTransaction {
   anpr_capture_id?: string | null;
   centre_id?: string | null;
   line_id?: string | null;
-  admin_pc_id?: string | null;
   camera_id?: string | null;
-  payment_type: string;
+  payment_type_id?: string | null;
   status: string;
-  charges: number;
-  vat: number;
   grand_total: number;
   pay_date?: string | null;
   created_at: string;
@@ -25,21 +22,19 @@ export interface ApiPaymentTransaction {
   customer?: { id: string; name: string; phone?: string };
   vehicleRecord?: { id: string; plate_number?: string };
   appointment?: { id: string; appointment_id?: number };
+  paymentType?: { id: string; name: string; code?: string };
 }
 
 export interface CreatePaymentTransactionPayload {
   customer_id: string;
   vehicle_record_id: string;
-  payment_type: string;
+  payment_type_id?: string;
   appointment_id?: string;
   anpr_capture_id?: string;
   centre_id?: string;
   line_id?: string;
   admin_pc_id?: string;
   camera_id?: string;
-  status?: string;
-  charges?: number;
-  vat?: number;
   grand_total?: number;
   pay_date?: string;
   auto_create_job?: boolean;

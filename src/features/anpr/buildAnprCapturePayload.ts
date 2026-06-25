@@ -1,23 +1,45 @@
 import type { CreateAnprCapturePayload } from '@/types/anpr-capture.interface';
 
-export function buildAnprCapturePayload(
-  plateNumber: string,
-  cameraId: string,
-): CreateAnprCapturePayload {
-  const normalized = plateNumber.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+export interface AnprCaptureFormState {
+  plateNumber: string;
+  cameraId: string;
+  captureTime: string;
+  plateConfidence: string;
+  lineId: string;
+  direction: string;
+  plateColor: string;
+  vehicleType: string;
+  vehicleColor: string;
+}
+
+export const emptyAnprCaptureForm = (): AnprCaptureFormState => ({
+  plateNumber: '',
+  cameraId: '',
+  captureTime: '',
+  plateConfidence: '',
+  lineId: '',
+  direction: '',
+  plateColor: '',
+  vehicleType: '',
+  vehicleColor: '',
+});
+
+export function buildAnprCapturePayload(form: AnprCaptureFormState): CreateAnprCapturePayload {
+  const normalized = form.plateNumber.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+  const captureTime = form.captureTime
+    ? new Date(form.captureTime).toISOString()
+    : new Date().toISOString();
+
   return {
-    plate_number: plateNumber,
-    normalized_plate: normalized,
-    plate_confidence: 98.5,
-    capture_time: new Date().toISOString(),
-    camera_id: cameraId,
-    lane: 'Line 1',
-    direction: 'forward',
-    country_code: 'OM',
-    plate_color: 'Green',
-    vehicle_type: 'Sedan',
-    vehicle_color: 'White',
-    verification_status: 'Pending',
-    simulate_rop: true,
+    plate_number: form.plateNumber.trim(),
+    normalized_plate: normalized || undefined,
+    capture_time: captureTime,
+    camera_id: form.cameraId,
+    plate_confidence: form.plateConfidence ? Number(form.plateConfidence) : undefined,
+    line_id: form.lineId.trim() || undefined,
+    direction: form.direction.trim() || undefined,
+    plate_color: form.plateColor.trim() || undefined,
+    vehicle_type: form.vehicleType.trim() || undefined,
+    vehicle_color: form.vehicleColor.trim() || undefined,
   };
 }

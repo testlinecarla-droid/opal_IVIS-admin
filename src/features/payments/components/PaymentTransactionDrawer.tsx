@@ -1,10 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { cn } from '@/utils/cn';
 import type { PaymentFormType } from '@/features/payments/types';
 import type { PaymentTransactionDrawerProps } from '@/types/payment-transaction.interface';
-import { jobService } from '@/features/jobs/api/jobs.api';
-import { toast } from 'sonner';
 
 const fieldClass =
   'w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400 disabled:bg-neutral-50 disabled:text-neutral-400';
@@ -56,79 +54,15 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
   paymentModeOptions,
   isSubmitting = false,
 }) => {
-  const modes = paymentModeOptions.length > 0 ? paymentModeOptions : [...DEFAULT_MODE_OPTIONS];
+  const modes = paymentModeOptions.length >= 3 ? paymentModeOptions : [...DEFAULT_MODE_OPTIONS];
   const isFoc = form.paymentType === 'FOC';
-  const [isFetchingJob, setIsFetchingJob] = useState(false);
-
-  const handleFetchClick = async () => {
-    const term = form.jobId.trim();
-    if (!term) {
-      toast.error('Please enter a Job ID first');
-      return;
-    }
-
-    setIsFetchingJob(true);
-    try {
-      const cleanId = term.replace(/^#J/i, '').replace(/^0+/, '');
-
-      let foundJob = null;
-
-      // Try fetching by GUID if UUID format
-      if (term.length > 10 && term.includes('-')) {
-        try {
-          foundJob = await jobService.getById(term);
-        } catch {
-          // ignore
-        }
-      }
-
-      // Fallback search
-      if (!foundJob) {
-        const res = await jobService.getAll({ search: cleanId });
-        if (res.data && res.data.length > 0) {
-          foundJob = res.data.find((j) => String(j.job_id) === cleanId) || res.data[0];
-        }
-      }
-
-      if (foundJob) {
-        onFormChange('customerName', foundJob.customer?.name ?? '');
-        onFormChange('vehicleNumber', foundJob.vehicleRecord?.plate_number ?? '');
-        onFormChange('vehicleType', foundJob.vehicleRecord?.vehicle_type ?? '');
-        onFormChange('vehicleCategory', foundJob.vehicleRecord?.vehicle_type ?? 'Light');
-
-        if (foundJob.customer?.id) {
-          onFormChange('customerId', foundJob.customer.id);
-        }
-        if (foundJob.vehicleRecord?.id) {
-          onFormChange('vehicleRecordId', foundJob.vehicleRecord.id);
-        }
-
-        toast.success(`Job #${foundJob.job_id} details fetched successfully`);
-      } else {
-        toast.error('Job not found');
-      }
-    } catch (err) {
-      console.error(err);
-      toast.error('Failed to fetch job details');
-    } finally {
-      setIsFetchingJob(false);
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      void handleFetchClick();
-    }
-  };
 
   return (
     <SideDrawer
       open={open}
       onOpenChange={onOpenChange}
       size="sm"
-      title="New Payment"
-      description="Record customer payment details."
+      title="New Payment ( Manual Entry )"
       showCloseButton={false}
       footer={
         <>
@@ -136,7 +70,7 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
             type="button"
             onClick={() => onOpenChange(false)}
             disabled={isSubmitting}
-            className="flex-1 rounded-[10px] border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-600 transition-colors hover:bg-neutral-50 disabled:opacity-60 cursor-pointer"
+            className="px-6 py-2 border border-red-500 text-red-500 hover:bg-red-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60"
           >
             Cancel
           </button>
@@ -144,7 +78,7 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
             type="submit"
             form="new-payment-form"
             disabled={isSubmitting}
-            className="flex-1 rounded-[10px] border border-[#1c1c1e] bg-[#1c1c1e] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-neutral-800 disabled:opacity-60 cursor-pointer"
+            className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60 shadow-sm"
           >
             Confirm Payment
           </button>
@@ -154,30 +88,20 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
       <form id="new-payment-form" onSubmit={onSubmit} className="flex flex-col gap-4">
         {/* Job ID */}
         <div className="pt-2.5 text-left">
-          <label className={labelClass}>Job ID (fetch job)</label>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={form.jobId}
-              onChange={(e) => onFormChange('jobId', e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Enter"
-              className={cn(fieldClass, 'flex-1')}
-            />
-            <button
-              type="button"
-              disabled={isFetchingJob}
-              onClick={handleFetchClick}
-              className="px-4 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold rounded-[10px] transition-all disabled:opacity-60 cursor-pointer shadow-sm"
-            >
-              {isFetchingJob ? 'Fetching...' : 'Fetch'}
-            </button>
-          </div>
+          <label className={labelClass}>Job ID<RequiredStar /></label>
+          <input
+            type="text"
+            value={form.jobId}
+            onChange={(e) => onFormChange('jobId', e.target.value)}
+            placeholder="Enter"
+            required
+            className={fieldClass}
+          />
         </div>
 
         {/* Customer Name */}
         <div className="text-left">
-          <label className={labelClass}>Customer Name(fetch job)<RequiredStar /></label>
+          <label className={labelClass}>Customer Name<RequiredStar /></label>
           <input
             type="text"
             value={form.customerName}
@@ -190,7 +114,7 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
 
         {/* Vehicle Number */}
         <div className="text-left">
-          <label className={labelClass}>Vehicle Number(fetch job)<RequiredStar /></label>
+          <label className={labelClass}>Plate Number<RequiredStar /></label>
           <input
             type="text"
             value={form.vehicleNumber}
@@ -203,7 +127,7 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
 
         {/* Vehicle Type */}
         <div className="text-left">
-          <label className={labelClass}>Vehicle Type (fetch job) <RequiredStar /></label>
+          <label className={labelClass}>Vehicle Type<RequiredStar /></label>
           <input
             type="text"
             value={form.vehicleType}
@@ -216,7 +140,7 @@ export const PaymentTransactionDrawer: React.FC<PaymentTransactionDrawerProps> =
 
         {/* Vehicle Category */}
         <div className="text-left">
-          <label className={labelClass}>Vehicle Category(fetch from master)<RequiredStar /></label>
+          <label className={labelClass}>Vehicle Category<RequiredStar /></label>
           <input
             type="text"
             value={form.vehicleCategory}

@@ -8,16 +8,16 @@ export interface ApiAnprCapture {
   plate_confidence?: number;
   capture_time: string;
   camera_id: string;
-  lane?: string;
+  line_id?: string;
   direction?: string;
-  country_code?: string;
   plate_color?: string;
   vehicle_type?: string;
   vehicle_color?: string;
-  verification_status: string;
+  image_url?: string;
   created_at: string;
   updated_at?: string;
   camera?: { id: string; name?: string; code?: string };
+  rop_verifications?: { id: string; fetch_status: string }[];
 }
 
 export interface CreateAnprCapturePayload {
@@ -26,14 +26,12 @@ export interface CreateAnprCapturePayload {
   camera_id: string;
   normalized_plate?: string;
   plate_confidence?: number;
-  lane?: string;
+  line_id?: string;
   direction?: string;
-  country_code?: string;
   plate_color?: string;
   vehicle_type?: string;
   vehicle_color?: string;
-  verification_status?: string;
-  simulate_rop?: boolean;
+  image_url?: string;
 }
 
 export type UpdateAnprCapturePayload = Partial<CreateAnprCapturePayload>;

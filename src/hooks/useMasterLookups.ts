@@ -77,8 +77,17 @@ export function useMasterLookups(options?: UseMasterLookupsOptions) {
       }
       if (include.has('payments')) {
         tasks.push(
-          masterService.payments.getAll({ limit: 500, page: 1 }).then((pay) => {
-            setPaymentModes(pay.data);
+          masterService.paymentTypes.getAll({ limit: 500, page: 1 }).then((pay) => {
+            const mapped: ApiPayment[] = pay.data.map((item) => ({
+              id: item.id,
+              payment_id: item.payment_type_id,
+              name: item.name,
+              code: item.code,
+              status: item.status,
+              created_at: item.created_at,
+              updated_at: item.updated_at,
+            }));
+            setPaymentModes(mapped);
           }),
         );
       }

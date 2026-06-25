@@ -3,9 +3,9 @@ import { formatDateTime } from '@/utils/format';
 import type { AnprCaptureListItem } from './types';
 
 export function toAnprCaptureListItem(row: ApiAnprCapture): AnprCaptureListItem {
-  const status = row.verification_status || 'Pending';
-  const uiStatus =
-    status === 'Verified' ? 'Validated' : status === 'Rejected' ? 'Rejected' : 'Pending';
+  // ANPR captures have no status of their own — it reflects the linked ROP
+  // verification: once ROP is fetched/verified the capture is "Validated".
+  const ropVerified = row.rop_verifications?.some((r) => r.fetch_status === 'Fetched') ?? false;
 
   return {
     id: row.id,
@@ -13,7 +13,7 @@ export function toAnprCaptureListItem(row: ApiAnprCapture): AnprCaptureListItem 
     captureTime: formatDateTime(row.capture_time),
     cameraId: row.camera?.code ?? row.camera?.name ?? row.camera_id,
     confidence: row.plate_confidence != null ? `${row.plate_confidence}%` : '—',
-    status: uiStatus,
+    status: ropVerified ? 'Validated' : 'Pending',
     raw: row,
   };
 }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { buildAnprCapturePayload } from '@/features/anpr/buildAnprCapturePayload';
+import { buildAnprCapturePayload, emptyAnprCaptureForm } from '@/features/anpr/buildAnprCapturePayload';
 import { useAppointments } from '../hooks/useAppointments';
 import { useIntake } from '@/features/intake/IntakeContext';
 import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
@@ -159,9 +159,13 @@ const AppointmentsPage: React.FC = () => {
       // Create mode
       let anprId = intake.anprCaptureId;
       if (!anprId && cameras[0]) {
-        const capturePayload = buildAnprCapturePayload(walkInForm.plate.trim(), cameras[0].id);
-        capturePayload.vehicle_type = walkInForm.type;
-        capturePayload.plate_color = walkInForm.plateColour;
+        const capturePayload = buildAnprCapturePayload({
+          ...emptyAnprCaptureForm(),
+          plateNumber: walkInForm.plate.trim(),
+          cameraId: cameras[0].id,
+          vehicleType: walkInForm.type,
+          plateColor: walkInForm.plateColour,
+        });
         const capture = await anprCaptureService.create(capturePayload);
         anprId = capture.id;
         intake.setFromAnpr(capture);
