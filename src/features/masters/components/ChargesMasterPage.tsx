@@ -9,6 +9,7 @@ import { masterService } from '@/features/masters/api/masters.api';
 import type { ApiCharge } from '@/types/charge.interface';
 import type { ApiVehicle } from '@/types/vehicle.interface';
 import type { ApiCentre } from '@/types/center.interface';
+import type { ApiChargeCategory } from '@/types/charge-category.interface';
 
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { toastLoadApiError } from '@/utils/apiErrorToast';
@@ -40,15 +41,8 @@ export interface Charge {
   created_at: string;
 }
 
-const CATEGORY_OPTIONS = [
-  { label: 'Below 3 Tones – Less than 1500cc',  value: 'Below3T_Lt1500cc' },
-  { label: 'Below 3 Tones – 1500cc to 3000cc',  value: 'Below3T_1500To3000cc' },
-  { label: 'Below 3 Tones – 3000cc to 4500cc',  value: 'Below3T_3000To4500cc' },
-  { label: 'Below 3 Tones – Above 4500cc',       value: 'Below3T_Above4500cc' },
-  { label: 'Below 3 Tones – Tractor',            value: 'Below3T_Tractor' },
-  { label: '3 Tones – Below 5 Tones',            value: '3To5Tones' },
-  { label: '5 Tones and Above',                  value: 'Above5Tones' },
-];
+const chargeCategoryLabel = (c: Pick<ApiChargeCategory, 'vehicle_weight' | 'engine_capacity'>) =>
+  `${c.vehicle_weight} – ${c.engine_capacity}`;
 
 
 function CustomSelect({ label, options, value, onChange, disabled }: {
@@ -126,6 +120,7 @@ const ChargesMasterPage: React.FC = () => {
   const [charges, setCharges] = useState<ApiCharge[]>([]);
   const [vehicles, setVehicles] = useState<ApiVehicle[]>([]);
   const [centres, setCentres] = useState<ApiCentre[]>([]);
+  const [categories, setCategories] = useState<ApiChargeCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -140,7 +135,7 @@ const ChargesMasterPage: React.FC = () => {
   const [formData, setFormData] = useState({
     centre_id: '',
     vehicle_id: '',
-    category: '',
+    charge_category_id: '',
     center_charges: '',
     rop_charges: '',
     vat_percent: '5',
@@ -179,7 +174,16 @@ const ChargesMasterPage: React.FC = () => {
     }
   };
 
-  useEffect(() => { void fetchCharges(); void fetchVehicles(); void fetchCentres() }, []);
+  const fetchCategories = async () => {
+    try {
+      const result = await masterService.chargeCategories.getAll({ limit: 1000 });
+      setCategories(result.data.filter(c => c.status === 'Active'));
+    } catch {
+      toast.error('Failed to load charge categories.');
+    }
+  };
+
+  useEffect(() => { void fetchCharges(); void fetchVehicles(); void fetchCentres(); void fetchCategories() }, []);
 
   const computedGrandTotal = useMemo(() => {
     const center = parseFloat(formData.center_charges) || 0;
@@ -192,7 +196,7 @@ const ChargesMasterPage: React.FC = () => {
     setFormData({
       centre_id: '',
       vehicle_id: '',
-      category: '',
+      charge_category_id: '',
       center_charges: '',
       rop_charges: '',
       vat_percent: '5',
@@ -218,7 +222,7 @@ const ChargesMasterPage: React.FC = () => {
     setFormData({
       centre_id: item.centre_id ?? '',
       vehicle_id: item.vehicle_id,
-      category: item.category,
+      charge_category_id: item.charge_category_id ?? '',
       center_charges: String(item.center_charges),
       rop_charges: String(item.rop_charges),
       vat_percent: String(item.vat_percent),
@@ -234,7 +238,7 @@ const ChargesMasterPage: React.FC = () => {
     setFormData({
       centre_id: item.centre_id ?? '',
       vehicle_id: item.vehicle_id,
-      category: item.category,
+      charge_category_id: item.charge_category_id ?? '',
       center_charges: String(item.center_charges),
       rop_charges: String(item.rop_charges),
       vat_percent: String(item.vat_percent),
@@ -252,7 +256,7 @@ const ChargesMasterPage: React.FC = () => {
       await masterService.charges.create({
         ...(formData.centre_id ? { centre_id: formData.centre_id } : {}),
         vehicle_id: formData.vehicle_id,
-        category: formData.category,
+        charge_category_id: formData.charge_category_id,
         center_charges: parseFloat(formData.center_charges) || 0,
         rop_charges: parseFloat(formData.rop_charges) || 0,
         vat_percent: parseFloat(formData.vat_percent) || 0,
@@ -278,7 +282,7 @@ const ChargesMasterPage: React.FC = () => {
       await masterService.charges.update(selectedItem.id, {
         centre_id: formData.centre_id || undefined,
         vehicle_id: formData.vehicle_id,
-        category: formData.category,
+        charge_category_id: formData.charge_category_id,
         center_charges: parseFloat(formData.center_charges) || 0,
         rop_charges: parseFloat(formData.rop_charges) || 0,
         vat_percent: parseFloat(formData.vat_percent) || 0,
@@ -365,6 +369,14 @@ const ChargesMasterPage: React.FC = () => {
     [vehicles],
   );
 
+  const categoryOptions = useMemo(
+    () => categories.map(c => ({ label: chargeCategoryLabel(c), value: c.id })),
+    [categories],
+  );
+
+  const categoryDisplay = (item: ApiCharge): string =>
+    item.chargeCategory ? chargeCategoryLabel(item.chargeCategory) : (item.category ?? '—');
+
   const columns = useMemo<ColumnDef<ApiCharge>[]>(() => [
     {
       id: 'centre',
@@ -389,8 +401,8 @@ const ChargesMasterPage: React.FC = () => {
       id: 'category',
       header: 'Category',
       accessorKey: 'category',
-      cell: ({ value }) => <span className="text-gray-600 font-medium">{value}</span>,
-      enableSorting: true,
+      cell: ({ row: item }) => <span className="text-gray-600 font-medium">{categoryDisplay(item)}</span>,
+      enableSorting: false,
     },
     {
       id: 'status',
@@ -529,15 +541,15 @@ const ChargesMasterPage: React.FC = () => {
           <input
             type="text"
             readOnly
-            value={formData.category}
+            value={selectedItem ? categoryDisplay(selectedItem) : ''}
             className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
           />
         ) : (
           <CustomSelect
             label="Select Category"
-            value={formData.category}
-            onChange={(val) => setFormData({ ...formData, category: val })}
-            options={CATEGORY_OPTIONS}
+            value={formData.charge_category_id}
+            onChange={(val) => setFormData({ ...formData, charge_category_id: val })}
+            options={categoryOptions}
           />
         )}
       </div>
@@ -688,7 +700,6 @@ const ChargesMasterPage: React.FC = () => {
         searchPlaceholder="Search by"
         animatedSearchHints={['Centre Name', 'Vehicle Type', 'Category', 'Status']}
         filterFields={[
-          { id: 'category', label: 'Category', selectType: 'multiple' },
           { id: 'status', label: 'Status', selectType: 'single' },
         ]}
         defaultPageSize={8}
