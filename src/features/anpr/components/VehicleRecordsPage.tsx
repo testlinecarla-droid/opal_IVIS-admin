@@ -1,18 +1,21 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { toast } from 'sonner';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+
+import { cn } from '@/utils/cn';
+import type { ColumnDef } from '@/types/ui.interfaces';
+import { useAnprCaptures } from '../hooks/useAnprCaptures';
 import { shouldShowApiErrorToast } from '@/lib/apiResponse';
+import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
+
+import { useIntake } from '@/features/intake/IntakeContext';
+import { useRopVerifications } from '@/features/rop/hooks/useRopVerifications';
 import {
   buildAnprCapturePayload,
   emptyAnprCaptureForm,
-  type AnprCaptureFormState,
+  type AnprCaptureFormState
 } from '@/features/anpr/buildAnprCapturePayload';
-import { useAnprCaptures } from '../hooks/useAnprCaptures';
-import { useRopVerifications } from '@/features/rop/hooks/useRopVerifications';
-import { useIntake } from '@/features/intake/IntakeContext';
-import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
+
 import { DataTable } from '@/components/ui/DataTable';
-import type { ColumnDef } from '@/types/ui.interfaces';
-import { cn } from '@/utils/cn';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 
@@ -98,10 +101,7 @@ const VehicleRecordsPage: React.FC = () => {
   const [anprForm, setAnprForm] = useState<AnprCaptureFormState>(emptyAnprCaptureForm);
   const [activeDropdownId, setActiveDropdownId] = useState<string | null>(null);
 
-  const updateAnprForm = <K extends keyof AnprCaptureFormState>(
-    key: K,
-    value: AnprCaptureFormState[K],
-  ) => setAnprForm((prev) => ({ ...prev, [key]: value }));
+  const updateAnprForm = <K extends keyof AnprCaptureFormState>(key: K, value: AnprCaptureFormState[K]) => setAnprForm((prev) => ({ ...prev, [key]: value }));
 
   const intake = useIntake();
   const { cameras } = useMasterLookups({ include: MASTER_LOOKUP_PRESETS.anpr });
@@ -324,11 +324,10 @@ const VehicleRecordsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('ANPR capture')}
-              className={`px-4 py-2 text-sm transition-all duration-200 cursor-pointer ${
-                activeTab === 'ANPR capture'
-                  ? 'font-semibold text-gray-900 bg-neutral-50'
-                  : 'font-medium text-gray-500 bg-white hover:bg-neutral-50'
-              }`}
+              className={`px-4 py-2 text-sm transition-all duration-200 cursor-pointer ${activeTab === 'ANPR capture'
+                ? 'font-semibold text-gray-900 bg-neutral-50'
+                : 'font-medium text-gray-500 bg-white hover:bg-neutral-50'
+                }`}
               style={{ whiteSpace: 'nowrap' }}
             >
               ANPR capture
@@ -336,11 +335,10 @@ const VehicleRecordsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('ROP verification')}
-              className={`px-4 py-2 text-sm transition-all duration-200 cursor-pointer ${
-                activeTab === 'ROP verification'
-                  ? 'font-semibold text-gray-900 bg-neutral-50'
-                  : 'font-medium text-gray-500 bg-white hover:bg-neutral-50'
-              }`}
+              className={`px-4 py-2 text-sm transition-all duration-200 cursor-pointer ${activeTab === 'ROP verification'
+                ? 'font-semibold text-gray-900 bg-neutral-50'
+                : 'font-medium text-gray-500 bg-white hover:bg-neutral-50'
+                }`}
               style={{ whiteSpace: 'nowrap' }}
             >
               ROP verification
@@ -397,7 +395,7 @@ const VehicleRecordsPage: React.FC = () => {
               className={fieldClass}
               value={anprForm.plateNumber}
               onChange={(e) => updateAnprForm('plateNumber', e.target.value)}
-              placeholder="Enter"
+              placeholder="e.g. 1234 A"
               required
             />
           </div>
@@ -436,7 +434,7 @@ const VehicleRecordsPage: React.FC = () => {
               className={fieldClass}
               value={anprForm.plateConfidence}
               onChange={(e) => updateAnprForm('plateConfidence', e.target.value)}
-              placeholder="Enter"
+              placeholder="e.g. 95.5"
             />
           </div>
 
@@ -446,7 +444,7 @@ const VehicleRecordsPage: React.FC = () => {
               className={fieldClass}
               value={anprForm.lineId}
               onChange={(e) => updateAnprForm('lineId', e.target.value)}
-              placeholder="Enter"
+              placeholder="e.g. LINE-01"
             />
           </div>
 
@@ -466,7 +464,7 @@ const VehicleRecordsPage: React.FC = () => {
               className={fieldClass}
               value={anprForm.plateColor}
               onChange={(e) => updateAnprForm('plateColor', e.target.value)}
-              placeholder="Enter"
+              placeholder="e.g. White"
             />
           </div>
 
@@ -476,7 +474,7 @@ const VehicleRecordsPage: React.FC = () => {
               className={fieldClass}
               value={anprForm.vehicleType}
               onChange={(e) => updateAnprForm('vehicleType', e.target.value)}
-              placeholder="Enter"
+              placeholder="e.g. Sedan"
             />
           </div>
 
@@ -486,7 +484,7 @@ const VehicleRecordsPage: React.FC = () => {
               className={fieldClass}
               value={anprForm.vehicleColor}
               onChange={(e) => updateAnprForm('vehicleColor', e.target.value)}
-              placeholder="Enter"
+              placeholder="e.g. Black"
             />
           </div>
 
