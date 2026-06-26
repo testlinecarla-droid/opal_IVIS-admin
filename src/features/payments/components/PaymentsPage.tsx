@@ -129,12 +129,12 @@ const PaymentsPage: React.FC = () => {
     if (!customerId || !vehicleRecordId) {
       try {
         const customer = await customerTransactionService.create({
-          name: customerName,
+          customer_name: customerName,
           phone: intake.customerPhone || '00000000',
           plate_number: vehicleNumber,
         });
         customerId = customer.id;
-        vehicleRecordId = customer.primary_vehicle_record_id ?? undefined;
+        vehicleRecordId = customer.vehicle_record_id ?? undefined;
         if (!vehicleRecordId) {
           toast.error('Could not link vehicle to customer');
           return;

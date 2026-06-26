@@ -3,14 +3,18 @@ import type { TransactionListParams } from './transaction-list.interface';
 export interface ApiTransactionCustomer {
   id: string;
   customer_id: number;
-  name: string;
+  customer_name: string;
   phone: string;
+  alternate_phone?: string;
   owner_name?: string;
+  owner_phone_number?: string;
   id_number?: string;
-  primary_vehicle_record_id?: string | null;
+  chassis_no?: string;
+  mulkiya_id?: string;
+  vehicle_record_id?: string | null;
   created_at: string;
   updated_at?: string;
-  primaryVehicleRecord?: {
+  vehicleRecord?: {
     id: string;
     plate_number?: string;
     chassis_no?: string;
@@ -19,11 +23,14 @@ export interface ApiTransactionCustomer {
 }
 
 export interface CreateTransactionCustomerPayload {
-  name: string;
+  customer_name: string;
   phone: string;
+  alternate_phone?: string;
   owner_name?: string;
+  owner_phone_number?: string;
   id_number?: string;
-  primary_vehicle_record_id?: string;
+  mulkiya_id?: string;
+  vehicle_record_id?: string;
   plate_number?: string;
   plate_color?: string;
   chassis_no?: string;
