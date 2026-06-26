@@ -205,9 +205,9 @@ export function DataTable<TData>({
           </div>
 
           {/* Right side controls: Search & Dropdowns */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
             {/* 1. Search Input */}
-            <div className="relative w-full max-w-72">
+            <div className="relative w-full md:w-50">
               <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
                 <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />

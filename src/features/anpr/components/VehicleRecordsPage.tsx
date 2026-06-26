@@ -104,20 +104,28 @@ const VehicleRecordsPage: React.FC = () => {
   const updateAnprForm = <K extends keyof AnprCaptureFormState>(key: K, value: AnprCaptureFormState[K]) => setAnprForm((prev) => ({ ...prev, [key]: value }));
 
   const intake = useIntake();
-  const { cameras } = useMasterLookups({ include: MASTER_LOOKUP_PRESETS.anpr });
+  const { cameras, lines } = useMasterLookups({ include: MASTER_LOOKUP_PRESETS.anpr });
   const anpr = useAnprCaptures({ enabled: activeTab === 'ANPR capture' });
   const rop = useRopVerifications({ enabled: activeTab === 'ROP verification' });
 
-  React.useEffect(() => {
-    if (cameras.length && !anprForm.cameraId) {
-      setAnprForm((prev) => ({ ...prev, cameraId: cameras[0].id }));
-    }
-  }, [cameras, anprForm.cameraId]);
+  // Lines belonging to the centre the selected camera is configured under
+  // (camera → line → centre). Empty until a camera is chosen.
+  const selectedCamera = useMemo(
+    () => cameras.find((c) => c.id === anprForm.cameraId),
+    [cameras, anprForm.cameraId],
+  );
+  const cameraCentreId = selectedCamera?.line?.centre_id;
+  const lineOptions = useMemo(
+    () =>
+      lines
+        .filter((l) => l.centre_id === cameraCentreId && l.status === 'Active')
+        .map((l) => ({ label: `${l.name} (${l.code})`, value: l.id })),
+    [lines, cameraCentreId],
+  );
 
   const openCreateDrawer = () => {
     setAnprForm({
       ...emptyAnprCaptureForm(),
-      cameraId: cameras[0]?.id ?? '',
       captureTime: nowLocalDateTime(),
     });
     setShowCreateModal(true);
@@ -320,7 +328,7 @@ const VehicleRecordsPage: React.FC = () => {
         searchPlaceholder="Search By"
         animatedSearchHints={['Plate', 'Camera', 'Status']}
         leftElement={
-          <div className="flex flex-row bg-white rounded-xl border border-neutral-200 overflow-hidden h-9.5 shrink-0">
+          <div className="flex flex-row bg-white rounded-xl border border-neutral-200 overflow-hidden h-9.5 shrink-0 -ml-5">
             <button
               type="button"
               onClick={() => setActiveTab('ANPR capture')}
@@ -405,7 +413,7 @@ const VehicleRecordsPage: React.FC = () => {
             <CustomSelect
               label="Select Camera"
               value={anprForm.cameraId}
-              onChange={(val) => updateAnprForm('cameraId', val)}
+              onChange={(val) => setAnprForm((prev) => ({ ...prev, cameraId: val, lineId: '' }))}
               options={cameras.map((c) => ({
                 label: `${c.camera_name} (${c.code})`,
                 value: c.id,
@@ -439,12 +447,12 @@ const VehicleRecordsPage: React.FC = () => {
           </div>
 
           <div className="text-left">
-            <label className={labelClass}>Line ID</label>
-            <input
-              className={fieldClass}
+            <label className={labelClass}>Line</label>
+            <CustomSelect
+              label={anprForm.cameraId ? 'Select Line' : 'Select a camera first'}
               value={anprForm.lineId}
-              onChange={(e) => updateAnprForm('lineId', e.target.value)}
-              placeholder="e.g. LINE-01"
+              onChange={(val) => updateAnprForm('lineId', val)}
+              options={lineOptions}
             />
           </div>
 
@@ -487,8 +495,6 @@ const VehicleRecordsPage: React.FC = () => {
               placeholder="e.g. Black"
             />
           </div>
-
-          <p className="text-xs text-gray-500">Simulated ROP and vehicle record upsert will run automatically.</p>
         </form>
       </SideDrawer>
     </div>

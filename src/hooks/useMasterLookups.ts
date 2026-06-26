@@ -20,7 +20,7 @@ const ALL_LOOKUPS: MasterLookupKey[] = [
 export const MASTER_LOOKUP_PRESETS = {
   appointments: ['centres', 'lines', 'cameras'] as const satisfies readonly MasterLookupKey[],
   jobs: ['centres', 'lines', 'adminPcs'] as const satisfies readonly MasterLookupKey[],
-  anpr: ['cameras'] as const satisfies readonly MasterLookupKey[],
+  anpr: ['cameras', 'lines'] as const satisfies readonly MasterLookupKey[],
   payments: ALL_LOOKUPS,
 } as const;
 
