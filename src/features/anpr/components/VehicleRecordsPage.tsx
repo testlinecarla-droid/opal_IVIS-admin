@@ -1,8 +1,10 @@
 import { toast } from 'sonner';
+import { Pencil, Trash2 } from 'lucide-react';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 
 import { cn } from '@/utils/cn';
 import type { ColumnDef } from '@/types/ui.interfaces';
+import type { ApiAnprCapture } from '@/types/anpr-capture.interface';
 import { useAnprCaptures } from '../hooks/useAnprCaptures';
 import { shouldShowApiErrorToast } from '@/lib/apiResponse';
 import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
@@ -25,6 +27,14 @@ const labelClass = 'mb-1.5 block text-[13px] font-semibold text-neutral-600';
 
 function nowLocalDateTime(): string {
   const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function toLocalDateTimeInput(iso: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
@@ -98,8 +108,9 @@ function CustomSelect({ label, options, value, onChange }: {
 const VehicleRecordsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'ANPR capture' | 'ROP verification'>('ANPR capture');
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [viewItem, setViewItem] = useState<ApiAnprCapture | null>(null);
   const [anprForm, setAnprForm] = useState<AnprCaptureFormState>(emptyAnprCaptureForm);
-  const [activeDropdownId, setActiveDropdownId] = useState<string | null>(null);
 
   const updateAnprForm = <K extends keyof AnprCaptureFormState>(key: K, value: AnprCaptureFormState[K]) => setAnprForm((prev) => ({ ...prev, [key]: value }));
 
@@ -124,6 +135,7 @@ const VehicleRecordsPage: React.FC = () => {
   );
 
   const openCreateDrawer = () => {
+    setEditingId(null);
     setAnprForm({
       ...emptyAnprCaptureForm(),
       captureTime: nowLocalDateTime(),
@@ -131,19 +143,48 @@ const VehicleRecordsPage: React.FC = () => {
     setShowCreateModal(true);
   };
 
-  React.useEffect(() => {
-    const handleOutsideClick = () => setActiveDropdownId(null);
-    window.addEventListener('click', handleOutsideClick);
-    return () => window.removeEventListener('click', handleOutsideClick);
-  }, []);
+  const openEditDrawer = (row: ApiAnprCapture) => {
+    setEditingId(row.id);
+    setAnprForm({
+      plateNumber: row.plate_number ?? '',
+      cameraId: row.camera_id ?? '',
+      captureTime: toLocalDateTimeInput(row.capture_time),
+      plateConfidence: row.plate_confidence != null ? String(row.plate_confidence) : '',
+      lineId: row.line_id ?? '',
+      direction: row.direction ?? '',
+      plateColor: row.plate_color ?? '',
+      vehicleType: row.vehicle_type ?? '',
+      vehicleColor: row.vehicle_color ?? '',
+      status: row.status ?? 'Pending',
+    });
+    setShowCreateModal(true);
+  };
 
-  const handleCreateCapture = async (e: React.FormEvent) => {
+  const handleSubmitCapture = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!anprForm.plateNumber.trim() || !anprForm.cameraId) {
       toast.error('Plate number and camera are required');
       return;
     }
-    const created = await anpr.createCapture(buildAnprCapturePayload(anprForm));
+    const payload = buildAnprCapturePayload(anprForm);
+
+    if (editingId) {
+      const validated = await anpr.validateCapture(editingId, payload);
+      if (validated) {
+        intake.setFromAnpr(validated);
+        toast.success(
+          anprForm.status === 'Validated'
+            ? 'Capture validated — appointment queued'
+            : `Capture updated — status set to ${anprForm.status}`,
+        );
+        setShowCreateModal(false);
+      } else if (shouldShowApiErrorToast(anpr.error)) {
+        toast.error(anpr.error!);
+      }
+      return;
+    }
+
+    const created = await anpr.createCapture(payload);
     if (created) {
       intake.setFromAnpr(created);
       toast.success('ANPR capture created — ROP processed automatically');
@@ -200,50 +241,38 @@ const VehicleRecordsPage: React.FC = () => {
       enableSorting: false,
       enableHiding: false,
       cell: ({ row }) => (
-        <div className="relative text-right" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
+            title="Edit & validate"
             onClick={(e) => {
               e.stopPropagation();
-              setActiveDropdownId(activeDropdownId === row.id ? null : row.id);
+              openEditDrawer(row.raw);
             }}
-            className="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-100"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-neutral-100 transition-colors cursor-pointer"
           >
-            ⋮
+            <Pencil className="w-4 h-4" />
           </button>
-          {activeDropdownId === row.id && (
-            <div className="absolute right-0 mt-1 w-36 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-10 text-[13px] text-left">
-              <button
-                type="button"
-                className="w-full text-left px-3 py-1.5 hover:bg-gray-50"
-                onClick={() => {
-                  intake.setFromAnpr(row.raw);
-                  toast.success('Capture linked to intake session');
-                  setActiveDropdownId(null);
-                }}
-              >
-                Use for intake
-              </button>
-              <button
-                type="button"
-                className="w-full text-left px-3 py-1.5 hover:bg-red-50 text-red-600"
-                onClick={async () => {
-                  if (window.confirm(`Delete capture ${row.plate}?`)) {
-                    const ok = await anpr.removeCapture(row.id);
-                    if (ok) toast.success('Deleted');
-                    else if (shouldShowApiErrorToast(anpr.error)) toast.error(anpr.error!);
-                  }
-                  setActiveDropdownId(null);
-                }}
-              >
-                Delete
-              </button>
-            </div>
-          )}
+          <button
+            type="button"
+            title="Delete"
+            onClick={async (e) => {
+              e.stopPropagation();
+              if (window.confirm(`Delete capture ${row.plate}?`)) {
+                const ok = await anpr.removeCapture(row.id);
+                if (ok) toast.success('Deleted');
+                else if (shouldShowApiErrorToast(anpr.error)) toast.error(anpr.error!);
+              }
+            }}
+            className="p-1.5 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
         </div>
       ),
     },
-  ], [activeDropdownId, intake, anpr]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  ], [anpr]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ropColumns = useMemo<ColumnDef<any>[]>(() => [
@@ -324,33 +353,61 @@ const VehicleRecordsPage: React.FC = () => {
         loading={activeTab === 'ANPR capture' ? anpr.isLoading : rop.isLoading}
         data={activeTab === 'ANPR capture' ? records : ropItems}
         columns={activeTab === 'ANPR capture' ? anprColumns : ropColumns}
+        onRowClick={
+          activeTab === 'ANPR capture'
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            ? (row: any) => setViewItem(row.raw as ApiAnprCapture)
+            : undefined
+        }
         showColumnVisibility={false}
         searchPlaceholder="Search By"
         animatedSearchHints={['Plate', 'Camera', 'Status']}
         leftElement={
-          <div className="flex flex-row bg-white rounded-xl border border-neutral-200 overflow-hidden h-9.5 shrink-0 -ml-5">
-            <button
-              type="button"
-              onClick={() => setActiveTab('ANPR capture')}
-              className={`px-4 py-2 text-sm transition-all duration-200 cursor-pointer ${activeTab === 'ANPR capture'
-                ? 'font-semibold text-gray-900 bg-neutral-50'
-                : 'font-medium text-gray-500 bg-white hover:bg-neutral-50'
-                }`}
-              style={{ whiteSpace: 'nowrap' }}
-            >
-              ANPR capture
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('ROP verification')}
-              className={`px-4 py-2 text-sm transition-all duration-200 cursor-pointer ${activeTab === 'ROP verification'
-                ? 'font-semibold text-gray-900 bg-neutral-50'
-                : 'font-medium text-gray-500 bg-white hover:bg-neutral-50'
-                }`}
-              style={{ whiteSpace: 'nowrap' }}
-            >
-              ROP verification
-            </button>
+          <div
+            className="shrink-0"
+            style={{
+              backgroundColor: '#f1f3f5',
+              padding: '4px',
+              borderRadius: '10px',
+              display: 'flex',
+              alignItems: 'center',
+              height: '38px',
+              boxSizing: 'border-box',
+            }}
+          >
+            {(['ANPR capture', 'ROP verification'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                className="transition-all cursor-pointer"
+                style={
+                  activeTab === tab
+                    ? {
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #cbd5e1',
+                      borderRadius: '8px',
+                      boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+                      color: '#1e293b',
+                      fontWeight: 'bold',
+                      padding: '6px 16px',
+                      fontSize: '13px',
+                      whiteSpace: 'nowrap',
+                    }
+                    : {
+                      backgroundColor: 'transparent',
+                      border: '1px solid transparent',
+                      color: '#64748b',
+                      fontWeight: '600',
+                      padding: '6px 16px',
+                      fontSize: '13px',
+                      whiteSpace: 'nowrap',
+                    }
+                }
+              >
+                {tab}
+              </button>
+            ))}
           </div>
         }
         rightElement={
@@ -373,7 +430,7 @@ const VehicleRecordsPage: React.FC = () => {
         open={showCreateModal}
         onOpenChange={setShowCreateModal}
         size="sm"
-        title="New ANPR Capture"
+        title={editingId ? 'Edit & Validate Capture' : 'New ANPR Capture'}
         showCloseButton={false}
         footer={
           <>
@@ -391,12 +448,12 @@ const VehicleRecordsPage: React.FC = () => {
               disabled={anpr.isSubmitting}
               className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60 shadow-sm"
             >
-              {anpr.isSubmitting ? 'Creating…' : 'Create'}
+              {anpr.isSubmitting ? 'Saving…' : editingId ? 'Validate' : 'Create'}
             </button>
           </>
         }
       >
-        <form id="new-anpr-capture-form" onSubmit={handleCreateCapture} className="flex flex-col gap-4 pt-2.5">
+        <form id="new-anpr-capture-form" onSubmit={handleSubmitCapture} className="flex flex-col gap-4 pt-2.5">
           <div className="text-left">
             <label className={labelClass}>Plate Number <RequiredStar /></label>
             <input
@@ -495,7 +552,80 @@ const VehicleRecordsPage: React.FC = () => {
               placeholder="e.g. Black"
             />
           </div>
+
+          {editingId && (
+            <div className="text-left">
+              <label className={labelClass}>Status</label>
+              <CustomSelect
+                label="Select Status"
+                value={anprForm.status}
+                onChange={(val) => updateAnprForm('status', val)}
+                options={[
+                  { label: 'Pending', value: 'Pending' },
+                  { label: 'Validated', value: 'Validated' },
+                  { label: 'Rejected', value: 'Rejected' },
+                ]}
+              />
+            </div>
+          )}
         </form>
+      </SideDrawer>
+
+      <SideDrawer
+        open={viewItem !== null}
+        onOpenChange={(open: boolean) => { if (!open) setViewItem(null); }}
+        size="sm"
+        title="ANPR Capture Details"
+        showCloseButton={false}
+        footer={
+          <button
+            type="button"
+            onClick={() => setViewItem(null)}
+            className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+          >
+            Close
+          </button>
+        }
+      >
+        {viewItem && (
+          <div className="flex flex-col gap-4 pt-2.5">
+            {([
+              ['Plate Number', viewItem.plate_number],
+              ['Camera', viewItem.camera?.code ?? viewItem.camera?.name ?? viewItem.camera_id],
+              ['Capture Time', new Date(viewItem.capture_time).toLocaleString()],
+              ['Plate Confidence (%)', viewItem.plate_confidence != null ? `${viewItem.plate_confidence}%` : '—'],
+              ['Line', (() => {
+                const line = lines.find((l) => l.id === viewItem.line_id);
+                return line ? `${line.name} (${line.code})` : (viewItem.line_id ?? '—');
+              })()],
+              ['Direction', viewItem.direction || '—'],
+              ['Plate Color', viewItem.plate_color || '—'],
+              ['Vehicle Type', viewItem.vehicle_type || '—'],
+              ['Vehicle Color', viewItem.vehicle_color || '—'],
+            ] as [string, string][]).map(([label, value]) => (
+              <div key={label} className="text-left">
+                <label className={labelClass}>{label}</label>
+                <input className={cn(fieldClass, 'bg-neutral-50 text-neutral-600')} value={value} readOnly />
+              </div>
+            ))}
+
+            <div className="text-left">
+              <label className={labelClass}>Status</label>
+              <div className="rounded-[10px] border border-neutral-300 bg-neutral-50 px-3 py-2">
+                <StatusBadge status={viewItem.status ?? 'Pending'} />
+              </div>
+            </div>
+
+            <div className="text-left">
+              <label className={labelClass}>ROP Fetch</label>
+              <input
+                className={cn(fieldClass, 'bg-neutral-50 text-neutral-600')}
+                value={viewItem.rop_verifications?.[0]?.fetch_status ?? '—'}
+                readOnly
+              />
+            </div>
+          </div>
+        )}
       </SideDrawer>
     </div>
   );

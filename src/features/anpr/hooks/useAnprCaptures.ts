@@ -3,7 +3,7 @@ import { anprCaptureService } from '@/features/anpr/api/anpr.api';
 import { queryKeys } from '@/lib/queryKeys';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
 import { useDebounce } from '@/hooks/useDebounce';
-import type { CreateAnprCapturePayload } from '@/types/anpr-capture.interface';
+import type { CreateAnprCapturePayload, UpdateAnprCapturePayload } from '@/types/anpr-capture.interface';
 import { toAnprCaptureListItem } from '../mappers';
 import type { AnprCaptureListItem } from '../types';
 import { useEffect, useState } from 'react';
@@ -49,6 +49,16 @@ export function useAnprCaptures(options: UseAnprCapturesOptions = {}) {
     },
   });
 
+  const validateMutation = useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload?: UpdateAnprCapturePayload }) =>
+      anprCaptureService.validate(id, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.anprCaptures.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.appointments.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.ropVerifications.all });
+    },
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => anprCaptureService.delete(id),
     onSuccess: () => {
@@ -76,14 +86,24 @@ export function useAnprCaptures(options: UseAnprCapturesOptions = {}) {
     }
   };
 
+  const validateCapture = async (id: string, payload?: UpdateAnprCapturePayload) => {
+    try {
+      return await validateMutation.mutateAsync({ id, payload });
+    } catch {
+      return null;
+    }
+  };
+
   const error =
     listQuery.error != null
       ? getLoadApiErrorMessage(listQuery.error, 'Failed to load ANPR captures')
       : createMutation.error != null
         ? getApiErrorMessage(createMutation.error, 'Failed to create ANPR capture')
-        : deleteMutation.error != null
-          ? getApiErrorMessage(deleteMutation.error, 'Failed to delete capture')
-          : null;
+        : validateMutation.error != null
+          ? getApiErrorMessage(validateMutation.error, 'Failed to validate capture')
+          : deleteMutation.error != null
+            ? getApiErrorMessage(deleteMutation.error, 'Failed to delete capture')
+            : null;
 
   return {
     items,
@@ -97,9 +117,10 @@ export function useAnprCaptures(options: UseAnprCapturesOptions = {}) {
     isLoading: listQuery.isLoading,
     isFetching: listQuery.isFetching,
     error,
-    isSubmitting: createMutation.isPending || deleteMutation.isPending,
+    isSubmitting: createMutation.isPending || validateMutation.isPending || deleteMutation.isPending,
     refetch: listQuery.refetch,
     createCapture,
+    validateCapture,
     removeCapture,
   };
 }

@@ -41,6 +41,14 @@ export const anprCaptureService = {
     return unwrapData(response);
   },
 
+  validate: async (id: string, data?: UpdateAnprCapturePayload): Promise<ApiAnprCapture> => {
+    const response = await axiosInstance.patch<ApiEnvelope<ApiAnprCapture>>(
+      ENDPOINTS.ANPR_CAPTURES.VALIDATE(id),
+      data ?? {},
+    );
+    return unwrapData(response);
+  },
+
   delete: async (id: string): Promise<void> => {
     await axiosInstance.delete(ENDPOINTS.ANPR_CAPTURES.BY_ID(id));
   },

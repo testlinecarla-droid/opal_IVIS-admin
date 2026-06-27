@@ -14,6 +14,7 @@ export interface ApiAnprCapture {
   vehicle_type?: string;
   vehicle_color?: string;
   image_url?: string;
+  status?: string;
   created_at: string;
   updated_at?: string;
   camera?: { id: string; name?: string; code?: string };
@@ -32,6 +33,7 @@ export interface CreateAnprCapturePayload {
   vehicle_type?: string;
   vehicle_color?: string;
   image_url?: string;
+  status?: string;
 }
 
 export type UpdateAnprCapturePayload = Partial<CreateAnprCapturePayload>;
