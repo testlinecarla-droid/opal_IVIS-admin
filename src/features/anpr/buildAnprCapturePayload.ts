@@ -10,6 +10,10 @@ export interface AnprCaptureFormState {
   plateColor: string;
   vehicleType: string;
   vehicleColor: string;
+  vehicleBrand: string;
+  plateSize: string;
+  plateType: string;
+  category: string;
   status: string;
 }
 
@@ -23,6 +27,10 @@ export const emptyAnprCaptureForm = (): AnprCaptureFormState => ({
   plateColor: '',
   vehicleType: '',
   vehicleColor: '',
+  vehicleBrand: '',
+  plateSize: '',
+  plateType: '',
+  category: '',
   status: 'Pending',
 });
 
@@ -43,6 +51,10 @@ export function buildAnprCapturePayload(form: AnprCaptureFormState): CreateAnprC
     plate_color: form.plateColor.trim() || undefined,
     vehicle_type: form.vehicleType.trim() || undefined,
     vehicle_color: form.vehicleColor.trim() || undefined,
+    vehicle_brand: form.vehicleBrand.trim() || undefined,
+    plate_size: form.plateSize.trim() || undefined,
+    plate_type: form.plateType.trim() || undefined,
+    category: form.category.trim() || undefined,
     status: form.status || undefined,
   };
 }

@@ -13,6 +13,10 @@ export interface ApiAnprCapture {
   plate_color?: string;
   vehicle_type?: string;
   vehicle_color?: string;
+  vehicle_brand?: string;
+  plate_size?: string;
+  plate_type?: string;
+  category?: string;
   image_url?: string;
   status?: string;
   created_at: string;
@@ -32,6 +36,10 @@ export interface CreateAnprCapturePayload {
   plate_color?: string;
   vehicle_type?: string;
   vehicle_color?: string;
+  vehicle_brand?: string;
+  plate_size?: string;
+  plate_type?: string;
+  category?: string;
   image_url?: string;
   status?: string;
 }

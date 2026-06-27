@@ -155,6 +155,10 @@ const VehicleRecordsPage: React.FC = () => {
       plateColor: row.plate_color ?? '',
       vehicleType: row.vehicle_type ?? '',
       vehicleColor: row.vehicle_color ?? '',
+      vehicleBrand: row.vehicle_brand ?? '',
+      plateSize: row.plate_size ?? '',
+      plateType: row.plate_type ?? '',
+      category: row.category ?? '',
       status: row.status ?? 'Pending',
     });
     setShowCreateModal(true);
@@ -553,6 +557,46 @@ const VehicleRecordsPage: React.FC = () => {
             />
           </div>
 
+          <div className="text-left">
+            <label className={labelClass}>Vehicle Brand</label>
+            <input
+              className={fieldClass}
+              value={anprForm.vehicleBrand}
+              onChange={(e) => updateAnprForm('vehicleBrand', e.target.value)}
+              placeholder="e.g. GWM Haval"
+            />
+          </div>
+
+          <div className="text-left">
+            <label className={labelClass}>Plate Size</label>
+            <input
+              className={fieldClass}
+              value={anprForm.plateSize}
+              onChange={(e) => updateAnprForm('plateSize', e.target.value)}
+              placeholder="e.g. Long"
+            />
+          </div>
+
+          <div className="text-left">
+            <label className={labelClass}>Plate Type</label>
+            <input
+              className={fieldClass}
+              value={anprForm.plateType}
+              onChange={(e) => updateAnprForm('plateType', e.target.value)}
+              placeholder="e.g. Private"
+            />
+          </div>
+
+          <div className="text-left">
+            <label className={labelClass}>Category</label>
+            <input
+              className={fieldClass}
+              value={anprForm.category}
+              onChange={(e) => updateAnprForm('category', e.target.value)}
+              placeholder="e.g. R"
+            />
+          </div>
+
           {editingId && (
             <div className="text-left">
               <label className={labelClass}>Status</label>
@@ -602,6 +646,10 @@ const VehicleRecordsPage: React.FC = () => {
               ['Plate Color', viewItem.plate_color || '—'],
               ['Vehicle Type', viewItem.vehicle_type || '—'],
               ['Vehicle Color', viewItem.vehicle_color || '—'],
+              ['Vehicle Brand', viewItem.vehicle_brand || '—'],
+              ['Plate Size', viewItem.plate_size || '—'],
+              ['Plate Type', viewItem.plate_type || '—'],
+              ['Category', viewItem.category || '—'],
             ] as [string, string][]).map(([label, value]) => (
               <div key={label} className="text-left">
                 <label className={labelClass}>{label}</label>
