@@ -52,4 +52,19 @@ export const anprCaptureService = {
   delete: async (id: string): Promise<void> => {
     await axiosInstance.delete(ENDPOINTS.ANPR_CAPTURES.BY_ID(id));
   },
+
+  uploadImages: async (
+    id: string,
+    images: { plate?: File | null; scene?: File | null },
+  ): Promise<ApiAnprCapture> => {
+    const formData = new FormData();
+    if (images.plate) formData.append('plate', images.plate, images.plate.name);
+    if (images.scene) formData.append('scene', images.scene, images.scene.name);
+    const response = await axiosInstance.post<ApiEnvelope<ApiAnprCapture>>(
+      ENDPOINTS.ANPR_CAPTURES.IMAGES(id),
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    );
+    return unwrapData(response);
+  },
 };

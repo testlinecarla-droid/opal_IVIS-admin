@@ -18,6 +18,7 @@ export interface ApiAnprCapture {
   plate_type?: string;
   category?: string;
   image_url?: string;
+  scene_image_url?: string;
   status?: string;
   created_at: string;
   updated_at?: string;

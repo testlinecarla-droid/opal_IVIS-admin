@@ -71,6 +71,7 @@ export const ENDPOINTS = {
     BASE: '/transactions/anpr-captures',
     BY_ID: (id: string) => `/transactions/anpr-captures/${id}`,
     VALIDATE: (id: string) => `/transactions/anpr-captures/${id}/validate`,
+    IMAGES: (id: string) => `/transactions/anpr-captures/${id}/images`,
   },
   ROP_VERIFICATIONS: {
     BASE: '/transactions/rop-verifications',

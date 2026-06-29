@@ -66,6 +66,14 @@ export function useAnprCaptures(options: UseAnprCapturesOptions = {}) {
     },
   });
 
+  const uploadImagesMutation = useMutation({
+    mutationFn: ({ id, images }: { id: string; images: { plate?: File | null; scene?: File | null } }) =>
+      anprCaptureService.uploadImages(id, images),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.anprCaptures.all });
+    },
+  });
+
   const items: AnprCaptureListItem[] =
     listQuery.data?.data.map(toAnprCaptureListItem) ?? [];
 
@@ -94,6 +102,17 @@ export function useAnprCaptures(options: UseAnprCapturesOptions = {}) {
     }
   };
 
+  const uploadCaptureImages = async (
+    id: string,
+    images: { plate?: File | null; scene?: File | null },
+  ) => {
+    try {
+      return await uploadImagesMutation.mutateAsync({ id, images });
+    } catch {
+      return null;
+    }
+  };
+
   const error =
     listQuery.error != null
       ? getLoadApiErrorMessage(listQuery.error, 'Failed to load ANPR captures')
@@ -117,10 +136,15 @@ export function useAnprCaptures(options: UseAnprCapturesOptions = {}) {
     isLoading: listQuery.isLoading,
     isFetching: listQuery.isFetching,
     error,
-    isSubmitting: createMutation.isPending || validateMutation.isPending || deleteMutation.isPending,
+    isSubmitting:
+      createMutation.isPending ||
+      validateMutation.isPending ||
+      deleteMutation.isPending ||
+      uploadImagesMutation.isPending,
     refetch: listQuery.refetch,
     createCapture,
     validateCapture,
     removeCapture,
+    uploadCaptureImages,
   };
 }

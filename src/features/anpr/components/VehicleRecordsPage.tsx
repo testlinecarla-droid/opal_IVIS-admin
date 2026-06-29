@@ -3,6 +3,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 
 import { cn } from '@/utils/cn';
+import { resolveAssetUrl } from '@/lib/assetUrl';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import type { ApiAnprCapture } from '@/types/anpr-capture.interface';
 import { useAnprCaptures } from '../hooks/useAnprCaptures';
@@ -105,6 +106,55 @@ function CustomSelect({ label, options, value, onChange }: {
   );
 }
 
+function ImageUploadField({ label, preview, onSelect, onClear }: {
+  label: string;
+  preview?: string;
+  onSelect: (file: File) => void;
+  onClear: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
+    <div className="text-left">
+      <label className={labelClass}>{label}</label>
+      {preview ? (
+        <div className="relative group">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={preview} alt={label} className="h-28 w-full rounded-[10px] border border-neutral-300 object-cover" />
+          <button
+            type="button"
+            onClick={onClear}
+            className="absolute right-1.5 top-1.5 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-black/80"
+          >
+            Remove
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className="flex h-28 w-full flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-neutral-300 bg-neutral-50 text-neutral-400 hover:border-neutral-400 hover:text-neutral-500"
+        >
+          <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5l4.5-4.5a2 2 0 012.8 0L15 16.5m-2-2l1.5-1.5a2 2 0 012.8 0L21 16M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+          <span className="text-[12px] font-medium">Upload image</span>
+        </button>
+      )}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onSelect(file);
+          e.target.value = '';
+        }}
+      />
+    </div>
+  );
+}
+
 const VehicleRecordsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'ANPR capture' | 'ROP verification'>('ANPR capture');
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -112,7 +162,34 @@ const VehicleRecordsPage: React.FC = () => {
   const [viewItem, setViewItem] = useState<ApiAnprCapture | null>(null);
   const [anprForm, setAnprForm] = useState<AnprCaptureFormState>(emptyAnprCaptureForm);
 
+  // Pending image files selected in the drawer (uploaded after create/validate).
+  const [plateFile, setPlateFile] = useState<File | null>(null);
+  const [sceneFile, setSceneFile] = useState<File | null>(null);
+  // Existing image URLs when editing, so we can show current images.
+  const [existingImages, setExistingImages] = useState<{ plate?: string; scene?: string }>({});
+
   const updateAnprForm = <K extends keyof AnprCaptureFormState>(key: K, value: AnprCaptureFormState[K]) => setAnprForm((prev) => ({ ...prev, [key]: value }));
+
+  const resetImageInputs = () => {
+    setPlateFile(null);
+    setSceneFile(null);
+    setExistingImages({});
+  };
+
+  const platePreview = useMemo(
+    () => (plateFile ? URL.createObjectURL(plateFile) : resolveAssetUrl(existingImages.plate)),
+    [plateFile, existingImages.plate],
+  );
+  const scenePreview = useMemo(
+    () => (sceneFile ? URL.createObjectURL(sceneFile) : resolveAssetUrl(existingImages.scene)),
+    [sceneFile, existingImages.scene],
+  );
+  useEffect(() => {
+    return () => {
+      if (plateFile && platePreview) URL.revokeObjectURL(platePreview);
+      if (sceneFile && scenePreview) URL.revokeObjectURL(scenePreview);
+    };
+  }, [plateFile, sceneFile, platePreview, scenePreview]);
 
   const intake = useIntake();
   const { cameras, lines } = useMasterLookups({ include: MASTER_LOOKUP_PRESETS.anpr });
@@ -136,6 +213,7 @@ const VehicleRecordsPage: React.FC = () => {
 
   const openCreateDrawer = () => {
     setEditingId(null);
+    resetImageInputs();
     setAnprForm({
       ...emptyAnprCaptureForm(),
       captureTime: nowLocalDateTime(),
@@ -145,6 +223,9 @@ const VehicleRecordsPage: React.FC = () => {
 
   const openEditDrawer = (row: ApiAnprCapture) => {
     setEditingId(row.id);
+    setPlateFile(null);
+    setSceneFile(null);
+    setExistingImages({ plate: row.image_url, scene: row.scene_image_url });
     setAnprForm({
       plateNumber: row.plate_number ?? '',
       cameraId: row.camera_id ?? '',
@@ -175,6 +256,9 @@ const VehicleRecordsPage: React.FC = () => {
     if (editingId) {
       const validated = await anpr.validateCapture(editingId, payload);
       if (validated) {
+        if (plateFile || sceneFile) {
+          await anpr.uploadCaptureImages(editingId, { plate: plateFile, scene: sceneFile });
+        }
         intake.setFromAnpr(validated);
         toast.success(
           anprForm.status === 'Validated'
@@ -190,6 +274,9 @@ const VehicleRecordsPage: React.FC = () => {
 
     const created = await anpr.createCapture(payload);
     if (created) {
+      if (plateFile || sceneFile) {
+        await anpr.uploadCaptureImages(created.id, { plate: plateFile, scene: sceneFile });
+      }
       intake.setFromAnpr(created);
       toast.success('ANPR capture created — ROP processed automatically');
       setShowCreateModal(false);
@@ -597,6 +684,21 @@ const VehicleRecordsPage: React.FC = () => {
             />
           </div>
 
+          <div className="grid grid-cols-2 gap-3">
+            <ImageUploadField
+              label="Plate Image"
+              preview={platePreview}
+              onSelect={setPlateFile}
+              onClear={() => { setPlateFile(null); setExistingImages((p) => ({ ...p, plate: undefined })); }}
+            />
+            <ImageUploadField
+              label="Scene Image"
+              preview={scenePreview}
+              onSelect={setSceneFile}
+              onClear={() => { setSceneFile(null); setExistingImages((p) => ({ ...p, scene: undefined })); }}
+            />
+          </div>
+
           {editingId && (
             <div className="text-left">
               <label className={labelClass}>Status</label>
@@ -633,6 +735,30 @@ const VehicleRecordsPage: React.FC = () => {
       >
         {viewItem && (
           <div className="flex flex-col gap-4 pt-2.5">
+            {(viewItem.image_url || viewItem.scene_image_url) && (
+              <div className="grid grid-cols-2 gap-3">
+                {([
+                  ['Plate Image', viewItem.image_url],
+                  ['Scene Image', viewItem.scene_image_url],
+                ] as [string, string | undefined][]).map(([label, url]) => (
+                  <div key={label} className="text-left">
+                    <span className="mb-1 block text-[12px] font-semibold text-neutral-500">{label}</span>
+                    {resolveAssetUrl(url) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={resolveAssetUrl(url)}
+                        alt={label}
+                        className="h-28 w-full rounded-[10px] border border-neutral-200 object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-28 w-full items-center justify-center rounded-[10px] border border-dashed border-neutral-200 bg-neutral-50 text-[12px] text-neutral-400">
+                        No image
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
             {([
               ['Plate Number', viewItem.plate_number],
               ['Camera', viewItem.camera?.code ?? viewItem.camera?.name ?? viewItem.camera_id],
