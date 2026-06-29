@@ -144,8 +144,8 @@ const JobDetailPage: React.FC = () => {
   const handleStartTest = async (): Promise<void> => {
     if (id && job) {
       try {
-        await jobService.update(id, { status: 'InProgress' });
-        setJob({ ...job, status: 'InProgress' });
+        await jobService.update(id, { status: 'In Progress' });
+        setJob({ ...job, status: 'In Progress' });
         setCurrentStep(2);
         toast.success('Job started');
       } catch (err) {

@@ -20,9 +20,12 @@ export interface ApiAppointment {
   amount?: number;
   payment_mode?: string;
   type?: string;
+  vehicle_type?: string;
+  charge_category_id?: string | null;
+  chargeCategory?: { id: string; vehicle_weight: string; engine_capacity: string };
   created_at: string;
   updated_at?: string;
-  center?: { id: string; name: string; code?: string };
+  centre?: { id: string; name: string; code?: string };
   line?: { id: string; name: string; code?: string };
   anprCapture?: {
     id: string;
@@ -59,6 +62,8 @@ export interface CreateAppointmentPayload {
   notes?: string;
   payment_mode?: string;
   type?: string;
+  vehicle_type?: string;
+  charge_category_id?: string;
   amount?: number;
 }
 
@@ -71,10 +76,10 @@ export interface WalkInFormState {
   id?: string;
   customerName: string;
   phoneNumber: string;
-  ownerName: string;
   plate: string;
-  plateColour: string;
+  /** Vehicle body type (auto-filled from Vehicle Master when the plate matches). */
   type: string;
+  /** charge_categories master id (auto-filled from Vehicle Master when the plate matches). */
   vehicleCategory: string;
   chassisNo: string;
   mulkiyaId: string;
@@ -94,6 +99,9 @@ export interface WalkInEntryDrawerProps {
   currentYear: string;
   daysInMonth: number;
   form: WalkInFormState;
+  /** Operator's centre/line (read-only display). */
+  centreName?: string;
+  lineName?: string;
   onOpenChange: (open: boolean) => void;
   onSubmit: (e: React.FormEvent) => void;
   onConvertToJob: () => void;

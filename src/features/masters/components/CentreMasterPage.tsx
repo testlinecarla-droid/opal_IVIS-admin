@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { formatDateOnly } from '@/utils/format';
 import { masterService } from '@/features/masters/api/masters.api';
 import type { ApiCentre } from '@/types/center.interface';
 import { getApiErrorMessage } from '@/lib/apiResponse';
@@ -199,7 +200,7 @@ const CentreMasterPage: React.FC = () => {
     try {
       const d = new Date(dateString);
       if (isNaN(d.getTime())) return dateString;
-      return d.toISOString().split('T')[0];
+      return formatDateOnly(d.toISOString());
     } catch {
       return dateString;
     }

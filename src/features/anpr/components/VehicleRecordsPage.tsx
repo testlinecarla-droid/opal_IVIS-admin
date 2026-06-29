@@ -4,6 +4,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 
 import { cn } from '@/utils/cn';
 import { resolveAssetUrl } from '@/lib/assetUrl';
+import { formatDateTime, nowOmanInput, isoToOmanInput } from '@/utils/format';
 import { getConfidenceColorClass } from '@/lib/confidence';
 import { shouldShowApiErrorToast } from '@/lib/apiResponse';
 
@@ -26,19 +27,9 @@ const fieldClass =
   'w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400';
 const labelClass = 'mb-1.5 block text-[13px] font-semibold text-neutral-600';
 
-function nowLocalDateTime(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function toLocalDateTimeInput(iso: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+// Date/time helpers are Oman-time (Asia/Muscat) via @/utils/format.
+const nowLocalDateTime = nowOmanInput;
+const toLocalDateTimeInput = isoToOmanInput;
 
 function CustomSelect({ label, options, value, onChange }: {
   label: string;
@@ -118,7 +109,6 @@ function ImageUploadField({ label, preview, onSelect, onClear }: {
       <label className={labelClass}>{label}</label>
       {preview ? (
         <div className="relative group">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={preview} alt={label} className="h-28 w-full rounded-[10px] border border-neutral-300 object-cover" />
           <button
             type="button"
@@ -364,7 +354,6 @@ const VehicleRecordsPage: React.FC = () => {
       cell: ({ row }) => {
         const src = resolveAssetUrl(row.imageUrl);
         return src ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img src={src} alt={row.plate} className="h-9 w-16 rounded-md border border-neutral-200 object-cover" />
         ) : (
           <div className="flex h-9 w-16 items-center justify-center rounded-md border border-dashed border-neutral-200 bg-neutral-50 text-[10px] text-neutral-400">
@@ -797,7 +786,7 @@ const VehicleRecordsPage: React.FC = () => {
           const lineLabel = line ? `${line.name} (${line.code})` : (viewItem.line_id ?? '—');
           const centre = viewItem.camera?.line?.centre;
           const dash = (v?: string | null) => (v && String(v).trim() ? v : '—');
-          const fmt = (v?: string) => (v ? new Date(v).toLocaleString() : '—');
+          const fmt = (v?: string) => (v ? formatDateTime(v) : '—');
           return (
             <div className="flex flex-col gap-4 pt-2.5 text-left">
               <DetailSection
@@ -850,7 +839,6 @@ const VehicleRecordsPage: React.FC = () => {
                   <div key={label} className="text-left">
                     <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-neutral-400">{label}</span>
                     {resolveAssetUrl(url) ? (
-                      // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={resolveAssetUrl(url)}
                         alt={label}

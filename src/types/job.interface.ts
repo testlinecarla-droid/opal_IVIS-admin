@@ -2,11 +2,10 @@ import type { TransactionListParams } from './transaction-list.interface';
 
 export type JobStatus =
   | 'Pending'
-  | 'Ready'
-  | 'InProgress'
-  | 'Passed'
-  | 'Failed'
-  | 'Cancelled';
+  | 'In Progress'
+  | 'Completed'
+  | 'Submitted'
+  | 'Closed';
 
 export interface ApiJob {
   id: string;

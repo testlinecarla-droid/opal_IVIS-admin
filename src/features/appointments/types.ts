@@ -18,6 +18,7 @@ export interface AppointmentListRow {
   seq: string;
   customer: string;
   vehicle: string;
+  vehicleType: string;
   center: string;
   line: string;
   created: string;

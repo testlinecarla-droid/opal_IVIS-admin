@@ -59,6 +59,41 @@ const STATUS_CONFIG: Record<string, { ping: string; dot: string; text: string }>
     dot: 'bg-amber-500',
     text: 'text-neutral-700',
   },
+  'In Progress': {
+    ping: 'bg-sky-400',
+    dot: 'bg-sky-500',
+    text: 'text-neutral-700',
+  },
+  Completed: {
+    ping: 'bg-emerald-400',
+    dot: 'bg-emerald-500',
+    text: 'text-neutral-700',
+  },
+  Submitted: {
+    ping: 'bg-emerald-400',
+    dot: 'bg-emerald-500',
+    text: 'text-neutral-700',
+  },
+  Closed: {
+    ping: 'bg-neutral-400',
+    dot: 'bg-neutral-500',
+    text: 'text-neutral-700',
+  },
+  'Redo Test': {
+    ping: 'bg-rose-400',
+    dot: 'bg-rose-500',
+    text: 'text-neutral-700',
+  },
+  Passed: {
+    ping: 'bg-emerald-400',
+    dot: 'bg-emerald-500',
+    text: 'text-neutral-700',
+  },
+  Redo: {
+    ping: 'bg-rose-400',
+    dot: 'bg-rose-500',
+    text: 'text-neutral-700',
+  },
   Processing: {
     ping: 'bg-amber-400',
     dot: 'bg-amber-500',

@@ -1,4 +1,5 @@
 import type { CreateAnprCapturePayload } from '@/types/anpr-capture.interface';
+import { omanInputToISO } from '@/utils/format';
 
 export interface AnprCaptureFormState {
   plateNumber: string;
@@ -37,7 +38,7 @@ export const emptyAnprCaptureForm = (): AnprCaptureFormState => ({
 export function buildAnprCapturePayload(form: AnprCaptureFormState): CreateAnprCapturePayload {
   const normalized = form.plateNumber.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
   const captureTime = form.captureTime
-    ? new Date(form.captureTime).toISOString()
+    ? omanInputToISO(form.captureTime)
     : new Date().toISOString();
 
   return {

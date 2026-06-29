@@ -2,6 +2,20 @@
 
 Next.js 15 App Router, React 19, TypeScript strict, TanStack Query v5, Zustand v5, Axios, Tailwind CSS v4.
 
+## Dates & time — always Oman time
+
+- The app displays all dates in **Oman time (Asia/Muscat, UTC+4, no DST)**, never the machine/browser timezone. Backend stores/serves **UTC** (`process.env.TZ`/`PGTZ` pinned to UTC in main.ts + data-source.ts).
+- Use the helpers in `@/utils/format` — never `new Date(...).toLocaleString()`, `getHours()`, or `toISOString().split('T')[0]` for display:
+  - Display: `formatDateTime`, `formatDateShort`, `formatTime12h`, `formatDateOnly`.
+  - `datetime-local` inputs: `nowOmanInput()` (default), `isoToOmanInput(iso)` (prefill), `omanInputToISO(local)` (submit). For a Y/M/D picker use `omanDateToISO(...)`.
+
+## Verifying changes (DO NOT clobber the dev cache)
+
+- The dev server (`next dev`) and `next build` share the same `.next` folder. Running `next build` while `next dev` is up overwrites the chunks the running server/browser reference → `_next/static/chunks/*` **404s** and the app renders unstyled. This is a cache mismatch, not a code crash.
+- To check a change compiles, use **`pnpm typecheck`** (`tsc --noEmit`) — it never touches `.next`. Do **not** run `pnpm build` to "verify" while the dev server is running.
+- If a production build is genuinely needed: stop `next dev` first, then after building run `rm -rf .next` before starting `next dev` again.
+- Recovery when it happens: stop dev → `rm -rf .next` → `pnpm dev` → hard-refresh (Ctrl+Shift+R).
+
 ## Architecture — Non-Obvious Rules
 
 **Feature-first structure (CRITICAL):**

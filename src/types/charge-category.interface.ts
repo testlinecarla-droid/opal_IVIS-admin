@@ -2,7 +2,7 @@ export interface ApiChargeCategory {
   id: string;
   category_id: number;
   vehicle_weight: string;
-  engine_capacity: string;
+  engine_capacity?: string;
   fees: number;
   status: 'Active' | 'Inactive';
   created_at: string;
@@ -11,7 +11,7 @@ export interface ApiChargeCategory {
 
 export interface CreateChargeCategoryPayload {
   vehicle_weight: string;
-  engine_capacity: string;
+  engine_capacity?: string;
   fees: number;
   status?: 'Active' | 'Inactive';
 }

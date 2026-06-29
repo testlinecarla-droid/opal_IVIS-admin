@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { formatDateOnly } from '@/utils/format';
 import { Pencil, Trash2 } from 'lucide-react';
 import React, { useState, useEffect, useMemo } from 'react';
 
@@ -153,7 +154,7 @@ const PaymentMasterPage: React.FC = () => {
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '—';
     try {
-      return new Date(dateStr).toISOString().split('T')[0];
+      return formatDateOnly(dateStr);
     } catch {
       return dateStr;
     }

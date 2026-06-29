@@ -3,11 +3,13 @@ import { toast } from 'sonner';
 import { buildAnprCapturePayload, emptyAnprCaptureForm } from '@/features/anpr/buildAnprCapturePayload';
 import { useAppointments } from '../hooks/useAppointments';
 import { useIntake } from '@/features/intake/IntakeContext';
+import { useAuth } from '@/features/auth/components/AuthProvider';
 import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
 import { anprCaptureService } from '@/features/anpr/api/anpr.api';
 import type { AppointmentCalendarItem, AppointmentListRow } from '../types';
 import { MONTH_NAMES } from '@/constants/appointments';
 import { getDaysInMonth } from '@/utils/calendarGrid';
+import { omanDateToISO } from '@/utils/format';
 import { AppointmentsToolbar } from '@/features/appointments/components/AppointmentsToolbar';
 import { AppointmentsCalendarView } from '@/features/appointments/components/AppointmentsCalendarView';
 import { AppointmentsListView } from '@/features/appointments/components/AppointmentsListView';
@@ -21,10 +23,8 @@ const emptyWalkInForm = (): WalkInFormState => ({
   plate: '',
   customerName: '',
   phoneNumber: '',
-  ownerName: '',
-  plateColour: '',
   type: '',
-  vehicleCategory: 'N/A',
+  vehicleCategory: '',
   chassisNo: '',
   mulkiyaId: '',
   day: String(new Date().getDate()),
@@ -32,18 +32,19 @@ const emptyWalkInForm = (): WalkInFormState => ({
 
 const AppointmentsPage: React.FC = () => {
   const intake = useIntake();
+  const { user } = useAuth();
   const { centres, lines, cameras } = useMasterLookups({
     include: MASTER_LOOKUP_PRESETS.appointments,
   });
   const appointmentsApi = useAppointments();
 
-  const [centreId, setCentreId] = useState('');
-  const [lineId, setLineId] = useState('');
-
-  useEffect(() => {
-    if (centres.length && !centreId) setCentreId(centres[0].id);
-    if (lines.length && !lineId) setLineId(lines[0].id);
-  }, [centres, lines, centreId, lineId]);
+  // Centre/Line come from the logged-in operator; fall back to the first master record.
+  const centreId = user?.center_id || centres[0]?.id || '';
+  const lineId = user?.line_ids?.[0] || lines[0]?.id || '';
+  const centreName =
+    user?.center || centres.find((c) => c.id === centreId)?.name || '—';
+  const lineName =
+    user?.line || lines.find((l) => l.id === lineId)?.name || '—';
 
   const [currentYear, setCurrentYear] = useState(String(new Date().getFullYear()));
   const [currentMonth, setCurrentMonth] = useState(MONTH_NAMES[new Date().getMonth()]);
@@ -97,11 +98,9 @@ const AppointmentsPage: React.FC = () => {
       id: appt.id,
       customerName: appt.customer_name ?? '',
       phoneNumber: appt.customer_phone ?? '',
-      ownerName: appt.customer_name ?? '',
       plate: appt.plate_number ?? '',
-      plateColour: appt.anprCapture?.plate_color || 'Green',
-      type: appt.vehicleRecord?.vehicle_type || 'Sedan',
-      vehicleCategory: 'N/A',
+      type: appt.vehicle_type ?? appt.vehicleRecord?.vehicle_type ?? '',
+      vehicleCategory: appt.charge_category_id ?? '',
       chassisNo: appt.chassis_no ?? '',
       mulkiyaId: appt.mulkiya_id ?? '',
       day: String(d.getDate()),
@@ -119,23 +118,19 @@ const AppointmentsPage: React.FC = () => {
     if (
       !walkInForm.plate.trim() ||
       !walkInForm.customerName.trim() ||
-      !walkInForm.phoneNumber.trim() ||
-      !walkInForm.ownerName.trim() ||
-      !walkInForm.plateColour.trim() ||
-      !walkInForm.type.trim() ||
-      !walkInForm.vehicleCategory.trim()
+      !walkInForm.phoneNumber.trim()
     ) {
-      toast.error('Please fill in all required fields');
+      toast.error('Customer name, phone number and plate number are required');
       return;
     }
 
-    const appointmentAt = new Date(
+    const appointmentAt = omanDateToISO(
       parseInt(currentYear, 10),
       MONTH_NAMES.indexOf(currentMonth as (typeof MONTH_NAMES)[number]),
       parseInt(walkInForm.day, 10) || new Date().getDate(),
       10,
-      0
-    ).toISOString();
+      0,
+    );
 
     if (walkInForm.id) {
       // Edit mode
@@ -145,6 +140,8 @@ const AppointmentsPage: React.FC = () => {
         customer_phone: walkInForm.phoneNumber.trim(),
         mulkiya_id: walkInForm.mulkiyaId.trim() || undefined,
         chassis_no: walkInForm.chassisNo.trim() || undefined,
+        vehicle_type: walkInForm.type || undefined,
+        charge_category_id: walkInForm.vehicleCategory || undefined,
         appointment_at: appointmentAt,
       });
 
@@ -164,7 +161,6 @@ const AppointmentsPage: React.FC = () => {
           plateNumber: walkInForm.plate.trim(),
           cameraId: cameras[0].id,
           vehicleType: walkInForm.type,
-          plateColor: walkInForm.plateColour,
         });
         const capture = await anprCaptureService.create(capturePayload);
         anprId = capture.id;
@@ -180,6 +176,8 @@ const AppointmentsPage: React.FC = () => {
         customer_phone: walkInForm.phoneNumber.trim(),
         mulkiya_id: walkInForm.mulkiyaId.trim() || undefined,
         chassis_no: walkInForm.chassisNo.trim() || undefined,
+        vehicle_type: walkInForm.type || undefined,
+        charge_category_id: walkInForm.vehicleCategory || undefined,
         appointment_at: appointmentAt,
         status: 'Scheduled',
         sync_customer: true,
@@ -254,6 +252,8 @@ const AppointmentsPage: React.FC = () => {
         currentYear={currentYear}
         daysInMonth={daysInMonth}
         form={walkInForm}
+        centreName={centreName}
+        lineName={lineName}
         onSubmit={handleSaveWalkIn}
         onConvertToJob={() => {
           void handleSaveWalkIn({ preventDefault: () => undefined } as React.FormEvent);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { formatDateOnly } from '@/utils/format';
 import { masterService } from '@/features/masters/api/masters.api';
 import type { ApiLine } from '@/types/line.interface';
 import type { ApiCentre } from '@/types/center.interface';
@@ -302,7 +303,7 @@ const LineMasterPage: React.FC = () => {
     try {
       const d = new Date(dateString);
       if (isNaN(d.getTime())) return dateString;
-      return d.toISOString().split('T')[0];
+      return formatDateOnly(d.toISOString());
     } catch {
       return dateString;
     }

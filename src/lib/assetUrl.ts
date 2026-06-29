@@ -12,7 +12,7 @@ export function resolveAssetUrl(path?: string | null): string | undefined {
   if (!value) return undefined;
   if (/^(https?:|data:|blob:)/i.test(value)) return value;
 
-  let origin = '';
+  let origin: string;
   try {
     origin = new URL(ENV_CONFIG.API_BASE_URL).origin;
   } catch {

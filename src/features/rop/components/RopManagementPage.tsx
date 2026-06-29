@@ -5,6 +5,7 @@ import { useRopVerifications } from '../hooks/useRopVerifications';
 import { DataTable } from '@/components/ui/DataTable';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { formatDateTime } from '@/utils/format';
 
 const RopManagementPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'Vehicle Fetch' | 'Job Submission'>('Vehicle Fetch');
@@ -28,11 +29,11 @@ const RopManagementPage: React.FC = () => {
         plate_number: item.regNo,
         customer_name: item.owner,
         status: item.fetchStatus === 'Fetched' ? 'Success' : 'Failed',
-        requested_time: item.raw.created_at.slice(0, 16).replace('T', ' '),
+        requested_time: formatDateTime(item.raw.created_at),
       }))
       : rop.items.map((item) => ({
         job_id: `JOB-${item.raw.rop_verification_id + 1999}`,
-        request_time: item.raw.created_at.slice(0, 16).replace('T', ' '),
+        request_time: formatDateTime(item.raw.created_at),
         response_message: item.fetchStatus === 'Fetched' ? 'OK - 200' : 'Failed to fetch',
         status: item.fetchStatus === 'Fetched' ? 'Success' : 'Failed',
       }));

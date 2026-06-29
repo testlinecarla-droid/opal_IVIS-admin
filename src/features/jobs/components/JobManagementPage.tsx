@@ -42,6 +42,7 @@ function revokeCapturedImageUrls(images: CapturedImage[]) {
 
 function formatImageDate(date: Date): string {
   return date.toLocaleDateString('en-US', {
+    timeZone: 'Asia/Muscat',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -331,7 +332,7 @@ function CustomSelect({
 const JobManagementPage: React.FC = () => {
   const router = useRouter();
   const navigate = (path: string) => router.push(path);
-  const [activeTab, setActiveTab] = useState<JobTabFilter>('Job Queue');
+  const [activeTab, setActiveTab] = useState<JobTabFilter>('Pending');
   const jobsApi = useJobs(activeTab);
   const [showNewJobModal, setShowNewJobModal] = useState(false);
   const [isCreatingJob, setIsCreatingJob] = useState(false);
@@ -743,7 +744,7 @@ const JobManagementPage: React.FC = () => {
         }}
         leftElement={
           <div className="flex rounded-lg border border-[#D0D5DD] overflow-hidden bg-white">
-            {(['Job Queue', 'In progress', 'Redo Test', 'Completed'] as const).map(
+            {(['Pending', 'In Progress', 'Completed', 'Redo Test', 'Submitted', 'Closed'] as const).map(
               (tab) => {
                 return (
                   <button

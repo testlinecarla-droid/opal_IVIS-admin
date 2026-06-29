@@ -1,9 +1,14 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { cn } from '@/utils/cn';
 import type { WalkInEntryDrawerProps } from '@/types/appointment.interface';
 import { masterService } from '@/features/masters/api/masters.api';
+import { VEHICLE_TYPES } from '@/types/vehicle.interface';
 import type { ApiVehicle } from '@/types/vehicle.interface';
+import type { ApiChargeCategory } from '@/types/charge-category.interface';
+
+const chargeCategoryLabel = (c: Pick<ApiChargeCategory, 'vehicle_weight' | 'engine_capacity'>) =>
+  c.engine_capacity ? `${c.vehicle_weight} – ${c.engine_capacity}` : c.vehicle_weight;
 
 function CustomSelect({
   label,
@@ -110,26 +115,57 @@ const labelClass = 'mb-1.5 block text-[13px] font-semibold text-neutral-600';
 export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
   open,
   form,
+  centreName,
+  lineName,
   onOpenChange,
   onSubmit,
   onConvertToJob,
   onFormChange,
 }) => {
   const [vehicles, setVehicles] = useState<ApiVehicle[]>([]);
+  const [categories, setCategories] = useState<ApiChargeCategory[]>([]);
 
   useEffect(() => {
-    const fetchVehicles = async () => {
+    if (!open) return;
+    const fetchData = async () => {
       try {
-        const res = await masterService.vehicles.getAll({ nonPaginated: true });
-        setVehicles(res.data.filter((v: ApiVehicle) => v.status === 'Active'));
+        const [veh, cats] = await Promise.all([
+          masterService.vehicles.getAll({ nonPaginated: true }),
+          masterService.chargeCategories.getAll({ limit: 1000 }),
+        ]);
+        setVehicles(veh.data.filter((v: ApiVehicle) => v.status === 'Active'));
+        setCategories(cats.data.filter((c) => c.status === 'Active'));
       } catch (err) {
-        console.error('Failed to fetch vehicles in WalkInEntryDrawer:', err);
+        console.error('Failed to fetch lookups in WalkInEntryDrawer:', err);
       }
     };
-    if (open) {
-      fetchVehicles();
-    }
+    void fetchData();
   }, [open]);
+
+  // Match the typed plate against the Vehicle Master (code or name).
+  const matchedVehicle = useMemo(() => {
+    const p = form.plate.trim().toLowerCase();
+    if (!p) return undefined;
+    return vehicles.find(
+      (v) => v.code?.toLowerCase() === p || v.name?.toLowerCase() === p,
+    );
+  }, [vehicles, form.plate]);
+
+  // When a vehicle matches, auto-fill (and lock) Type / Category / VIN from the master.
+  useEffect(() => {
+    if (!matchedVehicle) return;
+    if (matchedVehicle.vehicle_type && matchedVehicle.vehicle_type !== form.type) {
+      onFormChange('type', matchedVehicle.vehicle_type);
+    }
+    const cid = matchedVehicle.charge_category_id ?? '';
+    if (cid !== form.vehicleCategory) onFormChange('vehicleCategory', cid);
+    if (matchedVehicle.vin_no && matchedVehicle.vin_no !== form.chassisNo) {
+      onFormChange('chassisNo', matchedVehicle.vin_no);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matchedVehicle]);
+
+  const autoFilled = !!matchedVehicle;
 
   const drawerTitle = form.id
     ? 'Edit Walk-in Entry (Without Camera - Manual)'
@@ -210,98 +246,7 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
           />
         </div>
 
-        {/* 3. Owner Name * */}
-        <div>
-          <label className={labelClass}>
-            Owner Name <RequiredStar />
-          </label>
-          <input
-            type="text"
-            value={form.ownerName}
-            onChange={(e) => onFormChange('ownerName', e.target.value)}
-            placeholder="Enter"
-            required
-            className={fieldClass}
-          />
-        </div>
-
-        {/* 4. Plate Number * */}
-        <div>
-          <label className={labelClass}>
-            Plate Number <RequiredStar />
-          </label>
-          <input
-            type="text"
-            value={form.plate}
-            onChange={(e) => onFormChange('plate', e.target.value)}
-            placeholder="Enter"
-            required
-            className={fieldClass}
-          />
-        </div>
-
-        {/* 5. Plate Colour * */}
-        <div>
-          <label className={labelClass}>
-            Plate Colour <RequiredStar />
-          </label>
-          <input
-            type="text"
-            value={form.plateColour}
-            onChange={(e) => onFormChange('plateColour', e.target.value)}
-            placeholder="Enter"
-            required
-            className={fieldClass}
-          />
-        </div>
-
-        {/* 6. Vehicle Type * */}
-        <div>
-          <label className={labelClass}>
-            Vehicle Type <RequiredStar />
-          </label>
-          <CustomSelect
-            label="Select Vehicle Type"
-            value={form.type}
-            onChange={(val) => onFormChange('type', val)}
-            options={vehicles.map((v) => ({
-              label: v.name,
-              value: v.name,
-            }))}
-          />
-        </div>
-
-        {/* 7. Vehicle Category * */}
-        <div>
-          <label className={labelClass}>
-            Vehicle Category <RequiredStar />
-          </label>
-          <CustomSelect
-            label="Select Vehicle Category"
-            value={form.vehicleCategory}
-            onChange={(val) => onFormChange('vehicleCategory', val)}
-            options={[
-              { label: 'N/A', value: 'N/A' },
-              { label: 'Light', value: 'Light' },
-              { label: 'Medium', value: 'Medium' },
-              { label: 'Heavy', value: 'Heavy' },
-            ]}
-          />
-        </div>
-
-        {/* 8. Chassis / VIN No (ROP) */}
-        <div>
-          <label className={labelClass}>Chasis / VIN No(ROP)</label>
-          <input
-            type="text"
-            value={form.chassisNo}
-            onChange={(e) => onFormChange('chassisNo', e.target.value)}
-            placeholder="9003 30039"
-            className={fieldClass}
-          />
-        </div>
-
-        {/* 9. Mulkiya Id */}
+        {/* 3. Mulkiya Id * */}
         <div>
           <label className={labelClass}>Mulkiya Id</label>
           <input
@@ -311,6 +256,71 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
             placeholder="OMN 0934"
             className={fieldClass}
           />
+        </div>
+
+        {/* 4. Plate Number * — drives the auto-fill below */}
+        <div>
+          <label className={labelClass}>
+            Plate Number <RequiredStar />
+          </label>
+          <input
+            type="text"
+            value={form.plate}
+            onChange={(e) => onFormChange('plate', e.target.value)}
+            placeholder="Enter plate number"
+            required
+            className={fieldClass}
+          />
+          {autoFilled && (
+            <p className="mt-1 text-[11.5px] text-emerald-600">Matched vehicle — details auto-filled.</p>
+          )}
+        </div>
+
+        {/* Auto-filled vehicle attributes (editable only for an unmatched plate) */}
+        <div>
+          <label className={labelClass}>Vehicle Type</label>
+          <CustomSelect
+            label="Select Vehicle Type"
+            value={form.type}
+            disabled={autoFilled}
+            onChange={(val) => onFormChange('type', val)}
+            options={VEHICLE_TYPES.map((t) => ({ label: t, value: t }))}
+          />
+        </div>
+
+        <div>
+          <label className={labelClass}>Vehicle Category</label>
+          <CustomSelect
+            label="Select Vehicle Category"
+            value={form.vehicleCategory}
+            disabled={autoFilled}
+            onChange={(val) => onFormChange('vehicleCategory', val)}
+            options={categories.map((c) => ({ label: chargeCategoryLabel(c), value: c.id }))}
+          />
+        </div>
+
+        <div>
+          <label className={labelClass}>Chasis / VIN No (ROP)</label>
+          <input
+            type="text"
+            value={form.chassisNo}
+            readOnly={autoFilled}
+            onChange={(e) => onFormChange('chassisNo', e.target.value)}
+            placeholder="9003 30039"
+            className={cn(fieldClass, autoFilled && 'bg-neutral-50 text-neutral-500')}
+          />
+        </div>
+
+        {/* Centre / Line — from the logged-in operator (read-only) */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className={labelClass}>Centre</label>
+            <input type="text" value={centreName ?? '—'} readOnly className={cn(fieldClass, 'bg-neutral-50 text-neutral-500')} />
+          </div>
+          <div>
+            <label className={labelClass}>Line</label>
+            <input type="text" value={lineName ?? '—'} readOnly className={cn(fieldClass, 'bg-neutral-50 text-neutral-500')} />
+          </div>
         </div>
       </form>
     </SideDrawer>

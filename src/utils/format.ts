@@ -26,27 +26,89 @@ export function formatRoleName(name: string): string {
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+/**
+ * App-wide display timezone. All dates are shown in Oman time (UTC+4, no DST)
+ * regardless of the viewer's machine timezone.
+ */
+export const APP_TIME_ZONE = 'Asia/Muscat';
+const OMAN_UTC_OFFSET = '+04:00';
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Calendar/clock parts of an instant, expressed in Oman time. */
+function omanParts(d: Date): Record<'year' | 'month' | 'day' | 'hour' | 'minute' | 'second', string> {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: APP_TIME_ZONE,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(d);
+  const m = {} as Record<string, string>;
+  for (const p of parts) m[p.type] = p.value;
+  return m as Record<'year' | 'month' | 'day' | 'hour' | 'minute' | 'second', string>;
+}
+
 export function formatDateTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const m = omanParts(d);
+  return `${m.year}-${m.month}-${m.day} ${m.hour}:${m.minute}`;
 }
 
 export function formatDateShort(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())} ${months[d.getMonth()]} ${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const m = omanParts(d);
+  return `${m.day} ${MONTHS_SHORT[Number(m.month) - 1]} ${m.year} ${m.hour}:${m.minute}`;
 }
 
 export function formatTime12h(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  let hours = d.getHours();
-  const ampm = hours >= 12 ? 'PM' : 'AM';
-  hours = hours % 12 || 12;
-  const minutes = String(d.getMinutes()).padStart(2, '0');
-  return `${hours}:${minutes} ${ampm}`;
+  const m = omanParts(d);
+  const h24 = Number(m.hour);
+  const ampm = h24 >= 12 ? 'PM' : 'AM';
+  const hours = h24 % 12 || 12;
+  return `${hours}:${m.minute} ${ampm}`;
+}
+
+/** Date-only (YYYY-MM-DD) in Oman time. */
+export function formatDateOnly(iso?: string | null): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const m = omanParts(d);
+  return `${m.year}-${m.month}-${m.day}`;
+}
+
+/** Now, as a `datetime-local` value (YYYY-MM-DDTHH:mm) in Oman wall-clock. */
+export function nowOmanInput(): string {
+  const m = omanParts(new Date());
+  return `${m.year}-${m.month}-${m.day}T${m.hour}:${m.minute}`;
+}
+
+/** Convert an ISO instant to a `datetime-local` value (YYYY-MM-DDTHH:mm) in Oman wall-clock. */
+export function isoToOmanInput(iso: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const m = omanParts(d);
+  return `${m.year}-${m.month}-${m.day}T${m.hour}:${m.minute}`;
+}
+
+/** Interpret a `datetime-local` value (YYYY-MM-DDTHH:mm) as Oman wall-clock → UTC ISO string. */
+export function omanInputToISO(local: string): string {
+  if (!local) return new Date().toISOString();
+  const withSeconds = local.length === 16 ? `${local}:00` : local;
+  return new Date(`${withSeconds}${OMAN_UTC_OFFSET}`).toISOString();
+}
+
+/** Build a UTC ISO instant from Oman wall-clock parts (e.g. a calendar day picker). */
+export function omanDateToISO(year: number, monthIndex: number, day: number, hour = 0, minute = 0): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const local = `${year}-${pad(monthIndex + 1)}-${pad(day)}T${pad(hour)}:${pad(minute)}:00`;
+  return new Date(`${local}${OMAN_UTC_OFFSET}`).toISOString();
 }

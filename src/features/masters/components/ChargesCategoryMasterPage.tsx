@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { formatDateOnly } from '@/utils/format';
 import { Pencil, Trash2, UserX } from 'lucide-react';
 import React, { useState, useEffect, useMemo } from 'react';
 
@@ -79,7 +80,7 @@ const ChargesCategoryMasterPage: React.FC = () => {
     setSelectedItem(item);
     setFormData({
       vehicle_weight: item.vehicle_weight,
-      engine_capacity: item.engine_capacity,
+      engine_capacity: item.engine_capacity ?? '',
       fees: String(item.fees),
       status: item.status,
     });
@@ -90,7 +91,7 @@ const ChargesCategoryMasterPage: React.FC = () => {
     setSelectedItem(item);
     setFormData({
       vehicle_weight: item.vehicle_weight,
-      engine_capacity: item.engine_capacity,
+      engine_capacity: item.engine_capacity ?? '',
       fees: String(item.fees),
       status: item.status,
     });
@@ -103,7 +104,7 @@ const ChargesCategoryMasterPage: React.FC = () => {
     try {
       await masterService.chargeCategories.create({
         vehicle_weight: formData.vehicle_weight.trim(),
-        engine_capacity: formData.engine_capacity.trim(),
+        engine_capacity: formData.engine_capacity.trim() || undefined,
         fees: parseFloat(formData.fees) || 0,
         status: formData.status,
       });
@@ -124,7 +125,7 @@ const ChargesCategoryMasterPage: React.FC = () => {
     try {
       await masterService.chargeCategories.update(selectedItem.id, {
         vehicle_weight: formData.vehicle_weight.trim(),
-        engine_capacity: formData.engine_capacity.trim(),
+        engine_capacity: formData.engine_capacity.trim() || undefined,
         fees: parseFloat(formData.fees) || 0,
         status: formData.status,
       });
@@ -186,7 +187,7 @@ const ChargesCategoryMasterPage: React.FC = () => {
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '—';
     try {
-      return new Date(dateStr).toISOString().split('T')[0];
+      return formatDateOnly(dateStr);
     } catch {
       return dateStr;
     }
@@ -310,10 +311,9 @@ const ChargesCategoryMasterPage: React.FC = () => {
       </div>
 
       <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Engine Capacity or Equipment Type <RequiredStar /></label>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Engine Capacity or Equipment Type</label>
         <input
           type="text"
-          required
           readOnly={isReadOnly}
           placeholder="e.g. Less than 1500cc"
           value={formData.engine_capacity}

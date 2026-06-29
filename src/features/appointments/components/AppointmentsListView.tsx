@@ -43,6 +43,12 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
       enableSorting: true,
     },
     {
+      header: 'Vehicle Type',
+      accessorKey: 'vehicleType',
+      cell: ({ value }) => <span className="text-gray-500">{value}</span>,
+      enableSorting: false,
+    },
+    {
       header: 'Center',
       accessorKey: 'center',
       cell: ({ value }) => <span className="text-gray-500">{value}</span>,

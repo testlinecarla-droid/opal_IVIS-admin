@@ -1,4 +1,4 @@
-import type { ApiJob, JobStatus } from '@/types/job.interface';
+import type { ApiJob } from '@/types/job.interface';
 import { formatDateTime } from '@/utils/format';
 import type { JobDetailView, JobListItem, JobTabFilter } from './types';
 
@@ -6,39 +6,30 @@ function getCentreName(row: ApiJob): string {
   return row.centre?.name ?? row.center?.name ?? '—';
 }
 
-export function mapJobStatusToTab(status: JobStatus): JobTabFilter {
-  switch (status) {
-    case 'InProgress':
-      return 'In progress';
-    case 'Passed':
-    case 'Cancelled':
-      return 'Completed';
-    case 'Failed':
-      return 'Redo Test';
-    case 'Ready':
-    case 'Pending':
-    default:
-      return 'Job Queue';
-  }
-}
-
-export function tabToBackendStatuses(tab: JobTabFilter): JobStatus[] {
-  switch (tab) {
-    case 'In progress':
-      return ['InProgress'];
-    case 'Redo Test':
-      return ['Failed'];
+/**
+ * Resolve the UI tab for a job. Pass/Fail/Redo is an `overall_result` (not a
+ * status), so a job needing a redo surfaces under the "Redo Test" tab regardless
+ * of its lifecycle status; otherwise the tab mirrors the job's lifecycle status.
+ */
+export function mapJobToTab(row: ApiJob): JobTabFilter {
+  if (row.overall_result === 'Redo') return 'Redo Test';
+  switch (row.status) {
+    case 'In Progress':
+      return 'In Progress';
     case 'Completed':
-      return ['Passed', 'Cancelled'];
+      return 'Completed';
+    case 'Submitted':
+      return 'Submitted';
+    case 'Closed':
+      return 'Closed';
     case 'Pending':
-    case 'Job Queue':
     default:
-      return ['Ready', 'Pending'];
+      return 'Pending';
   }
 }
 
 export function toJobListItem(row: ApiJob): JobListItem {
-  const tabStatus = mapJobStatusToTab(row.status);
+  const tabStatus = mapJobToTab(row);
   return {
     id: row.id,
     displayId: `#J${String(row.job_id).padStart(2, '0')}`,

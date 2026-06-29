@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { formatDateOnly } from '@/utils/format';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { toast } from 'sonner';
@@ -31,10 +32,7 @@ const emptyForm = (): TestFormState => ({
 });
 
 function formatCreatedDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return formatDateOnly(iso);
 }
 
 function testToForm(item: ApiTest): TestFormState {

@@ -1,6 +1,12 @@
 import type { ApiJob, JobStatus } from '@/types/job.interface';
 
-export type JobTabFilter = 'Job Queue' | 'Pending' | 'In progress' | 'Redo Test' | 'Completed';
+export type JobTabFilter =
+  | 'Pending'
+  | 'In Progress'
+  | 'Completed'
+  | 'Redo Test'
+  | 'Submitted'
+  | 'Closed';
 
 export interface JobListItem {
   id: string;

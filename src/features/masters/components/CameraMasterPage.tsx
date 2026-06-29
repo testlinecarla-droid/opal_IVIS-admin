@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { formatDateOnly } from '@/utils/format';
 import { Pencil, Trash2, UserX } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 
@@ -260,7 +261,7 @@ const CameraMasterPage: React.FC = () => {
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '—';
     try {
-      return new Date(dateStr).toISOString().split('T')[0];
+      return formatDateOnly(dateStr);
     } catch {
       return dateStr;
     }
@@ -439,6 +440,64 @@ const CameraMasterPage: React.FC = () => {
         )}
       </div>
 
+      {/* IP Address + Port */}
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">IP Address <RequiredStar /></label>
+          <input
+            type="text"
+            readOnly={isReadOnly}
+            placeholder="192.168.1.100"
+            value={formData.ip_address}
+            onChange={(e) => setFormData({ ...formData, ip_address: e.target.value })}
+            className={`${inputClass} read-only:bg-neutral-50`}
+          />
+        </div>
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Port <RequiredStar /></label>
+          <input
+            type="number"
+            min={1}
+            max={65535}
+            readOnly={isReadOnly}
+            placeholder="80"
+            value={formData.port}
+            onChange={(e) => setFormData({ ...formData, port: Number(e.target.value) })}
+            className={`${inputClass} read-only:bg-neutral-50`}
+          />
+        </div>
+      </div>
+
+      {/* Username + Password (ISAPI credentials) */}
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Username</label>
+          <input
+            type="text"
+            name="camera_username"
+            autoComplete="off"
+            readOnly={isReadOnly}
+            placeholder="admin"
+            value={formData.username}
+            onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+            className={`${inputClass} read-only:bg-neutral-50`}
+          />
+        </div>
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Password</label>
+          <input
+            type="password"
+            name="camera_password"
+            autoComplete="new-password"
+            readOnly={isReadOnly}
+            placeholder="••••••••"
+            value={formData.password}
+            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+            className={`${inputClass} read-only:bg-neutral-50`}
+          />
+        </div>
+      </div>
+
       {/* Row 5: Integration Method */}
       <div>
         {isReadOnly ? (
@@ -587,7 +646,24 @@ const CameraMasterPage: React.FC = () => {
         {drawerMode === DrawerMode.VIEW ? (
           renderFormFields()
         ) : (
-          <form id="camera-master-form" onSubmit={drawerMode === DrawerMode.CREATE ? handleCreate : handleEditSave}>
+          <form id="camera-master-form" autoComplete="off" onSubmit={drawerMode === DrawerMode.CREATE ? handleCreate : handleEditSave}>
+            {/* Decoy fields to absorb Chrome credential autofill (off-screen, not display:none). */}
+            <input
+              type="text"
+              name="username"
+              autoComplete="username"
+              tabIndex={-1}
+              aria-hidden="true"
+              style={{ position: 'absolute', top: 0, left: 0, height: 0, width: 0, opacity: 0, pointerEvents: 'none' }}
+            />
+            <input
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              tabIndex={-1}
+              aria-hidden="true"
+              style={{ position: 'absolute', top: 0, left: 0, height: 0, width: 0, opacity: 0, pointerEvents: 'none' }}
+            />
             {renderFormFields()}
           </form>
         )}

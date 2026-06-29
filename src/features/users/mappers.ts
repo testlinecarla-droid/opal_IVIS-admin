@@ -1,5 +1,6 @@
 import type { ApiUser, CreateUserPayload, UpdateUserPayload } from '@/types/user.interface';
 import type { ApiRole } from '@/types/role.interface';
+import { formatDateOnly } from '@/utils/format';
 import type { UserFormData, UserListItem, RoleListItem, RoleFormData } from './types';
 import {
   createEmptyRoleAccessMatrix,
@@ -14,7 +15,7 @@ function resolveRoleName(user: ApiUser): string {
 
 export function toUserListItem(user: ApiUser): UserListItem {
   const created = user.created_at
-    ? new Date(user.created_at).toISOString().split('T')[0]
+    ? formatDateOnly(user.created_at)
     : '—';
   const roleName = resolveRoleName(user);
   const primaryLine = user.lines?.[0];
@@ -41,7 +42,7 @@ const EMPTY_ACCESS_MATRIX = createEmptyRoleAccessMatrix();
 
 export function toRoleListItem(role: ApiRole): RoleListItem {
   const created = role.created_at
-    ? new Date(role.created_at).toISOString().split('T')[0]
+    ? formatDateOnly(role.created_at)
     : '—';
   const access = role.permission?.access ?? EMPTY_ACCESS_MATRIX;
   const permissions = resolveFlatPermissionsFromMatrix(access);
