@@ -1,34 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
-import { masterService } from '@/features/masters/api/masters.api';
-import type { ApiAdminPc } from '@/types/admin-pc.interface';
-import type { ApiCamera } from '@/types/camera.interface';
-import type { ApiCentre } from '@/types/center.interface';
+
+import { MasterLookupKey } from '@/enum/common.enum';
 import type { ApiLine } from '@/types/line.interface';
+import type { ApiCentre } from '@/types/center.interface';
+import type { ApiCamera } from '@/types/camera.interface';
 import type { ApiPayment } from '@/types/payment.interface';
+import type { ApiAdminPc } from '@/types/admin-pc.interface';
 
-export type MasterLookupKey = 'centres' | 'lines' | 'cameras' | 'adminPcs' | 'payments';
+import { masterService } from '@/features/masters/api/masters.api';
 
-const ALL_LOOKUPS: MasterLookupKey[] = [
-  'centres',
-  'lines',
-  'cameras',
-  'adminPcs',
-  'payments',
-];
+const ALL_LOOKUPS: readonly MasterLookupKey[] = Object.values(MasterLookupKey);
 
 /** Stable references for hook callers — avoids infinite refetch from inline arrays. */
 export const MASTER_LOOKUP_PRESETS = {
-  appointments: ['centres', 'lines', 'cameras'] as const satisfies readonly MasterLookupKey[],
-  jobs: ['centres', 'lines', 'adminPcs'] as const satisfies readonly MasterLookupKey[],
-  anpr: ['cameras', 'lines'] as const satisfies readonly MasterLookupKey[],
+  appointments: [MasterLookupKey.Center, MasterLookupKey.Lines, MasterLookupKey.Cameras] as const,
+  jobs: [MasterLookupKey.Center, MasterLookupKey.Lines, MasterLookupKey.AdminPcs] as const,
+  anpr: [MasterLookupKey.Cameras, MasterLookupKey.Lines] as const,
   payments: ALL_LOOKUPS,
 } as const;
 
-export interface UseMasterLookupsOptions {
-  include?: readonly MasterLookupKey[];
-}
-
-export function useMasterLookups(options?: UseMasterLookupsOptions) {
+export function useMasterLookups(options?: { include?: readonly MasterLookupKey[]; }) {
   const includeKey = options?.include?.join(',') ?? ALL_LOOKUPS.join(',');
 
   const [centres, setCentres] = useState<ApiCentre[]>([]);
@@ -47,35 +38,35 @@ export function useMasterLookups(options?: UseMasterLookupsOptions) {
     try {
       const tasks: Promise<void>[] = [];
 
-      if (include.has('centres')) {
+      if (include.has(MasterLookupKey.Center)) {
         tasks.push(
           masterService.centres.getAll({ nonPaginated: true }).then((c) => {
             setCentres(c.data);
           }),
         );
       }
-      if (include.has('lines')) {
+      if (include.has(MasterLookupKey.Lines)) {
         tasks.push(
           masterService.lines.getAll({ nonPaginated: true }).then((l) => {
             setLines(l.data);
           }),
         );
       }
-      if (include.has('cameras')) {
+      if (include.has(MasterLookupKey.Cameras)) {
         tasks.push(
           masterService.cameras.getAll({ limit: 500, page: 1 }).then((cam) => {
             setCameras(cam.data);
           }),
         );
       }
-      if (include.has('adminPcs')) {
+      if (include.has(MasterLookupKey.AdminPcs)) {
         tasks.push(
           masterService.pcs.getAll({ limit: 1000, page: 1 }).then((apc) => {
             setAdminPcs(apc.data);
           }),
         );
       }
-      if (include.has('payments')) {
+      if (include.has(MasterLookupKey.Payments)) {
         tasks.push(
           masterService.paymentTypes.getAll({ limit: 500, page: 1 }).then((pay) => {
             const mapped: ApiPayment[] = pay.data.map((item) => ({

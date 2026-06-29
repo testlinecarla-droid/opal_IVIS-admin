@@ -1,36 +1,29 @@
+import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { anprCaptureService } from '@/features/anpr/api/anpr.api';
+
 import { queryKeys } from '@/lib/queryKeys';
-import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
 import { useDebounce } from '@/hooks/useDebounce';
-import type { CreateAnprCapturePayload, UpdateAnprCapturePayload } from '@/types/anpr-capture.interface';
 import { toAnprCaptureListItem } from '../mappers';
 import type { AnprCaptureListItem } from '../types';
-import { useEffect, useState } from 'react';
+import { anprCaptureService } from '@/features/anpr/api/anpr.api';
+import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
+import type { CreateAnprCapturePayload, UpdateAnprCapturePayload } from '@/types/anpr-capture.interface';
 
-const PAGE_SIZE = 10;
-
-interface UseAnprCapturesOptions {
-  enabled?: boolean;
-}
-
-export function useAnprCaptures(options: UseAnprCapturesOptions = {}) {
+export function useAnprCaptures(options: { enabled?: boolean } = {}) {
   const { enabled = true } = options;
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch]);
+  useEffect(() => { setPage(1) }, [debouncedSearch]);
 
   const listQuery = useQuery({
     queryKey: queryKeys.anprCaptures.list(page, debouncedSearch),
     queryFn: () =>
       anprCaptureService.getAll({
         page,
-        limit: PAGE_SIZE,
+        limit: 10,
         search: debouncedSearch.trim() || undefined,
         sortBy: 'capture_time',
         sortOrder: 'DESC',
@@ -74,8 +67,7 @@ export function useAnprCaptures(options: UseAnprCapturesOptions = {}) {
     },
   });
 
-  const items: AnprCaptureListItem[] =
-    listQuery.data?.data.map(toAnprCaptureListItem) ?? [];
+  const items: AnprCaptureListItem[] = listQuery.data?.data.map(toAnprCaptureListItem) ?? [];
 
   const createCapture = async (payload: CreateAnprCapturePayload) => {
     try {
@@ -102,10 +94,7 @@ export function useAnprCaptures(options: UseAnprCapturesOptions = {}) {
     }
   };
 
-  const uploadCaptureImages = async (
-    id: string,
-    images: { plate?: File | null; scene?: File | null },
-  ) => {
+  const uploadCaptureImages = async (id: string, images: { plate?: File | null; scene?: File | null }) => {
     try {
       return await uploadImagesMutation.mutateAsync({ id, images });
     } catch {
@@ -132,7 +121,7 @@ export function useAnprCaptures(options: UseAnprCapturesOptions = {}) {
     setPage,
     total: listQuery.data?.meta.total ?? 0,
     totalPages: Math.max(1, listQuery.data?.meta.totalPages ?? 1),
-    pageSize: PAGE_SIZE,
+    pageSize: 10,
     isLoading: listQuery.isLoading,
     isFetching: listQuery.isFetching,
     error,

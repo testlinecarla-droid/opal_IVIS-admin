@@ -1,5 +1,6 @@
 import type { ApiAnprCapture } from '@/types/anpr-capture.interface';
 import { formatDateTime } from '@/utils/format';
+import { formatConfidence } from '@/lib/confidence';
 import type { AnprCaptureListItem } from './types';
 
 export function toAnprCaptureListItem(row: ApiAnprCapture): AnprCaptureListItem {
@@ -9,9 +10,18 @@ export function toAnprCaptureListItem(row: ApiAnprCapture): AnprCaptureListItem 
   return {
     id: row.id,
     plate: row.plate_number,
+    plateColor: row.plate_color,
+    plateSize: row.plate_size,
     captureTime: formatDateTime(row.capture_time),
+    capturedAt: formatDateTime(row.capture_time),
+    lastUpdated: formatDateTime(row.updated_at ?? row.created_at),
     cameraId: row.camera?.code ?? row.camera?.name ?? row.camera_id,
-    confidence: row.plate_confidence != null ? `${row.plate_confidence}%` : '—',
+    vehicleType: row.vehicle_type,
+    vehicleColour: row.vehicle_color,
+    integration: row.camera?.integration_method?.toUpperCase(),
+    imageUrl: row.image_url,
+    confidence: formatConfidence(row.plate_confidence),
+    confidenceValue: row.plate_confidence,
     status: (row.status ?? 'Pending') as AnprCaptureListItem['status'],
     raw: row,
   };

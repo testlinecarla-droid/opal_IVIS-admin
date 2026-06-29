@@ -9,3 +9,11 @@ export enum DefaultModeOptions {
     UPI = 'UPI',
     CARD = 'Card'
 }
+
+export enum MasterLookupKey {
+    Center = 'centres',
+    Lines = 'lines',
+    Cameras = 'cameras',
+    AdminPcs = 'adminPcs',
+    Payments = 'payments'
+}

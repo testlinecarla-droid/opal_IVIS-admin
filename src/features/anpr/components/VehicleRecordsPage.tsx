@@ -4,21 +4,21 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 
 import { cn } from '@/utils/cn';
 import { resolveAssetUrl } from '@/lib/assetUrl';
+import { getConfidenceColorClass } from '@/lib/confidence';
+import { shouldShowApiErrorToast } from '@/lib/apiResponse';
+
+import { useAnprCaptures } from '../hooks/useAnprCaptures';
+import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
+
 import type { ColumnDef } from '@/types/ui.interfaces';
 import type { ApiAnprCapture } from '@/types/anpr-capture.interface';
-import { useAnprCaptures } from '../hooks/useAnprCaptures';
-import { shouldShowApiErrorToast } from '@/lib/apiResponse';
-import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
 
 import { useIntake } from '@/features/intake/IntakeContext';
 import { useRopVerifications } from '@/features/rop/hooks/useRopVerifications';
-import {
-  buildAnprCapturePayload,
-  emptyAnprCaptureForm,
-  type AnprCaptureFormState
-} from '@/features/anpr/buildAnprCapturePayload';
+import { buildAnprCapturePayload, emptyAnprCaptureForm, type AnprCaptureFormState } from '@/features/anpr/buildAnprCapturePayload';
 
 import { DataTable } from '@/components/ui/DataTable';
+import { PlateBadge } from '@/components/ui/PlateBadge';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 
@@ -151,6 +151,22 @@ function ImageUploadField({ label, preview, onSelect, onClear }: {
           e.target.value = '';
         }}
       />
+    </div>
+  );
+}
+
+function DetailSection({ title, rows }: { title: string; rows: [string, React.ReactNode][] }) {
+  return (
+    <div className="rounded-xl border border-neutral-200 bg-white p-4">
+      <h4 className="mb-3 text-[13px] font-extrabold uppercase tracking-wide text-neutral-800">{title}</h4>
+      <div className="flex flex-col gap-2.5">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex items-start justify-between gap-4">
+            <span className="text-[12.5px] font-normal text-neutral-500">{label}</span>
+            <span className="text-right text-[13.5px] font-medium text-neutral-800">{value}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -288,42 +304,87 @@ const VehicleRecordsPage: React.FC = () => {
   const records = anpr.items;
   const ropItems = rop.items;
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const anprColumns = useMemo<ColumnDef<any>[]>(() => [
     {
       id: 'plate',
-      header: 'Plate Number',
+      header: 'Plate',
       accessorKey: 'plate',
-      cell: ({ value }) => <span className="font-bold text-gray-900">{value}</span>,
+      cell: ({ row }) => <PlateBadge plate={row.plate} plateColor={row.plateColor} />,
       enableSorting: true,
       enableHiding: false,
     },
     {
-      id: 'captureTime',
-      header: 'Capture Time',
-      accessorKey: 'captureTime',
-      cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
+      id: 'vehicleType',
+      header: 'Vehicle Type',
+      accessorKey: 'vehicleType',
+      cell: ({ value }) => <span className="text-gray-600 font-medium">{value || '—'}</span>,
       enableSorting: true,
     },
     {
-      id: 'cameraId',
-      header: 'Camera',
-      accessorKey: 'cameraId',
-      cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
+      id: 'vehicleColour',
+      header: 'Vehicle Colour',
+      accessorKey: 'vehicleColour',
+      cell: ({ value }) => <span className="text-gray-600 font-medium">{value || '—'}</span>,
+      enableSorting: true,
+    },
+    {
+      id: 'plateColour',
+      header: 'Plate Colour',
+      accessorKey: 'plateColor',
+      cell: ({ row }) => (
+        <div className="flex flex-col">
+          <span className="text-gray-600 font-medium">{row.plateColor || '—'}</span>
+          {row.plateSize ? <span className="text-[12px] text-gray-400">{row.plateSize}</span> : null}
+        </div>
+      ),
       enableSorting: true,
     },
     {
       id: 'confidence',
       header: 'Confidence',
-      accessorKey: 'confidence',
-      cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
+      accessorKey: 'confidenceValue',
+      cell: ({ row }) => (
+        <span className={cn('font-bold', getConfidenceColorClass(row.confidenceValue))}>
+          {row.confidence}
+        </span>
+      ),
       enableSorting: true,
+    },
+    {
+      id: 'integration',
+      header: 'Integration',
+      accessorKey: 'integration',
+      cell: ({ value }) => <span className="text-gray-600 font-medium">{value || '—'}</span>,
+      enableSorting: true,
+    },
+    {
+      id: 'image',
+      header: 'Image',
+      enableSorting: false,
+      cell: ({ row }) => {
+        const src = resolveAssetUrl(row.imageUrl);
+        return src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt={row.plate} className="h-9 w-16 rounded-md border border-neutral-200 object-cover" />
+        ) : (
+          <div className="flex h-9 w-16 items-center justify-center rounded-md border border-dashed border-neutral-200 bg-neutral-50 text-[10px] text-neutral-400">
+            none
+          </div>
+        );
+      },
     },
     {
       id: 'status',
       header: 'Status',
       accessorKey: 'status',
       cell: ({ value }) => <StatusBadge status={String(value)} />,
+      enableSorting: true,
+    },
+    {
+      id: 'capturedAt',
+      header: 'Captured',
+      accessorKey: 'capturedAt',
+      cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
       enableSorting: true,
     },
     {
@@ -362,10 +423,8 @@ const VehicleRecordsPage: React.FC = () => {
         </div>
       ),
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   ], [anpr]);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ropColumns = useMemo<ColumnDef<any>[]>(() => [
     {
       id: 'owner',
@@ -733,16 +792,63 @@ const VehicleRecordsPage: React.FC = () => {
           </button>
         }
       >
-        {viewItem && (
-          <div className="flex flex-col gap-4 pt-2.5">
-            {(viewItem.image_url || viewItem.scene_image_url) && (
+        {viewItem && (() => {
+          const line = lines.find((l) => l.id === viewItem.line_id);
+          const lineLabel = line ? `${line.name} (${line.code})` : (viewItem.line_id ?? '—');
+          const centre = viewItem.camera?.line?.centre;
+          const dash = (v?: string | null) => (v && String(v).trim() ? v : '—');
+          const fmt = (v?: string) => (v ? new Date(v).toLocaleString() : '—');
+          return (
+            <div className="flex flex-col gap-4 pt-2.5 text-left">
+              <DetailSection
+                title="Recognition"
+                rows={[
+                  ['Plate Number', <PlateBadge key="p" plate={viewItem.plate_number} plateColor={viewItem.plate_color} />],
+                  ['Capture Time', fmt(viewItem.capture_time)],
+                  ['Confidence', (
+                    <span className={getConfidenceColorClass(viewItem.plate_confidence)}>
+                      {viewItem.plate_confidence != null ? `${viewItem.plate_confidence}%` : '—'}
+                    </span>
+                  )],
+                  ['Integration', dash(viewItem.camera?.integration_method?.toUpperCase())],
+                  ['Line', lineLabel],
+                  ['Status', <StatusBadge key="s" status={viewItem.status ?? 'Pending'} />],
+                ]}
+              />
+
+              <DetailSection
+                title="Vehicle & Plate"
+                rows={[
+                  ['Vehicle Type', dash(viewItem.vehicle_type)],
+                  ['Vehicle Colour', dash(viewItem.vehicle_color)],
+                  ['Vehicle Brand', dash(viewItem.vehicle_brand)],
+                  ['Plate Colour', dash(viewItem.plate_color)],
+                  ['Plate Size', dash(viewItem.plate_size)],
+                  ['Plate Type', dash(viewItem.plate_type)],
+                  ['Direction', dash(viewItem.direction)],
+                  ['Category', dash(viewItem.category)],
+                ]}
+              />
+
+              <DetailSection
+                title="Camera & Timestamps"
+                rows={[
+                  ['Camera Code', dash(viewItem.camera?.code ?? viewItem.camera?.name)],
+                  ['Centre', dash(centre?.code ?? centre?.name)],
+                  ['Camera IP', dash(viewItem.camera?.ip_address)],
+                  ['Received / Created', fmt(viewItem.created_at)],
+                  ['Last Updated', fmt(viewItem.updated_at)],
+                  ['ROP Fetch', dash(viewItem.rop_verifications?.[0]?.fetch_status)],
+                ]}
+              />
+
               <div className="grid grid-cols-2 gap-3">
                 {([
                   ['Plate Image', viewItem.image_url],
                   ['Scene Image', viewItem.scene_image_url],
                 ] as [string, string | undefined][]).map(([label, url]) => (
                   <div key={label} className="text-left">
-                    <span className="mb-1 block text-[12px] font-semibold text-neutral-500">{label}</span>
+                    <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-neutral-400">{label}</span>
                     {resolveAssetUrl(url) ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -758,48 +864,9 @@ const VehicleRecordsPage: React.FC = () => {
                   </div>
                 ))}
               </div>
-            )}
-            {([
-              ['Plate Number', viewItem.plate_number],
-              ['Camera', viewItem.camera?.code ?? viewItem.camera?.name ?? viewItem.camera_id],
-              ['Capture Time', new Date(viewItem.capture_time).toLocaleString()],
-              ['Plate Confidence (%)', viewItem.plate_confidence != null ? `${viewItem.plate_confidence}%` : '—'],
-              ['Line', (() => {
-                const line = lines.find((l) => l.id === viewItem.line_id);
-                return line ? `${line.name} (${line.code})` : (viewItem.line_id ?? '—');
-              })()],
-              ['Direction', viewItem.direction || '—'],
-              ['Plate Color', viewItem.plate_color || '—'],
-              ['Vehicle Type', viewItem.vehicle_type || '—'],
-              ['Vehicle Color', viewItem.vehicle_color || '—'],
-              ['Vehicle Brand', viewItem.vehicle_brand || '—'],
-              ['Plate Size', viewItem.plate_size || '—'],
-              ['Plate Type', viewItem.plate_type || '—'],
-              ['Category', viewItem.category || '—'],
-            ] as [string, string][]).map(([label, value]) => (
-              <div key={label} className="text-left">
-                <label className={labelClass}>{label}</label>
-                <input className={cn(fieldClass, 'bg-neutral-50 text-neutral-600')} value={value} readOnly />
-              </div>
-            ))}
-
-            <div className="text-left">
-              <label className={labelClass}>Status</label>
-              <div className="rounded-[10px] border border-neutral-300 bg-neutral-50 px-3 py-2">
-                <StatusBadge status={viewItem.status ?? 'Pending'} />
-              </div>
             </div>
-
-            <div className="text-left">
-              <label className={labelClass}>ROP Fetch</label>
-              <input
-                className={cn(fieldClass, 'bg-neutral-50 text-neutral-600')}
-                value={viewItem.rop_verifications?.[0]?.fetch_status ?? '—'}
-                readOnly
-              />
-            </div>
-          </div>
-        )}
+          );
+        })()}
       </SideDrawer>
     </div>
   );

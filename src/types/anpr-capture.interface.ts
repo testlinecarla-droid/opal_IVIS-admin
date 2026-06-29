@@ -22,7 +22,19 @@ export interface ApiAnprCapture {
   status?: string;
   created_at: string;
   updated_at?: string;
-  camera?: { id: string; name?: string; code?: string };
+  camera?: {
+    id: string;
+    name?: string;
+    code?: string;
+    integration_method?: string;
+    ip_address?: string;
+    line?: {
+      id: string;
+      name?: string;
+      code?: string;
+      centre?: { id: string; name?: string; code?: string };
+    };
+  };
   rop_verifications?: { id: string; fetch_status: string }[];
 }
 
