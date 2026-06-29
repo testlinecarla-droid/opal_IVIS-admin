@@ -6,17 +6,20 @@ import { ENV_CONFIG } from '@/constants/config';
  * so we take the origin of API_BASE_URL and prepend it. External http(s) URLs and
  * data URLs are returned unchanged.
  */
+function apiOrigin(): string {
+  try {
+    return new URL(ENV_CONFIG.API_BASE_URL).origin;
+  } catch {
+    return '';
+  }
+}
+
 export function resolveAssetUrl(path?: string | null): string | undefined {
   if (!path) return undefined;
   const value = path.trim();
   if (!value) return undefined;
   if (/^(https?:|data:|blob:)/i.test(value)) return value;
 
-  let origin: string;
-  try {
-    origin = new URL(ENV_CONFIG.API_BASE_URL).origin;
-  } catch {
-    origin = '';
-  }
+  const origin = apiOrigin();
   return `${origin}${value.startsWith('/') ? '' : '/'}${value}`;
 }
