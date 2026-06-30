@@ -136,7 +136,7 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
   // the vehicle records) and auto-fill the form. Editing an existing entry skips this.
   const debouncedPlate = useDebounce(form.plate.trim(), 400);
   useEffect(() => {
-    if (!open || form.id) return;
+    if (!open) return;
     if (!debouncedPlate) {
       setLookup(null);
       return;
@@ -148,13 +148,13 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
         if (cancelled) return;
         setLookup(res);
         if (!res) return;
-        // Always pull the record-owned attributes.
-        if (res.owner_name) onFormChange('ownerName', res.owner_name);
+        // Auto (locked) fields — record/ANPR-owned, always refreshed.
         if (res.plate_color) onFormChange('plateColour', res.plate_color);
         if (res.vehicle_type) onFormChange('type', res.vehicle_type);
         if (res.charge_category_id) onFormChange('vehicleCategory', res.charge_category_id);
         if (res.chassis_no) onFormChange('chassisNo', res.chassis_no);
-        // Prefill the manual fields only when still empty (don't clobber edits).
+        // Manual fields — prefill only when still empty (don't clobber edits).
+        if (res.owner_name && !form.ownerName) onFormChange('ownerName', res.owner_name);
         if (res.customer_name && !form.customerName) onFormChange('customerName', res.customer_name);
         if (res.customer_phone && !form.phoneNumber) onFormChange('phoneNumber', res.customer_phone);
         if (res.id_number && !form.mulkiyaId) onFormChange('mulkiyaId', res.id_number);
@@ -172,6 +172,16 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
   // Owner/colour/type/category/VIN are record-derived: lock them when a plate
   // match auto-filled them, and always lock them while editing an existing entry.
   const locked = autoFilled || !!form.id;
+
+  // Convert to Job needs the operator-entered fields (customer name, phone,
+  // owner name, Mulkiya) plus the plate. The vehicle attributes (type, category,
+  // chassis, colour) come from the records/ANPR and don't gate the button.
+  const canConvert =
+    form.customerName.trim() !== '' &&
+    form.phoneNumber.trim() !== '' &&
+    form.plate.trim() !== '' &&
+    form.ownerName.trim() !== '' &&
+    form.mulkiyaId.trim() !== '';
 
   const drawerTitle = form.id ? 'Edit Walk-in Entry' : 'New Walk-in Entry';
   const drawerDescription = form.id
@@ -198,7 +208,9 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
           <button
             type="button"
             onClick={onConvertToJob}
-            className="rounded-[10px] border border-neutral-300 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50 cursor-pointer"
+            disabled={!canConvert}
+            title={canConvert ? undefined : 'Fill all fields (including the auto-filled vehicle details) before converting'}
+            className="rounded-[10px] border border-neutral-300 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white"
           >
             Convert to Job
           </button>
@@ -248,16 +260,15 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
           />
         </div>
 
-        {/* Owner Name — auto-filled from the vehicle record (editable if no match) */}
+        {/* Owner Name — manual entry (prefilled from the record when available) */}
         <div>
           <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>Owner Name</label>
           <input
             type="text"
             value={form.ownerName}
-            readOnly={locked}
             onChange={(e) => onFormChange('ownerName', e.target.value)}
             placeholder="Enter owner name"
-            className={cn('w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm', locked && 'bg-neutral-50 text-neutral-500')}
+            className={cn('w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm')}
           />
         </div>
 

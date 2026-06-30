@@ -9,7 +9,7 @@ export function toAppointmentCalendarItem(row: ApiAppointment): AppointmentCalen
   const isCancelled = row.status === 'Cancelled';
   return {
     id: row.id,
-    plate: row.plate_number ?? '—',
+    plate: row.vehicleRecord?.plate_number ?? row.anprCapture?.plate_number ?? '—',
     type: row.booking_type ?? 'Walk-in',
     day: d.getDate(),
     month: MONTH_NAMES[d.getMonth()],
@@ -27,9 +27,9 @@ export function toAppointmentListRow(row: ApiAppointment, index: number): Appoin
   return {
     id: row.id,
     seq: String(index + 1).padStart(2, '0'),
-    customer: row.customer_name ?? '—',
-    vehicle: row.plate_number ?? '—',
-    vehicleType: row.vehicle_type ?? row.vehicleRecord?.vehicle_type ?? '—',
+    customer: row.customer?.customer_name ?? '—',
+    vehicle: row.vehicleRecord?.plate_number ?? row.anprCapture?.plate_number ?? '—',
+    vehicleType: row.vehicleRecord?.vehicle_type ?? row.anprCapture?.vehicle_type ?? '—',
     bookingType: row.booking_type ?? 'Walk-in',
     status: row.status ?? '—',
     center: row.centre?.name ?? '—',

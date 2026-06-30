@@ -31,6 +31,15 @@ export interface ApiAppointment {
   updated_at?: string;
   centre?: { id: string; name: string; code?: string };
   line?: { id: string; name: string; code?: string };
+  customer?: {
+    id: string;
+    customer_name?: string;
+    phone?: string;
+    owner_name?: string;
+    id_number?: string;
+    mulkiya_id?: string;
+    chassis_no?: string;
+  };
   anprCapture?: {
     id: string;
     plate_number?: string;
@@ -45,6 +54,7 @@ export interface ApiAppointment {
     vehicle_type?: string;
     make?: string;
     model?: string;
+    vehicleMaster?: { id: string; vehicle_type?: string; charge_category_id?: string };
   };
 }
 
@@ -132,6 +142,7 @@ export interface AppointmentsListViewProps {
   rows: AppointmentListRow[];
   searchQuery: string;
   isLoading?: boolean;
+  onView: (row: AppointmentListRow) => void;
   onEdit: (row: AppointmentListRow) => void;
   onDelete: (row: AppointmentListRow) => void;
 }

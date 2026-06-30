@@ -10,7 +10,7 @@ import { useIntake } from '@/features/intake/IntakeContext';
 import { useAuth } from '@/features/auth/components/AuthProvider';
 import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
 import { anprCaptureService } from '@/features/anpr/api/anpr.api';
-import type { AppointmentCalendarItem, AppointmentListRow } from '../types';
+import type { AppointmentListRow } from '../types';
 import { MONTH_NAMES } from '@/constants/appointments';
 import { getDaysInMonth } from '@/utils/calendarGrid';
 import { omanDateToISO } from '@/utils/format';
@@ -18,8 +18,8 @@ import { AppointmentsToolbar } from '@/features/appointments/components/Appointm
 import { AppointmentsCalendarView } from '@/features/appointments/components/AppointmentsCalendarView';
 import { AppointmentsListView } from '@/features/appointments/components/AppointmentsListView';
 import { WalkInEntryDrawer } from '@/features/appointments/components/WalkInEntryDrawer';
-import { AppointmentDetailModal } from '@/features/appointments/components/AppointmentDetailModal';
-import type { WalkInFormState } from '@/types/appointment.interface';
+import { AppointmentViewDrawer } from '@/features/appointments/components/AppointmentViewDrawer';
+import type { ApiAppointment, WalkInFormState } from '@/types/appointment.interface';
 import { toastAppointmentValidationErrors } from '@/utils/apiErrorToast';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 
@@ -91,9 +91,13 @@ const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ lockedBookingType }
   };
 
   const [showNewModal, setShowNewModal] = useState(false);
-  const [showDetailModal, setShowDetailModal] = useState(false);
-  const [selectedAppointment, setSelectedAppointment] =
-    useState<AppointmentCalendarItem | null>(null);
+  const [showViewDrawer, setShowViewDrawer] = useState(false);
+  const [viewTarget, setViewTarget] = useState<ApiAppointment | null>(null);
+
+  const openView = (appt: ApiAppointment) => {
+    setViewTarget(appt);
+    setShowViewDrawer(true);
+  };
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<AppointmentListRow | null>(null);
@@ -116,15 +120,15 @@ const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ lockedBookingType }
     const d = new Date(appt.appointment_at);
     setWalkInForm({
       id: appt.id,
-      customerName: appt.customer_name ?? '',
-      phoneNumber: appt.customer_phone ?? '',
-      ownerName: appt.owner_name ?? '',
-      plateColour: appt.plate_color ?? '',
-      plate: appt.plate_number ?? '',
-      type: appt.vehicle_type ?? appt.vehicleRecord?.vehicle_type ?? '',
-      vehicleCategory: appt.charge_category_id ?? '',
-      chassisNo: appt.chassis_no ?? '',
-      mulkiyaId: appt.mulkiya_id ?? '',
+      customerName: appt.customer?.customer_name ?? '',
+      phoneNumber: appt.customer?.phone ?? '',
+      ownerName: appt.customer?.owner_name ?? '',
+      plateColour: appt.anprCapture?.plate_color ?? '',
+      plate: appt.vehicleRecord?.plate_number ?? appt.anprCapture?.plate_number ?? '',
+      type: appt.vehicleRecord?.vehicle_type ?? appt.anprCapture?.vehicle_type ?? '',
+      vehicleCategory: appt.vehicleRecord?.vehicleMaster?.charge_category_id ?? '',
+      chassisNo: appt.vehicleRecord?.chassis_no ?? appt.customer?.chassis_no ?? '',
+      mulkiyaId: appt.customer?.mulkiya_id ?? appt.customer?.id_number ?? '',
       day: String(d.getDate()),
     });
     setShowNewModal(true);
@@ -330,16 +334,14 @@ const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ lockedBookingType }
           currentMonth={currentMonth}
           currentYear={currentYear}
           appointments={appointmentsApi.calendarItems}
-          onAppointmentClick={(appt) => {
-            setSelectedAppointment(appt);
-            setShowDetailModal(true);
-          }}
+          onAppointmentClick={(appt) => openView(appt.raw)}
         />
       ) : (
         <AppointmentsListView
           rows={appointmentsApi.listRows}
           searchQuery={appointmentsApi.searchQuery}
           isLoading={appointmentsApi.isLoading}
+          onView={(row) => openView(row.raw)}
           onEdit={openEdit}
           onDelete={openDelete}
         />
@@ -364,14 +366,14 @@ const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ lockedBookingType }
         onFormChange={updateWalkInForm}
       />
 
-      {showDetailModal && selectedAppointment && (
-        <AppointmentDetailModal
-          appointment={selectedAppointment}
-          currentMonth={currentMonth}
-          currentYear={currentYear}
-          onClose={() => setShowDetailModal(false)}
-        />
-      )}
+      <AppointmentViewDrawer
+        open={showViewDrawer}
+        appointment={viewTarget}
+        onOpenChange={(open) => {
+          setShowViewDrawer(open);
+          if (!open) setViewTarget(null);
+        }}
+      />
 
       <ConfirmationModal
         variant="danger"

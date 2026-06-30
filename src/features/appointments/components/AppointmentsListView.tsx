@@ -12,6 +12,7 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
   rows,
   searchQuery,
   isLoading = false,
+  onView,
   onEdit,
   onDelete,
 }) => {
@@ -85,25 +86,33 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
       header: 'Actions',
       enableSorting: false,
       enableHiding: false,
-      cell: ({ row }) => (
-        <RowActions
-          actions={[
-            {
-              id: 'edit',
-              label: 'Edit Appointment',
-              icon: <Pencil className="w-4 h-4 text-slate-500" />,
-              onClick: () => onEdit(row),
-            },
-            {
-              id: 'delete',
-              label: 'Delete Appointment',
-              icon: <Trash2 className="w-4 h-4 text-rose-500" />,
-              onClick: () => onDelete(row),
-              variant: 'danger' as const,
-            },
-          ]}
-        />
-      ),
+      cell: ({ row }) => {
+        // A converted appointment is locked — no editing.
+        const isConverted = row.raw.status === 'Converted';
+        return (
+          <RowActions
+            actions={[
+              ...(isConverted
+                ? []
+                : [
+                    {
+                      id: 'edit',
+                      label: 'Edit Appointment',
+                      icon: <Pencil className="w-4 h-4 text-slate-500" />,
+                      onClick: () => onEdit(row),
+                    },
+                  ]),
+              {
+                id: 'delete',
+                label: 'Delete Appointment',
+                icon: <Trash2 className="w-4 h-4 text-rose-500" />,
+                onClick: () => onDelete(row),
+                variant: 'danger' as const,
+              },
+            ]}
+          />
+        );
+      },
     },
   ], [onEdit, onDelete]);
 
@@ -133,6 +142,7 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
         showControls={false}
         showPagination={true}
         defaultPageSize={10}
+        onRowClick={(row) => onView(row)}
       />
     </div>
   );
