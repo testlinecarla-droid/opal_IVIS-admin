@@ -97,3 +97,13 @@ export type UpdateJobPayload = Partial<
 };
 
 export type JobListParams = TransactionListParams;
+
+
+export interface CapturedImage {
+  id: string;
+  name: string;
+  size: string;
+  date: string;
+  previewUrl: string;
+  file: File;
+};

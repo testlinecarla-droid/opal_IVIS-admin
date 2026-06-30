@@ -1,12 +1,14 @@
 import type { ApiJob, JobStatus } from '@/types/job.interface';
 
 export type JobTabFilter =
-  | 'Pending'
+  | 'Job Queue'
   | 'In Progress'
-  | 'Completed'
   | 'Redo Test'
-  | 'Submitted'
-  | 'Closed';
+  | 'Completed';
+
+// A job's resolved tab bucket. Submitted/Closed jobs fall outside the four
+// visible tabs, so they won't surface on the Job Management list screen.
+export type JobTabStatus = JobTabFilter | 'Submitted' | 'Closed';
 
 export interface JobListItem {
   id: string;
@@ -18,7 +20,7 @@ export interface JobListItem {
   line: string;
   ropApiStatus: string;
   created: string;
-  status: JobTabFilter;
+  status: JobTabStatus;
   rawStatus: JobStatus;
   raw: ApiJob;
 }

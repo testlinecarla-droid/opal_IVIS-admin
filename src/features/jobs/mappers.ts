@@ -1,6 +1,6 @@
 import type { ApiJob } from '@/types/job.interface';
 import { formatDateTime } from '@/utils/format';
-import type { JobDetailView, JobListItem, JobTabFilter } from './types';
+import type { JobDetailView, JobListItem, JobTabStatus } from './types';
 
 function getCentreName(row: ApiJob): string {
   return row.centre?.name ?? row.center?.name ?? '—';
@@ -11,7 +11,7 @@ function getCentreName(row: ApiJob): string {
  * status), so a job needing a redo surfaces under the "Redo Test" tab regardless
  * of its lifecycle status; otherwise the tab mirrors the job's lifecycle status.
  */
-export function mapJobToTab(row: ApiJob): JobTabFilter {
+export function mapJobToTab(row: ApiJob): JobTabStatus {
   if (row.overall_result === 'Redo') return 'Redo Test';
   switch (row.status) {
     case 'In Progress':
@@ -24,7 +24,7 @@ export function mapJobToTab(row: ApiJob): JobTabFilter {
       return 'Closed';
     case 'Pending':
     default:
-      return 'Pending';
+      return 'Job Queue';
   }
 }
 

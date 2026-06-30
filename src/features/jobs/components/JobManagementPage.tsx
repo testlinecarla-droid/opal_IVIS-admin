@@ -1,40 +1,33 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { PermissionGate } from '@/components/PermissionGate';
-import { PERMISSIONS } from '@/constants/permissions';
 import { toast } from 'sonner';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { PermissionGate } from '@/components/PermissionGate';
+
+import { ROUTES } from '@/constants/routes';
+import { PERMISSIONS } from '@/constants/permissions';
+
 import { useJobs } from '../hooks/useJobs';
-import type { JobTabFilter, JobListItem } from '../types';
+import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
+
+import { CapturedImage } from '@/types/job.interface';
+import type { ApiAdminPc } from '@/types/admin-pc.interface';
+
 import { DataTable } from '@/components/ui/DataTable';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
-// import { FilterDropdown } from '@/components/ui/FilterDropdown';
-import { ROUTES } from '@/constants/routes';
+
 import { cn } from '@/utils/cn';
-import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
 import { jobService } from '@/features/jobs/api/jobs.api';
 import { masterService } from '@/features/masters/api/masters.api';
+
 import { getApiErrorMessage } from '@/lib/apiResponse';
-import type { ApiAdminPc } from '@/types/admin-pc.interface';
+import type { JobTabFilter, JobListItem } from '../types';
 import { buildCreateJobPayload, validateNewJobForm } from '../buildNewJobPayload';
-import {
-  filterAdminPcsForJobForm,
-  isActiveMasterRecord,
-} from '../adminPcFilters';
+import { filterAdminPcsForJobForm, isActiveMasterRecord } from '../adminPcFilters';
 
-const fieldClass =
-  'w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400 placeholder:text-neutral-400';
-const labelClass = 'mb-1.5 block text-[13px] font-semibold text-neutral-600';
 
-type CapturedImage = {
-  id: string;
-  name: string;
-  size: string;
-  date: string;
-  previewUrl: string;
-  file: File;
-};
 
 function revokeCapturedImageUrls(images: CapturedImage[]) {
   images.forEach((img) => URL.revokeObjectURL(img.previewUrl));
@@ -332,7 +325,7 @@ function CustomSelect({
 const JobManagementPage: React.FC = () => {
   const router = useRouter();
   const navigate = (path: string) => router.push(path);
-  const [activeTab, setActiveTab] = useState<JobTabFilter>('Pending');
+  const [activeTab, setActiveTab] = useState<JobTabFilter>('Job Queue');
   const jobsApi = useJobs(activeTab);
   const [showNewJobModal, setShowNewJobModal] = useState(false);
   const [isCreatingJob, setIsCreatingJob] = useState(false);
@@ -346,37 +339,21 @@ const JobManagementPage: React.FC = () => {
   const activeAdminPcs = (adminPcs || []).filter((p) => isActiveMasterRecord(p.status));
   const [lineScopedAdminPcs, setLineScopedAdminPcs] = useState<ApiAdminPc[] | null>(null);
 
-  // Filter states
-  const [activeFilters] = useState<Record<string, string[]>>({
-    center: [],
-    line: [],
-    source: [],
-    ropApiStatus: [],
-  });
+  // Toolbar Centre / Line filters (match values against the job's centre/line names)
+  const [centerFilter, setCenterFilter] = useState('');
+  const [lineFilter, setLineFilter] = useState('');
 
-  /*
-  const getFilterOptions = (key: keyof JobListItem) => {
-    const values = Array.from(
-      new Set(
-        (jobsApi.allItems || []).map((item) => String(item[key] || '')).filter(Boolean)
-      )
-    ).sort();
-    return values.map((val) => ({ label: val, value: val }));
-  };
-  */
+  const centerFilterOptions = activeCentres.map((c) => ({ label: c.name, value: c.name }));
+  const selectedFilterCentre = activeCentres.find((c) => c.name === centerFilter);
+  const lineFilterOptions = (
+    selectedFilterCentre
+      ? activeLines.filter((l) => l.centre_id === selectedFilterCentre.id)
+      : activeLines
+  ).map((l) => ({ label: l.name, value: l.name }));
 
   const filteredJobs = (jobsApi.items || []).filter((job) => {
-    if (activeFilters.center?.length > 0 && !activeFilters.center.includes(job.center))
-      return false;
-    if (activeFilters.line?.length > 0 && !activeFilters.line.includes(job.line))
-      return false;
-    if (activeFilters.source?.length > 0 && !activeFilters.source.includes(job.source))
-      return false;
-    if (
-      activeFilters.ropApiStatus?.length > 0 &&
-      !activeFilters.ropApiStatus.includes(job.ropApiStatus)
-    )
-      return false;
+    if (centerFilter && job.center !== centerFilter) return false;
+    if (lineFilter && job.line !== lineFilter) return false;
     return true;
   });
 
@@ -632,6 +609,21 @@ const JobManagementPage: React.FC = () => {
     {
       header: 'ROP API status',
       accessorKey: 'ropApiStatus',
+      cell: ({ value }) => {
+        const v = String(value ?? '-');
+        const positive = /pass|complete|verified|success|approved/i.test(v);
+        const negative = /fail|pending|redo|error|reject|expired/i.test(v);
+        return (
+          <span
+            className={cn(
+              'font-semibold',
+              positive ? 'text-emerald-600' : negative ? 'text-rose-600' : 'text-[#475467]',
+            )}
+          >
+            {v}
+          </span>
+        );
+      },
     },
     {
       header: 'Created',
@@ -743,18 +735,17 @@ const JobManagementPage: React.FC = () => {
           navigate(ROUTES.JOB_DETAIL.replace(':id', job.id));
         }}
         leftElement={
-          <div className="flex rounded-lg border border-[#D0D5DD] overflow-hidden bg-white">
-            {(['Pending', 'In Progress', 'Completed', 'Redo Test', 'Submitted', 'Closed'] as const).map(
+          <div className="flex rounded-lg border border-[#D0D5DD] overflow-hidden bg-white -ml-5">
+            {(['Job Queue', 'In Progress', 'Redo Test', 'Completed'] as const).map(
               (tab) => {
                 return (
                   <button
                     key={tab}
                     onClick={() => setActiveTab(tab)}
-                    className={`px-5 py-2 text-sm transition-all cursor-pointer border-r border-[#D0D5DD] last:border-r-0 ${
-                      activeTab === tab
-                        ? 'bg-[#E4E7EC] text-[#101828] font-semibold'
-                        : 'bg-white text-[#344054] hover:bg-[#F9FAFB] font-medium'
-                    }`}
+                    className={`px-5 py-2 text-sm transition-all cursor-pointer border-r border-[#D0D5DD] last:border-r-0 ${activeTab === tab
+                      ? 'bg-[#E4E7EC] text-[#101828] font-semibold'
+                      : 'bg-white text-[#344054] hover:bg-[#F9FAFB] font-medium'
+                      }`}
                   >
                     {tab}
                   </button>
@@ -763,57 +754,36 @@ const JobManagementPage: React.FC = () => {
             )}
           </div>
         }
-        /* filterElement={
-          <FilterDropdown
-            align="right"
-            fields={[
-              {
-                id: 'center',
-                label: 'Center',
-                type: 'select',
-                selectType: 'multiple',
-                options: getFilterOptions('center'),
-                value: activeFilters.center,
-              },
-              {
-                id: 'line',
-                label: 'Line',
-                type: 'select',
-                selectType: 'multiple',
-                options: getFilterOptions('line'),
-                value: activeFilters.line,
-              },
-              {
-                id: 'source',
-                label: 'Source',
-                type: 'select',
-                selectType: 'multiple',
-                options: getFilterOptions('source'),
-                value: activeFilters.source,
-              },
-              {
-                id: 'ropApiStatus',
-                label: 'ROP API Status',
-                type: 'select',
-                selectType: 'multiple',
-                options: getFilterOptions('ropApiStatus'),
-                value: activeFilters.ropApiStatus,
-              },
-            ]}
-            onChange={(updated) => setActiveFilters(updated)}
-          />
-        } */
         rightElement={
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 -mr-5">
+            <div className="w-44 shrink-0">
+              <CustomSelect
+                label="Select Center"
+                value={centerFilter}
+                onChange={(val) => {
+                  setCenterFilter(val);
+                  setLineFilter('');
+                }}
+                options={centerFilterOptions}
+              />
+            </div>
+            <div className="w-40 shrink-0">
+              <CustomSelect
+                label="Select Line"
+                value={lineFilter}
+                onChange={setLineFilter}
+                options={lineFilterOptions}
+              />
+            </div>
             <button
               onClick={() => {
                 void jobsApi.fetchList();
                 toast.success('Queue refreshed');
               }}
-              className="p-1.5 text-[#344054] hover:text-neutral-800 hover:bg-neutral-100 rounded-xl transition-all cursor-pointer shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-neutral-200 text-[#344054] hover:bg-neutral-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer shadow-sm shrink-0"
             >
               <svg
-                className="w-5 h-5"
+                className="w-4.5 h-4.5"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2.2"
@@ -825,11 +795,12 @@ const JobManagementPage: React.FC = () => {
                   d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
                 />
               </svg>
+              <span>Refresh now</span>
             </button>
             <PermissionGate permission={PERMISSIONS.JOBS_CREATE}>
               <button
                 onClick={handleOpenNewJob}
-                className="inline-flex items-center gap-1.5 px-5 py-2 bg-[#171717] hover:bg-neutral-800 text-white font-semibold text-[13.5px] rounded-xl transition-all cursor-pointer shadow-sm shrink-0"
+                className="inline-flex items-center gap-1.5 px-5 py-2 bg-[#171717] hover:bg-neutral-800 text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer shadow-sm shrink-0"
               >
                 <svg
                   className="w-4 h-4"
@@ -857,7 +828,7 @@ const JobManagementPage: React.FC = () => {
         onOpenChange={setShowNewJobModal}
         title="Create New Job"
         size="lg"
-        showCloseButton={false}
+        showCloseButton
         bodyClassName="pt-2"
         footer={
           <div className="flex items-center justify-end gap-3 w-full">
@@ -882,23 +853,23 @@ const JobManagementPage: React.FC = () => {
         <form
           onSubmit={handleCreateJob}
           id="new-job-form"
-          className="grid grid-cols-1 gap-8 xl:grid-cols-[1fr_auto_1fr]"
+          className="grid min-h-full grid-cols-1 gap-8 xl:grid-cols-[1fr_auto_1fr]"
         >
           {/* Left column — Job details */}
           <div className="flex flex-col gap-3 pt-2 xl:pr-3">
             <div>
-              <label className={labelClass}>Customer Name</label>
+              <label className='mb-1.5 block text-[13px] font-semibold text-neutral-600'>Customer Name</label>
               <input
                 type="text"
                 placeholder="Enter"
                 value={newCustomer}
                 onChange={(e) => setNewCustomer(e.target.value)}
-                className={fieldClass}
+                className='w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400 placeholder:text-neutral-400'
               />
             </div>
 
             <div>
-              <label className={labelClass}>
+              <label className='mb-1.5 block text-[13px] font-semibold text-neutral-600'>
                 Phone <RequiredStar />
               </label>
               <input
@@ -907,12 +878,12 @@ const JobManagementPage: React.FC = () => {
                 value={newPhone}
                 onChange={(e) => setNewPhone(e.target.value)}
                 required
-                className={fieldClass}
+                className='w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400 placeholder:text-neutral-400'
               />
             </div>
 
             <div>
-              <label className={labelClass}>Center</label>
+              <label className='mb-1.5 block text-[13px] font-semibold text-neutral-600'>Center</label>
               <CustomSelect
                 label="Select Center"
                 value={newCenterCode}
@@ -922,7 +893,7 @@ const JobManagementPage: React.FC = () => {
             </div>
 
             <div>
-              <label className={labelClass}>Line</label>
+              <label className='mb-1.5 block text-[13px] font-semibold text-neutral-600'>Line</label>
               <CustomSelect
                 label="Select Line"
                 value={newLine}
@@ -933,7 +904,7 @@ const JobManagementPage: React.FC = () => {
             </div>
 
             <div>
-              <label className={labelClass}>Admin Pc</label>
+              <label className='mb-1.5 block text-[13px] font-semibold text-neutral-600'>Admin Pc</label>
               <CustomSelect
                 label={newLine ? 'Select Admin Pc' : 'Select a line first'}
                 value={newAdminPc}
@@ -944,35 +915,35 @@ const JobManagementPage: React.FC = () => {
             </div>
 
             <div>
-              <label className={labelClass}>Vehicle No</label>
+              <label className='mb-1.5 block text-[13px] font-semibold text-neutral-600'>Vehicle No</label>
               <input
                 type="text"
                 placeholder="OM 0082"
                 value={newVehicleNo}
                 onChange={(e) => setNewVehicleNo(e.target.value)}
-                className={fieldClass}
+                className='w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400 placeholder:text-neutral-400'
               />
             </div>
 
             <div>
-              <label className={labelClass}>VIN No</label>
+              <label className='mb-1.5 block text-[13px] font-semibold text-neutral-600'>VIN No</label>
               <input
                 type="text"
                 placeholder="9003 30039"
                 value={newVin}
                 onChange={(e) => setNewVin(e.target.value)}
-                className={fieldClass}
+                className='w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400 placeholder:text-neutral-400'
               />
             </div>
 
             <div>
-              <label className={labelClass}>Mulkiya Id</label>
+              <label className='mb-1.5 block text-[13px] font-semibold text-neutral-600'>Mulkiya Id</label>
               <input
                 type="text"
                 placeholder="OMN 0934"
                 value={newMulkiyaId}
                 onChange={(e) => setNewMulkiyaId(e.target.value)}
-                className={fieldClass}
+                className='w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400 placeholder:text-neutral-400'
               />
             </div>
           </div>
@@ -984,7 +955,7 @@ const JobManagementPage: React.FC = () => {
             <h3 className="text-base font-bold text-[#111827]">Add Payment</h3>
 
             <div>
-              <label className={labelClass}>Amount (OMR)</label>
+              <label className='mb-1.5 block text-[13px] font-semibold text-neutral-600'>Amount (OMR)</label>
               <input
                 type="text"
                 placeholder="Enter"
@@ -992,14 +963,14 @@ const JobManagementPage: React.FC = () => {
                 onChange={(e) => setPaymentAmount(e.target.value)}
                 disabled={paymentType === 'FOC'}
                 className={cn(
-                  fieldClass,
+                  'w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400 placeholder:text-neutral-400',
                   paymentType === 'FOC' && 'bg-neutral-50 text-neutral-400'
                 )}
               />
             </div>
 
             <div>
-              <label className={cn(labelClass, 'mb-2')}>Type</label>
+              <label className={cn('mb-1.5 block text-[13px] font-semibold text-neutral-600', 'mb-2')}>Type</label>
               <div className="flex items-center gap-6">
                 <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-neutral-700">
                   <input
@@ -1025,7 +996,7 @@ const JobManagementPage: React.FC = () => {
             </div>
 
             <div>
-              <label className={cn(labelClass, 'mb-2')}>Mode</label>
+              <label className={cn('mb-1.5 block text-[13px] font-semibold text-neutral-600', 'mb-2')}>Mode</label>
               <div className="grid grid-cols-3 gap-3">
                 {[
                   {
