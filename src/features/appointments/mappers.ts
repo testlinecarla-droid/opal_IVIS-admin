@@ -10,7 +10,7 @@ export function toAppointmentCalendarItem(row: ApiAppointment): AppointmentCalen
   return {
     id: row.id,
     plate: row.plate_number ?? '—',
-    type: 'Walk-in',
+    type: row.booking_type ?? 'Walk-in',
     day: d.getDate(),
     month: MONTH_NAMES[d.getMonth()],
     year: String(d.getFullYear()),
@@ -29,6 +29,7 @@ export function toAppointmentListRow(row: ApiAppointment, index: number): Appoin
     customer: row.customer_name ?? '—',
     vehicle: row.plate_number ?? '—',
     vehicleType: row.vehicle_type ?? row.vehicleRecord?.vehicle_type ?? '—',
+    bookingType: row.booking_type ?? 'Walk-in',
     center: row.centre?.name ?? '—',
     line: row.line?.name ?? '—',
     created: formatDateShort(row.created_at),

@@ -159,7 +159,8 @@ const JobDetailPage: React.FC = () => {
         is_enabled: true,
         created_at: '',
         updated_at: '',
-        vehicle_id: '',
+        validate_to: '',
+        vehicle_type: '',
       } as ApiCharge,
       {
         id: 'mock-charge-2',
@@ -173,7 +174,8 @@ const JobDetailPage: React.FC = () => {
         is_enabled: true,
         created_at: '',
         updated_at: '',
-        vehicle_id: '',
+        validate_to: '',
+        vehicle_type: '',
       } as ApiCharge,
     ];
   }, [chargesList]);

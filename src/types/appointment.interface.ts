@@ -20,6 +20,7 @@ export interface ApiAppointment {
   amount?: number;
   payment_mode?: string;
   type?: string;
+  booking_type?: 'Walk-in' | 'Online';
   vehicle_type?: string;
   charge_category_id?: string | null;
   chargeCategory?: { id: string; vehicle_weight: string; engine_capacity: string };
@@ -62,6 +63,7 @@ export interface CreateAppointmentPayload {
   notes?: string;
   payment_mode?: string;
   type?: string;
+  booking_type?: 'Walk-in' | 'Online';
   vehicle_type?: string;
   charge_category_id?: string;
   amount?: number;

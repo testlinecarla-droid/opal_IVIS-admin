@@ -49,6 +49,22 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
       enableSorting: false,
     },
     {
+      header: 'Booking Type',
+      accessorKey: 'bookingType',
+      cell: ({ value }) => (
+        <span
+          className={
+            value === 'Online'
+              ? 'inline-flex rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700'
+              : 'inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700'
+          }
+        >
+          {value}
+        </span>
+      ),
+      enableSorting: false,
+    },
+    {
       header: 'Center',
       accessorKey: 'center',
       cell: ({ value }) => <span className="text-gray-500">{value}</span>,

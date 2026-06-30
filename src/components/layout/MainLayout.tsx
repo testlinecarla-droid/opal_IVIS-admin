@@ -15,6 +15,7 @@ import Topbar from './Topbar';
 const menuToRoute: Record<string, string> = {
   'Dashboard': ROUTES.DASHBOARD,
   'Appointments': ROUTES.APPOINTMENTS,
+  'Walk-In Appointments': ROUTES.WALK_IN_APPOINTMENTS,
   'Payments': ROUTES.PAYMENTS,
   'Vehicle Records': ROUTES.VEHICLE_RECORDS,
   'Job Management': ROUTES.JOB_MANAGEMENT,
@@ -34,6 +35,7 @@ const routeToMenu: Record<string, string> = Object.fromEntries(
 const routeToTitle: Record<string, string> = {
   [ROUTES.DASHBOARD]: 'Dashboard',
   [ROUTES.APPOINTMENTS]: 'Vehicles Queue - Job Queue Appointments',
+  [ROUTES.WALK_IN_APPOINTMENTS]: 'Walk-In Appointments',
   [ROUTES.PAYMENTS]: 'Payments',
   [ROUTES.VEHICLE_RECORDS]: 'Vehicle Records',
   [ROUTES.JOB_MANAGEMENT]: 'Job Management',
@@ -57,6 +59,7 @@ const routeToTitle: Record<string, string> = {
 const routeToSubtitle: Record<string, string> = {
   [ROUTES.DASHBOARD]: 'Overview of today\'s activity',
   [ROUTES.APPOINTMENTS]: 'ANPR capture and ROP verification records',
+  [ROUTES.WALK_IN_APPOINTMENTS]: 'Direct walk-in vehicle entries',
   [ROUTES.PAYMENTS]: 'Track and manage payment records',
   [ROUTES.VEHICLE_RECORDS]: 'ANPR capture and ROP verification records',
   [ROUTES.JOB_MANAGEMENT]: 'Manage inspection jobs and assignments',
@@ -94,6 +97,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
     if (path.startsWith('/transactions')) return 'Transactions';
     if (path.startsWith(ROUTES.USERS_MANAGEMENT)) return 'User Management';
     if (path.startsWith(ROUTES.JOB_MANAGEMENT)) return 'Job Management';
+    if (path.startsWith(ROUTES.WALK_IN_APPOINTMENTS)) return 'Walk-In Appointments';
     if (path.startsWith(ROUTES.APPOINTMENTS)) return 'Appointments';
     if (path.startsWith(ROUTES.REPORTS)) return 'Reports & Analytics';
     if (path.startsWith(ROUTES.CONFIGURATION)) return 'Configuration';

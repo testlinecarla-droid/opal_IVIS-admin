@@ -5,6 +5,8 @@ import { PermissionGate } from '@/components/PermissionGate';
 import { PERMISSIONS } from '@/constants/permissions';
 import { Search, X } from 'lucide-react';
 
+type BookingTypeFilter = 'All' | 'Walk-in' | 'Online';
+
 interface AppointmentsToolbarProps {
   viewMode: 'calendar' | 'list';
   onViewModeChange: (mode: 'calendar' | 'list') => void;
@@ -16,6 +18,12 @@ interface AppointmentsToolbarProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   onNewWalkIn: () => void;
+  /** Design B: show the All / Walk-in / Online segmented filter. */
+  showBookingTypeFilter?: boolean;
+  bookingTypeFilter?: BookingTypeFilter;
+  onBookingTypeFilterChange?: (value: BookingTypeFilter) => void;
+  /** Hide the New Walk-in button (e.g. on an Online-locked page). */
+  canCreateWalkIn?: boolean;
 }
 
 export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
@@ -29,13 +37,18 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
   searchQuery,
   onSearchChange,
   onNewWalkIn,
+  showBookingTypeFilter = false,
+  bookingTypeFilter = 'All',
+  onBookingTypeFilterChange,
+  canCreateWalkIn = true,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const years = Array.from({ length: 16 }, (_, i) => String(2020 + i));
 
   return (
     <div className="flex justify-between items-center" style={{ minHeight: '38px' }}>
-      {/* Left Side: Always Calendar / List View toggle buttons */}
+      {/* Left Side: Calendar / List toggle + (Design B) booking-type filter */}
+      <div className="flex items-center gap-3">
       <div
         style={{
           backgroundColor: '#f1f3f5',
@@ -103,6 +116,57 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
         >
           List View
         </button>
+      </div>
+
+      {/* Design B: All / Walk-in / Online segmented filter (both views) */}
+      {showBookingTypeFilter && (
+        <div
+          style={{
+            backgroundColor: '#f1f3f5',
+            padding: '4px',
+            borderRadius: '10px',
+            display: 'flex',
+            alignItems: 'center',
+            height: '38px',
+            boxSizing: 'border-box',
+          }}
+        >
+          {(['All', 'Walk-in', 'Online'] as const).map((opt) => {
+            const active = bookingTypeFilter === opt;
+            return (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => onBookingTypeFilterChange?.(opt)}
+                className="transition-all cursor-pointer"
+                style={
+                  active
+                    ? {
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #cbd5e1',
+                      borderRadius: '8px',
+                      boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+                      color: '#1e293b',
+                      fontWeight: 'bold',
+                      padding: '6px 14px',
+                      fontSize: '13px',
+                    }
+                    : {
+                      backgroundColor: 'transparent',
+                      border: '1px solid transparent',
+                      color: '#64748b',
+                      fontWeight: '600',
+                      padding: '6px 14px',
+                      fontSize: '13px',
+                    }
+                }
+              >
+                {opt}
+              </button>
+            );
+          })}
+        </div>
+      )}
       </div>
 
       {/* Right Side: Search (in List view) OR Month Nav + Walk-In (in Calendar view) */}
@@ -212,6 +276,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
             </div>
 
             <PermissionGate permission={PERMISSIONS.APPOINTMENTS_CREATE}>
+              {canCreateWalkIn && (
               <button
                 onClick={onNewWalkIn}
                 type="button"
@@ -235,6 +300,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
                 <span style={{ fontSize: '18px', fontWeight: '400', lineHeight: '1', display: 'inline-block', position: 'relative', top: '-1px' }}>+</span>
                 <span>New Walk-in</span>
               </button>
+              )}
             </PermissionGate>
           </div>
         )}

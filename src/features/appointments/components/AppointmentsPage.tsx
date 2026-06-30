@@ -30,13 +30,26 @@ const emptyWalkInForm = (): WalkInFormState => ({
   day: String(new Date().getDate()),
 });
 
-const AppointmentsPage: React.FC = () => {
+type BookingTypeFilter = 'All' | 'Walk-in' | 'Online';
+
+interface AppointmentsPageProps {
+  /** When set, the page is locked to one booking kind and the toggle is hidden. */
+  lockedBookingType?: 'Walk-in' | 'Online';
+}
+
+const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ lockedBookingType }) => {
   const intake = useIntake();
   const { user } = useAuth();
   const { centres, lines, cameras } = useMasterLookups({
     include: MASTER_LOOKUP_PRESETS.appointments,
   });
-  const appointmentsApi = useAppointments();
+
+  // Design B: All/Walk-in/Online toggle. When lockedBookingType is set (Design A
+  // separate-menu page), the toggle is hidden and the filter is forced.
+  const [bookingTypeFilter, setBookingTypeFilter] = useState<BookingTypeFilter>('All');
+  const effectiveBookingType =
+    lockedBookingType ?? (bookingTypeFilter === 'All' ? undefined : bookingTypeFilter);
+  const appointmentsApi = useAppointments(effectiveBookingType);
 
   // Centre/Line come from the logged-in operator; fall back to the first master record.
   const centreId = user?.center_id || centres[0]?.id || '';
@@ -180,6 +193,7 @@ const AppointmentsPage: React.FC = () => {
         charge_category_id: walkInForm.vehicleCategory || undefined,
         appointment_at: appointmentAt,
         status: 'Scheduled',
+        booking_type: 'Walk-in',
         sync_customer: true,
       });
 
@@ -216,6 +230,10 @@ const AppointmentsPage: React.FC = () => {
         onYearChange={setCurrentYear}
         searchQuery={appointmentsApi.searchQuery}
         onSearchChange={appointmentsApi.setSearchQuery}
+        showBookingTypeFilter={!lockedBookingType}
+        bookingTypeFilter={bookingTypeFilter}
+        onBookingTypeFilterChange={setBookingTypeFilter}
+        canCreateWalkIn={lockedBookingType === 'Walk-in'}
         onNewWalkIn={() => {
           resetWalkInState();
           setShowNewModal(true);

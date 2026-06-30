@@ -19,6 +19,7 @@ export interface AppointmentListRow {
   customer: string;
   vehicle: string;
   vehicleType: string;
+  bookingType: string;
   center: string;
   line: string;
   created: string;

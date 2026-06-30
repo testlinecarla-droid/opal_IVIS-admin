@@ -3,8 +3,7 @@ export interface ApiCharge {
   charge_id: number;
   centre_id?: string;
   centre?: { id: string; name: string; code: string };
-  vehicle_id: string;
-  vehicle?: { id: string; name: string; code: string };
+  vehicle_type: string;
   charge_category_id?: string;
   chargeCategory?: { id: string; category_id: number; vehicle_weight: string; engine_capacity: string; fees: number };
   category?: string;
@@ -22,7 +21,7 @@ export interface ApiCharge {
 
 export interface CreateChargePayload {
   centre_id?: string;
-  vehicle_id: string;
+  vehicle_type: string;
   charge_category_id: string;
   category?: string;
   center_charges: number;
@@ -35,7 +34,7 @@ export interface CreateChargePayload {
 
 export interface UpdateChargePayload {
   centre_id?: string;
-  vehicle_id?: string;
+  vehicle_type?: string;
   charge_category_id?: string;
   category?: string;
   center_charges?: number;

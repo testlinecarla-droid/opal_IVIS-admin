@@ -9,6 +9,7 @@ export const ROUTES = {
   DASHBOARD: '/dashboard',
   DASHBOARD_ADMIN: '/dashboard/admin',
   APPOINTMENTS: '/appointments',
+  WALK_IN_APPOINTMENTS: '/walk-in-appointments',
   PAYMENTS: '/transactions/payments',
   VEHICLE_RECORDS: '/transactions/vehicle-records',
   REPORTS: '/reports',

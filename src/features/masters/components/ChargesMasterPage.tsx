@@ -8,7 +8,6 @@ import { PERMISSIONS } from '@/constants/permissions';
 import { masterService } from '@/features/masters/api/masters.api';
 
 import type { ApiCharge } from '@/types/charge.interface';
-import type { ApiVehicle } from '@/types/vehicle.interface';
 import type { ApiCentre } from '@/types/center.interface';
 import type { ApiChargeCategory } from '@/types/charge-category.interface';
 
@@ -119,7 +118,6 @@ function CustomSelect({ label, options, value, onChange, disabled }: {
 
 const ChargesMasterPage: React.FC = () => {
   const [charges, setCharges] = useState<ApiCharge[]>([]);
-  const [vehicles, setVehicles] = useState<ApiVehicle[]>([]);
   const [centres, setCentres] = useState<ApiCentre[]>([]);
   const [categories, setCategories] = useState<ApiChargeCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -135,7 +133,7 @@ const ChargesMasterPage: React.FC = () => {
 
   const [formData, setFormData] = useState({
     centre_id: '',
-    vehicle_id: '',
+    vehicle_type: '',
     charge_category_id: '',
     center_charges: '',
     rop_charges: '',
@@ -157,15 +155,6 @@ const ChargesMasterPage: React.FC = () => {
     }
   };
 
-  const fetchVehicles = async () => {
-    try {
-      const result = await masterService.vehicles.getAll({ nonPaginated: true });
-      setVehicles(result.data.filter(v => v.status === 'Active'));
-    } catch {
-      toast.error('Failed to load vehicles.');
-    }
-  };
-
   const fetchCentres = async () => {
     try {
       const result = await masterService.centres.getAll({ nonPaginated: true });
@@ -184,7 +173,7 @@ const ChargesMasterPage: React.FC = () => {
     }
   };
 
-  useEffect(() => { void fetchCharges(); void fetchVehicles(); void fetchCentres(); void fetchCategories() }, []);
+  useEffect(() => { void fetchCharges(); void fetchCentres(); void fetchCategories() }, []);
 
   const computedGrandTotal = useMemo(() => {
     const center = parseFloat(formData.center_charges) || 0;
@@ -196,7 +185,7 @@ const ChargesMasterPage: React.FC = () => {
   const resetForm = () => {
     setFormData({
       centre_id: '',
-      vehicle_id: '',
+      vehicle_type: '',
       charge_category_id: '',
       center_charges: '',
       rop_charges: '',
@@ -222,7 +211,7 @@ const ChargesMasterPage: React.FC = () => {
     setSelectedItem(item);
     setFormData({
       centre_id: item.centre_id ?? '',
-      vehicle_id: item.vehicle_id,
+      vehicle_type: item.vehicle_type,
       charge_category_id: item.charge_category_id ?? '',
       center_charges: String(item.center_charges),
       rop_charges: String(item.rop_charges),
@@ -238,7 +227,7 @@ const ChargesMasterPage: React.FC = () => {
     setSelectedItem(item);
     setFormData({
       centre_id: item.centre_id ?? '',
-      vehicle_id: item.vehicle_id,
+      vehicle_type: item.vehicle_type,
       charge_category_id: item.charge_category_id ?? '',
       center_charges: String(item.center_charges),
       rop_charges: String(item.rop_charges),
@@ -256,7 +245,7 @@ const ChargesMasterPage: React.FC = () => {
     try {
       await masterService.charges.create({
         ...(formData.centre_id ? { centre_id: formData.centre_id } : {}),
-        vehicle_id: formData.vehicle_id,
+        vehicle_type: formData.vehicle_type,
         charge_category_id: formData.charge_category_id,
         center_charges: parseFloat(formData.center_charges) || 0,
         rop_charges: parseFloat(formData.rop_charges) || 0,
@@ -282,7 +271,7 @@ const ChargesMasterPage: React.FC = () => {
     try {
       await masterService.charges.update(selectedItem.id, {
         centre_id: formData.centre_id || undefined,
-        vehicle_id: formData.vehicle_id,
+        vehicle_type: formData.vehicle_type,
         charge_category_id: formData.charge_category_id,
         center_charges: parseFloat(formData.center_charges) || 0,
         rop_charges: parseFloat(formData.rop_charges) || 0,
@@ -365,11 +354,6 @@ const ChargesMasterPage: React.FC = () => {
     [centres],
   );
 
-  const vehicleOptions = useMemo(
-    () => vehicles.map(v => ({ label: v.name, value: v.id })),
-    [vehicles],
-  );
-
   const categoryOptions = useMemo(
     () => categories.map(c => ({ label: chargeCategoryLabel(c), value: c.id })),
     [categories],
@@ -390,11 +374,11 @@ const ChargesMasterPage: React.FC = () => {
       enableHiding: false,
     },
     {
-      id: 'vehicle',
+      id: 'vehicle_type',
       header: 'Vehicle Type',
-      accessorKey: 'vehicle',
+      accessorKey: 'vehicle_type',
       cell: ({ row: item }) => (
-        <span className="text-gray-600 font-medium">{item.vehicle?.name ?? item.vehicle_id}</span>
+        <span className="text-gray-600 font-medium">{item.vehicle_type || '—'}</span>
       ),
       enableSorting: false,
     },
@@ -521,15 +505,17 @@ const ChargesMasterPage: React.FC = () => {
           <input
             type="text"
             readOnly
-            value={selectedItem?.vehicle?.name ?? formData.vehicle_id}
+            value={formData.vehicle_type}
             className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
           />
         ) : (
-          <CustomSelect
-            label="Select Vehicle"
-            value={formData.vehicle_id}
-            onChange={(val) => setFormData({ ...formData, vehicle_id: val })}
-            options={vehicleOptions}
+          <input
+            type="text"
+            required
+            placeholder="e.g. Sedan, SUV, Truck"
+            value={formData.vehicle_type}
+            onChange={(e) => setFormData({ ...formData, vehicle_type: e.target.value })}
+            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm"
           />
         )}
       </div>

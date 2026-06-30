@@ -12,7 +12,7 @@ import type { AppointmentCalendarItem, AppointmentListRow } from '../types';
 
 const PAGE_SIZE = 50;
 
-export function useAppointments() {
+export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
   const [calendarItems, setCalendarItems] = useState<AppointmentCalendarItem[]>([]);
   const [listRows, setListRows] = useState<AppointmentListRow[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -28,12 +28,24 @@ export function useAppointments() {
     setIsLoading(true);
     setError(null);
     try {
+      const filters = bookingType
+        ? JSON.stringify([
+            {
+              type: 'filter',
+              filterType: 'PrimitiveField',
+              field: 'booking_type',
+              operator: 'EQUALS',
+              value: bookingType,
+            },
+          ])
+        : undefined;
       const result = await appointmentService.getAll({
         page,
         limit: PAGE_SIZE,
         search: debouncedSearch.trim() || undefined,
         sortBy: 'appointment_at',
         sortOrder: 'DESC',
+        filters,
       });
       setCalendarItems(result.data.map(toAppointmentCalendarItem));
       setListRows(result.data.map((row, i) => toAppointmentListRow(row, i)));
@@ -45,7 +57,7 @@ export function useAppointments() {
     } finally {
       setIsLoading(false);
     }
-  }, [page, debouncedSearch]);
+  }, [page, debouncedSearch, bookingType]);
 
   useEffect(() => {
     fetchList();
@@ -53,7 +65,7 @@ export function useAppointments() {
 
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch]);
+  }, [debouncedSearch, bookingType]);
 
   const createAppointment = async (
     payload: CreateAppointmentPayload,

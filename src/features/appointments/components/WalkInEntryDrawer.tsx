@@ -1,11 +1,15 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
+
 import { cn } from '@/utils/cn';
-import type { WalkInEntryDrawerProps } from '@/types/appointment.interface';
 import { masterService } from '@/features/masters/api/masters.api';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
+
+import type { WalkInEntryDrawerProps } from '@/types/appointment.interface';
+import type { ApiChargeCategory } from '@/types/charge-category.interface';
+
 import { VEHICLE_TYPES } from '@/types/vehicle.interface';
 import type { ApiVehicle } from '@/types/vehicle.interface';
-import type { ApiChargeCategory } from '@/types/charge-category.interface';
+
 
 const chargeCategoryLabel = (c: Pick<ApiChargeCategory, 'vehicle_weight' | 'engine_capacity'>) =>
   c.engine_capacity ? `${c.vehicle_weight} – ${c.engine_capacity}` : c.vehicle_weight;
@@ -108,10 +112,6 @@ function CustomSelect({
   );
 }
 
-const fieldClass =
-  'w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400';
-const labelClass = 'mb-1.5 block text-[13px] font-semibold text-neutral-600';
-
 export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
   open,
   form,
@@ -167,18 +167,16 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
 
   const autoFilled = !!matchedVehicle;
 
-  const drawerTitle = form.id
-    ? 'Edit Walk-in Entry (Without Camera - Manual)'
-    : 'New Walk-in Entry (Without Camera - Manual Creation)';
+  const drawerTitle = form.id ? 'Edit Walk-in Entry' : 'New Walk-in Entry';
   const drawerDescription = form.id
-    ? 'Update appointment details for manual walk-in entry.'
-    : 'Register a manual walk-in entry without camera.';
+    ? 'Update appointment details · without camera, manual entry.'
+    : 'Register a manual walk-in entry · without camera.';
 
   return (
     <SideDrawer
       open={open}
       onOpenChange={onOpenChange}
-      size="md"
+      size="sm"
       title={drawerTitle}
       description={drawerDescription}
       showCloseButton={false}
@@ -213,12 +211,12 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
       <form
         id="walk-in-entry-form"
         onSubmit={onSubmit}
-        className="flex flex-col gap-5 pt-4 max-w-xl mx-auto text-left"
+        className="flex flex-col gap-5 pt-4 text-left"
       >
 
         {/* 1. Customer Name * */}
         <div>
-          <label className={labelClass}>
+          <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>
             Customer Name <RequiredStar />
           </label>
           <input
@@ -227,13 +225,13 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
             onChange={(e) => onFormChange('customerName', e.target.value)}
             placeholder="Enter"
             required
-            className={fieldClass}
+            className='w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm'
           />
         </div>
 
         {/* 2. Phone Number * */}
         <div>
-          <label className={labelClass}>
+          <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>
             Phone Number <RequiredStar />
           </label>
           <input
@@ -242,25 +240,25 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
             onChange={(e) => onFormChange('phoneNumber', e.target.value)}
             placeholder="Enter"
             required
-            className={fieldClass}
+            className='w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm'
           />
         </div>
 
         {/* 3. Mulkiya Id * */}
         <div>
-          <label className={labelClass}>Mulkiya Id</label>
+          <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>Mulkiya Id</label>
           <input
             type="text"
             value={form.mulkiyaId}
             onChange={(e) => onFormChange('mulkiyaId', e.target.value)}
             placeholder="OMN 0934"
-            className={fieldClass}
+            className='w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm'
           />
         </div>
 
         {/* 4. Plate Number * — drives the auto-fill below */}
         <div>
-          <label className={labelClass}>
+          <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>
             Plate Number <RequiredStar />
           </label>
           <input
@@ -269,7 +267,7 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
             onChange={(e) => onFormChange('plate', e.target.value)}
             placeholder="Enter plate number"
             required
-            className={fieldClass}
+            className='w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm'
           />
           {autoFilled && (
             <p className="mt-1 text-[11.5px] text-emerald-600">Matched vehicle — details auto-filled.</p>
@@ -278,7 +276,7 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
 
         {/* Auto-filled vehicle attributes (editable only for an unmatched plate) */}
         <div>
-          <label className={labelClass}>Vehicle Type</label>
+          <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>Vehicle Type</label>
           <CustomSelect
             label="Select Vehicle Type"
             value={form.type}
@@ -289,7 +287,7 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
         </div>
 
         <div>
-          <label className={labelClass}>Vehicle Category</label>
+          <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>Vehicle Category</label>
           <CustomSelect
             label="Select Vehicle Category"
             value={form.vehicleCategory}
@@ -300,27 +298,25 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
         </div>
 
         <div>
-          <label className={labelClass}>Chasis / VIN No (ROP)</label>
+          <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>Chasis / VIN No (ROP)</label>
           <input
             type="text"
             value={form.chassisNo}
             readOnly={autoFilled}
             onChange={(e) => onFormChange('chassisNo', e.target.value)}
             placeholder="9003 30039"
-            className={cn(fieldClass, autoFilled && 'bg-neutral-50 text-neutral-500')}
+            className={cn('w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm', autoFilled && 'bg-neutral-50 text-neutral-500')}
           />
         </div>
 
         {/* Centre / Line — from the logged-in operator (read-only) */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className={labelClass}>Centre</label>
-            <input type="text" value={centreName ?? '—'} readOnly className={cn(fieldClass, 'bg-neutral-50 text-neutral-500')} />
-          </div>
-          <div>
-            <label className={labelClass}>Line</label>
-            <input type="text" value={lineName ?? '—'} readOnly className={cn(fieldClass, 'bg-neutral-50 text-neutral-500')} />
-          </div>
+        <div>
+          <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>Centre</label>
+          <input type="text" value={centreName ?? '—'} readOnly className={cn('w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm', 'bg-neutral-50 text-neutral-500')} />
+        </div>
+        <div>
+          <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>Line</label>
+          <input type="text" value={lineName ?? '—'} readOnly className={cn('w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm', 'bg-neutral-50 text-neutral-500')} />
         </div>
       </form>
     </SideDrawer>
