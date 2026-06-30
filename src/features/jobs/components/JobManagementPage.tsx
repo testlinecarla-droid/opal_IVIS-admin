@@ -13,7 +13,6 @@ import { DataTable } from '@/components/ui/DataTable';
 
 import { cn } from '@/utils/cn';
 import type { JobTabFilter, JobListItem } from '../types';
-import { ApiJob, JobStatus } from '@/types/job.interface';
 
 function CustomSelect({
   label,
@@ -199,73 +198,13 @@ const JobManagementPage: React.FC = () => {
       : activeLines
   ).map((l) => ({ label: l.name, value: l.name }));
 
-  const dummyJobs = useMemo<JobListItem[]>(
-    () => [
-      {
-        id: 'dummy-1',
-        displayId: '#J99',
-        vehicle: 'OM 1234 A (Toyota Land Cruiser)',
-        customer: 'John Doe',
-        source: 'Mobile App',
-        center: 'Muscat Centre',
-        line: 'Line 1',
-        ropApiStatus: 'Success',
-        created: 'Jun 30, 2026, 10:00 AM',
-        status: activeTab,
-        rawStatus: 'Pending' as JobStatus,
-        raw: {
-          id: 'dummy-1',
-          job_id: 99,
-          status: 'Pending' as JobStatus,
-          source: 'Mobile App',
-          created_at: '2026-06-30T10:00:00.000Z',
-          customer: { id: 'c1', name: 'John Doe', phone: '96812345678' },
-          vehicleRecord: { id: 'v1', plate_number: 'OM 1234 A' },
-          centre: { id: 'cen1', name: 'Muscat Centre', code: 'MCT' },
-          line: { id: 'line1', name: 'Line 1' },
-          overall_result: 'Success',
-        } as ApiJob,
-      },
-      {
-        id: 'dummy-2',
-        displayId: '#J98',
-        vehicle: 'OM 5678 B (Nissan Patrol)',
-        customer: 'Jane Smith',
-        source: 'Web Portal',
-        center: 'Salalah Centre',
-        line: 'Line 2',
-        ropApiStatus: 'Pending',
-        created: 'Jun 30, 2026, 11:30 AM',
-        status: activeTab,
-        rawStatus: 'InProgress' as JobStatus,
-        raw: {
-          id: 'dummy-2',
-          job_id: 98,
-          status: 'InProgress' as JobStatus,
-          source: 'Web Portal',
-          created_at: '2026-06-30T11:30:00.000Z',
-          customer: { id: 'c2', name: 'Jane Smith', phone: '96887654321' },
-          vehicleRecord: { id: 'v2', plate_number: 'OM 5678 B' },
-          centre: { id: 'cen2', name: 'Salalah Centre', code: 'SLL' },
-          line: { id: 'line2', name: 'Line 2' },
-          overall_result: 'Pending',
-        } as ApiJob,
-      },
-    ],
-    [activeTab]
-  );
-
-  const combinedJobs = useMemo(() => {
-    return [...dummyJobs, ...(jobsApi.items || [])];
-  }, [dummyJobs, jobsApi.items]);
-
   const filteredJobs = useMemo(() => {
-    return combinedJobs.filter((job) => {
+    return (jobsApi.items || []).filter((job) => {
       if (centerFilter && job.center !== centerFilter) return false;
       if (lineFilter && job.line !== lineFilter) return false;
       return true;
     });
-  }, [combinedJobs, centerFilter, lineFilter]);
+  }, [jobsApi.items, centerFilter, lineFilter]);
 
   const columns: import('@/types/ui.interfaces').ColumnDef<JobListItem>[] = [
     {

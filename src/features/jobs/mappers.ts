@@ -18,10 +18,6 @@ export function mapJobToTab(row: ApiJob): JobTabStatus {
       return 'In Progress';
     case 'Completed':
       return 'Completed';
-    case 'Submitted':
-      return 'Submitted';
-    case 'Closed':
-      return 'Closed';
     case 'Pending':
     default:
       return 'Job Queue';
@@ -34,7 +30,7 @@ export function toJobListItem(row: ApiJob): JobListItem {
     id: row.id,
     displayId: `#J${String(row.job_id).padStart(2, '0')}`,
     vehicle: row.vehicleRecord?.plate_number ?? '—',
-    customer: row.customer?.name ?? '—',
+    customer: row.customer?.customer_name ?? row.customer?.name ?? '—',
     source: row.source || '-',
     center: getCentreName(row),
     line: row.line?.name ?? '—',
@@ -51,7 +47,7 @@ export function toJobDetailView(row: ApiJob): JobDetailView {
     id: row.id,
     displayId: `#J${String(row.job_id).padStart(2, '0')}`,
     vehicle: row.vehicleRecord?.plate_number ?? '—',
-    customer: row.customer?.name ?? '—',
+    customer: row.customer?.customer_name ?? row.customer?.name ?? '—',
     center: getCentreName(row),
     line: row.line?.name ?? '—',
     created: formatDateTime(row.created_at),

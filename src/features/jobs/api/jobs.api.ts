@@ -5,6 +5,7 @@ import type { ApiEnvelope, PaginatedResult } from '@/types/api.types';
 import type {
   ApiJob,
   JobListParams,
+  JobPricing,
   UpdateJobPayload,
 } from '@/types/job.interface';
 
@@ -18,6 +19,33 @@ export const jobService = {
 
   getById: async (id: string): Promise<ApiJob> => {
     const response = await axiosInstance.get<ApiEnvelope<ApiJob>>(ENDPOINTS.JOBS.BY_ID(id));
+    return unwrapData(response);
+  },
+
+  createFromAppointment: async (appointmentId: string): Promise<ApiJob> => {
+    const response = await axiosInstance.post<ApiEnvelope<ApiJob>>(
+      ENDPOINTS.JOBS.FROM_APPOINTMENT(appointmentId),
+    );
+    return unwrapData(response);
+  },
+
+  getPricing: async (id: string): Promise<JobPricing> => {
+    const response = await axiosInstance.get<ApiEnvelope<JobPricing>>(ENDPOINTS.JOBS.PRICING(id));
+    return unwrapData(response);
+  },
+
+  start: async (id: string): Promise<ApiJob> => {
+    const response = await axiosInstance.post<ApiEnvelope<ApiJob>>(ENDPOINTS.JOBS.START(id));
+    return unwrapData(response);
+  },
+
+  submit: async (id: string): Promise<ApiJob> => {
+    const response = await axiosInstance.post<ApiEnvelope<ApiJob>>(ENDPOINTS.JOBS.SUBMIT(id));
+    return unwrapData(response);
+  },
+
+  redo: async (id: string): Promise<ApiJob> => {
+    const response = await axiosInstance.post<ApiEnvelope<ApiJob>>(ENDPOINTS.JOBS.REDO(id));
     return unwrapData(response);
   },
 

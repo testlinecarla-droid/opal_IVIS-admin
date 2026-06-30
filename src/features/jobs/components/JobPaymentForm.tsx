@@ -1,6 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import type { JobDetailView } from '../types';
+import type { ApiPaymentType } from '@/types/payment-type.interface';
+import { masterService } from '@/features/masters/api/masters.api';
+import { paymentTransactionService } from '@/features/payments/api/payments.api';
+import { getApiErrorMessage } from '@/lib/apiResponse';
 
 interface JobPaymentFormProps {
   job: JobDetailView;
@@ -23,6 +27,52 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
 }) => {
   const [payType, setPayType] = useState<'Paid' | 'FOC'>('Paid');
   const [payMode, setPayMode] = useState<'Cash' | 'UPI' | 'Card'>('Cash');
+  const [paymentTypes, setPaymentTypes] = useState<ApiPaymentType[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await masterService.paymentTypes.getAll({ limit: 100 });
+        setPaymentTypes(res.data.filter((t) => t.status === 'Active'));
+      } catch {
+        setPaymentTypes([]);
+      }
+    })();
+  }, []);
+
+  const handleConfirm = async () => {
+    const raw = job.raw;
+    if (!raw?.customer_id || !raw?.vehicle_record_id) {
+      toast.error('Job is missing customer or vehicle details');
+      return;
+    }
+    // Map the selected mode to a payment_types master id (by code/name).
+    const mode = paymentTypes.find(
+      (t) =>
+        t.code?.toLowerCase() === payMode.toLowerCase() ||
+        t.name?.toLowerCase() === payMode.toLowerCase(),
+    );
+    const grandTotal = payType === 'FOC' ? 0 : parseFloat(amount) || 0;
+
+    setSubmitting(true);
+    try {
+      await paymentTransactionService.create({
+        job_id: raw.id,
+        customer_id: raw.customer_id,
+        vehicle_record_id: raw.vehicle_record_id,
+        payment_type_id: mode?.id,
+        grand_total: grandTotal,
+        auto_create_job: false,
+      });
+      toast.success('Payment confirmed successfully!');
+      onSuccess();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to confirm payment'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 w-full flex flex-col gap-6 text-left">
@@ -197,13 +247,11 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => {
-            onSuccess();
-            toast.success('Payment confirmed successfully!');
-          }}
-          className="px-6 py-2.5 bg-[#000000] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
+          onClick={() => void handleConfirm()}
+          disabled={submitting}
+          className="px-6 py-2.5 bg-[#000000] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          Confirm Payment & Proceed to job
+          {submitting ? 'Processing…' : 'Confirm Payment & Proceed to job'}
         </button>
       </div>
     </div>

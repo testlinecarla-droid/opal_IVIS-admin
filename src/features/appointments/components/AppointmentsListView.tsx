@@ -1,17 +1,12 @@
 import React, { useMemo } from 'react';
-import { DataTable } from '@/components/ui/DataTable';
-import type { AppointmentListRow } from '@/features/appointments/types';
-import type { ColumnDef } from '@/types/ui.interfaces';
-import { RowActions } from '@/components/ui/RowActions';
 import { Pencil, Trash2 } from 'lucide-react';
 
-interface AppointmentsListViewProps {
-  rows: AppointmentListRow[];
-  searchQuery: string;
-  isLoading?: boolean;
-  onEdit: (row: AppointmentListRow) => void;
-  onDelete: (row: AppointmentListRow) => void;
-}
+import { DataTable } from '@/components/ui/DataTable';
+import { RowActions } from '@/components/ui/RowActions';
+
+import type { ColumnDef } from '@/types/ui.interfaces';
+import type { AppointmentListRow } from '@/features/appointments/types';
+import { AppointmentsListViewProps } from '@/types/appointment.interface';
 
 export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
   rows,
@@ -49,19 +44,23 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
       enableSorting: false,
     },
     {
-      header: 'Booking Type',
-      accessorKey: 'bookingType',
-      cell: ({ value }) => (
-        <span
-          className={
-            value === 'Online'
-              ? 'inline-flex rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700'
-              : 'inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700'
-          }
-        >
-          {value}
-        </span>
-      ),
+      header: 'Status',
+      accessorKey: 'status',
+      cell: ({ value }) => {
+        const v = String(value ?? '—');
+        const cancelled = v === 'Cancelled';
+        return (
+          <span
+            className={
+              cancelled
+                ? 'inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700'
+                : 'inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700'
+            }
+          >
+            {v}
+          </span>
+        );
+      },
       enableSorting: false,
     },
     {

@@ -1,25 +1,20 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 
 import { cn } from '@/utils/cn';
+import { useDebounce } from '@/hooks/useDebounce';
 import { masterService } from '@/features/masters/api/masters.api';
+import { appointmentService } from '@/features/appointments/api/appointments.api';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 
 import { VEHICLE_TYPES } from '@/types/vehicle.interface';
-import type { ApiVehicle } from '@/types/vehicle.interface';
 import type { ApiChargeCategory } from '@/types/charge-category.interface';
-import type { WalkInEntryDrawerProps } from '@/types/appointment.interface';
+import type { PlateLookupResult, WalkInEntryDrawerProps } from '@/types/appointment.interface';
 
 
 const chargeCategoryLabel = (c: Pick<ApiChargeCategory, 'vehicle_weight' | 'engine_capacity'>) =>
   c.engine_capacity ? `${c.vehicle_weight} – ${c.engine_capacity}` : c.vehicle_weight;
 
-function CustomSelect({
-  label,
-  options,
-  value,
-  onChange,
-  disabled,
-}: {
+function CustomSelect({ label, options, value, onChange, disabled }: {
   label: string;
   options: { label: string; value: string }[];
   value: string;
@@ -121,18 +116,14 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
   onConvertToJob,
   onFormChange,
 }) => {
-  const [vehicles, setVehicles] = useState<ApiVehicle[]>([]);
   const [categories, setCategories] = useState<ApiChargeCategory[]>([]);
+  const [lookup, setLookup] = useState<PlateLookupResult | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const fetchData = async () => {
       try {
-        const [veh, cats] = await Promise.all([
-          masterService.vehicles.getAll({ nonPaginated: true }),
-          masterService.chargeCategories.getAll({ limit: 1000 }),
-        ]);
-        setVehicles(veh.data.filter((v: ApiVehicle) => v.status === 'Active'));
+        const cats = await masterService.chargeCategories.getAll({ limit: 1000 });
         setCategories(cats.data.filter((c) => c.status === 'Active'));
       } catch (err) {
         console.error('Failed to fetch lookups in WalkInEntryDrawer:', err);
@@ -141,30 +132,46 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
     void fetchData();
   }, [open]);
 
-  // Match the typed plate against the Vehicle Master (code or name).
-  const matchedVehicle = useMemo(() => {
-    const p = form.plate.trim().toLowerCase();
-    if (!p) return undefined;
-    return vehicles.find(
-      (v) => v.code?.toLowerCase() === p || v.name?.toLowerCase() === p,
-    );
-  }, [vehicles, form.plate]);
-
-  // When a vehicle matches, auto-fill (and lock) Type / Category / VIN from the master.
+  // Resolve known vehicle/customer details by the typed plate (server lookup against
+  // the vehicle records) and auto-fill the form. Editing an existing entry skips this.
+  const debouncedPlate = useDebounce(form.plate.trim(), 400);
   useEffect(() => {
-    if (!matchedVehicle) return;
-    if (matchedVehicle.vehicle_type && matchedVehicle.vehicle_type !== form.type) {
-      onFormChange('type', matchedVehicle.vehicle_type);
+    if (!open || form.id) return;
+    if (!debouncedPlate) {
+      setLookup(null);
+      return;
     }
-    const cid = matchedVehicle.charge_category_id ?? '';
-    if (cid !== form.vehicleCategory) onFormChange('vehicleCategory', cid);
-    if (matchedVehicle.vin_no && matchedVehicle.vin_no !== form.chassisNo) {
-      onFormChange('chassisNo', matchedVehicle.vin_no);
-    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await appointmentService.lookupByPlate(debouncedPlate);
+        if (cancelled) return;
+        setLookup(res);
+        if (!res) return;
+        // Always pull the record-owned attributes.
+        if (res.owner_name) onFormChange('ownerName', res.owner_name);
+        if (res.plate_color) onFormChange('plateColour', res.plate_color);
+        if (res.vehicle_type) onFormChange('type', res.vehicle_type);
+        if (res.charge_category_id) onFormChange('vehicleCategory', res.charge_category_id);
+        if (res.chassis_no) onFormChange('chassisNo', res.chassis_no);
+        // Prefill the manual fields only when still empty (don't clobber edits).
+        if (res.customer_name && !form.customerName) onFormChange('customerName', res.customer_name);
+        if (res.customer_phone && !form.phoneNumber) onFormChange('phoneNumber', res.customer_phone);
+        if (res.id_number && !form.mulkiyaId) onFormChange('mulkiyaId', res.id_number);
+      } catch {
+        if (!cancelled) setLookup(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matchedVehicle]);
+  }, [open, form.id, debouncedPlate]);
 
-  const autoFilled = !!matchedVehicle;
+  const autoFilled = !!lookup;
+  // Owner/colour/type/category/VIN are record-derived: lock them when a plate
+  // match auto-filled them, and always lock them while editing an existing entry.
+  const locked = autoFilled || !!form.id;
 
   const drawerTitle = form.id ? 'Edit Walk-in Entry' : 'New Walk-in Entry';
   const drawerDescription = form.id
@@ -188,15 +195,13 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
           >
             Cancel
           </button>
-          {!form.id && (
-            <button
-              type="button"
-              onClick={onConvertToJob}
-              className="rounded-[10px] border border-neutral-300 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50 cursor-pointer"
-            >
-              Convert to Job
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onConvertToJob}
+            className="rounded-[10px] border border-neutral-300 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-800 transition-colors hover:bg-neutral-50 cursor-pointer"
+          >
+            Convert to Job
+          </button>
           <button
             type="submit"
             form="walk-in-entry-form"
@@ -243,19 +248,20 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
           />
         </div>
 
-        {/* 3. Mulkiya Id * */}
+        {/* Owner Name — auto-filled from the vehicle record (editable if no match) */}
         <div>
-          <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>Mulkiya Id</label>
+          <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>Owner Name</label>
           <input
             type="text"
-            value={form.mulkiyaId}
-            onChange={(e) => onFormChange('mulkiyaId', e.target.value)}
-            placeholder="OMN 0934"
-            className='w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm'
+            value={form.ownerName}
+            readOnly={locked}
+            onChange={(e) => onFormChange('ownerName', e.target.value)}
+            placeholder="Enter owner name"
+            className={cn('w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm', locked && 'bg-neutral-50 text-neutral-500')}
           />
         </div>
 
-        {/* 4. Plate Number * — drives the auto-fill below */}
+        {/* Plate Number * — drives the auto-fill below */}
         <div>
           <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>
             Plate Number <RequiredStar />
@@ -269,17 +275,29 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
             className='w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm'
           />
           {autoFilled && (
-            <p className="mt-1 text-[11.5px] text-emerald-600">Matched vehicle — details auto-filled.</p>
+            <p className="mt-1 text-[11.5px] text-emerald-600">Matched vehicle record — details auto-filled.</p>
           )}
         </div>
 
-        {/* Auto-filled vehicle attributes (editable only for an unmatched plate) */}
+        {/* Plate Colour — auto-filled from the vehicle record (editable if no match) */}
+        <div>
+          <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>Plate Colour</label>
+          <input
+            type="text"
+            value={form.plateColour}
+            readOnly={locked}
+            onChange={(e) => onFormChange('plateColour', e.target.value)}
+            placeholder="e.g. White"
+            className={cn('w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm', locked && 'bg-neutral-50 text-neutral-500')}
+          />
+        </div>
+
         <div>
           <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>Vehicle Type</label>
           <CustomSelect
             label="Select Vehicle Type"
             value={form.type}
-            disabled={autoFilled}
+            disabled={locked}
             onChange={(val) => onFormChange('type', val)}
             options={VEHICLE_TYPES.map((t) => ({ label: t, value: t }))}
           />
@@ -290,7 +308,7 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
           <CustomSelect
             label="Select Vehicle Category"
             value={form.vehicleCategory}
-            disabled={autoFilled}
+            disabled={locked}
             onChange={(val) => onFormChange('vehicleCategory', val)}
             options={categories.map((c) => ({ label: chargeCategoryLabel(c), value: c.id }))}
           />
@@ -301,10 +319,22 @@ export const WalkInEntryDrawer: React.FC<WalkInEntryDrawerProps> = ({
           <input
             type="text"
             value={form.chassisNo}
-            readOnly={autoFilled}
+            readOnly={locked}
             onChange={(e) => onFormChange('chassisNo', e.target.value)}
             placeholder="9003 30039"
-            className={cn('w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm', autoFilled && 'bg-neutral-50 text-neutral-500')}
+            className={cn('w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm', locked && 'bg-neutral-50 text-neutral-500')}
+          />
+        </div>
+
+        {/* 3. Mulkiya Id * */}
+        <div>
+          <label className='block text-[13px] font-semibold text-[#344054] mb-1.5'>Mulkiya Id</label>
+          <input
+            type="text"
+            value={form.mulkiyaId}
+            onChange={(e) => onFormChange('mulkiyaId', e.target.value)}
+            placeholder="OMN 0934"
+            className='w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm'
           />
         </div>
 

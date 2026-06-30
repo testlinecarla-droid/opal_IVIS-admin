@@ -3,9 +3,7 @@ import type { TransactionListParams } from './transaction-list.interface';
 export type JobStatus =
   | 'Pending'
   | 'In Progress'
-  | 'Completed'
-  | 'Submitted'
-  | 'Closed';
+  | 'Completed';
 
 export interface ApiJob {
   id: string;
@@ -26,11 +24,17 @@ export interface ApiJob {
   outfile_path?: string;
   started_at?: string | null;
   completed_at?: string | null;
+  driver_name?: string | null;
+  driver_phone?: string | null;
+  invoice_no?: string | null;
+  invoice_date?: string | null;
+  test_results?: Record<string, unknown> | null;
   created_at: string;
   updated_at?: string;
   customer?: {
     id: string;
-    name: string;
+    name?: string;
+    customer_name?: string;
     phone?: string;
     id_number?: string;
     chassis_no?: string;
@@ -94,7 +98,23 @@ export type UpdateJobPayload = Partial<
   outfile_path?: string;
   started_at?: string;
   completed_at?: string;
+  driver_name?: string;
+  driver_phone?: string;
+  invoice_no?: string;
+  invoice_date?: string;
 };
+
+export interface JobPricing {
+  charge_missing: boolean;
+  vehicle_type: string | null;
+  charge_category_id: string | null;
+  center_charges: number;
+  rop_charges: number;
+  vat_percent: number;
+  grand_total: number;
+  advance: number;
+  payable: number;
+}
 
 export type JobListParams = TransactionListParams;
 

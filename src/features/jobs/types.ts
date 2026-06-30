@@ -6,9 +6,8 @@ export type JobTabFilter =
   | 'Redo Test'
   | 'Completed';
 
-// A job's resolved tab bucket. Submitted/Closed jobs fall outside the four
-// visible tabs, so they won't surface on the Job Management list screen.
-export type JobTabStatus = JobTabFilter | 'Submitted' | 'Closed';
+// A job's resolved tab bucket (mirrors the four list tabs).
+export type JobTabStatus = JobTabFilter;
 
 export interface JobListItem {
   id: string;

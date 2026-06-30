@@ -84,6 +84,7 @@ export const ENDPOINTS = {
   APPOINTMENTS: {
     BASE: '/appointments',
     BY_ID: (id: string) => `/appointments/${id}`,
+    PLATE_LOOKUP: '/appointments/plate-lookup',
   },
   PAYMENT_TRANSACTIONS: {
     BASE: '/transactions/payments',
@@ -93,6 +94,11 @@ export const ENDPOINTS = {
     BASE: '/jobs',
     BY_ID: (id: string) => `/jobs/${id}`,
     IMAGES: (id: string) => `/jobs/${id}/images`,
+    FROM_APPOINTMENT: (appointmentId: string) => `/jobs/from-appointment/${appointmentId}`,
+    PRICING: (id: string) => `/jobs/${id}/pricing`,
+    START: (id: string) => `/jobs/${id}/start`,
+    SUBMIT: (id: string) => `/jobs/${id}/submit`,
+    REDO: (id: string) => `/jobs/${id}/redo`,
   },
   CHARGE_CATEGORIES: {
     BASE: '/masters/charge-categories',

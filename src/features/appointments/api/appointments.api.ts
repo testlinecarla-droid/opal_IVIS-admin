@@ -6,6 +6,7 @@ import type {
   ApiAppointment,
   AppointmentListParams,
   CreateAppointmentPayload,
+  PlateLookupResult,
   UpdateAppointmentPayload,
 } from '@/types/appointment.interface';
 
@@ -21,6 +22,14 @@ export const appointmentService = {
   getById: async (id: string): Promise<ApiAppointment> => {
     const response = await axiosInstance.get<ApiEnvelope<ApiAppointment>>(
       ENDPOINTS.APPOINTMENTS.BY_ID(id),
+    );
+    return unwrapData(response);
+  },
+
+  lookupByPlate: async (plate: string): Promise<PlateLookupResult | null> => {
+    const response = await axiosInstance.get<ApiEnvelope<PlateLookupResult | null>>(
+      ENDPOINTS.APPOINTMENTS.PLATE_LOOKUP,
+      { params: { plate } },
     );
     return unwrapData(response);
   },

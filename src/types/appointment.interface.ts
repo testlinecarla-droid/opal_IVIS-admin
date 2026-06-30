@@ -1,3 +1,4 @@
+import { AppointmentListRow } from '@/features/appointments/types';
 import type { TransactionListParams } from './transaction-list.interface';
 
 export interface ApiAppointment {
@@ -13,6 +14,8 @@ export interface ApiAppointment {
   customer_phone?: string;
   id_number?: string;
   mulkiya_id?: string;
+  owner_name?: string;
+  plate_color?: string;
   chassis_no?: string;
   appointment_at: string;
   status: string;
@@ -57,6 +60,8 @@ export interface CreateAppointmentPayload {
   plate_number?: string;
   id_number?: string;
   mulkiya_id?: string;
+  owner_name?: string;
+  plate_color?: string;
   chassis_no?: string;
   status?: string;
   sync_customer?: boolean;
@@ -73,15 +78,29 @@ export type UpdateAppointmentPayload = Partial<CreateAppointmentPayload>;
 
 export type AppointmentListParams = TransactionListParams;
 
+/** Result of GET /appointments/plate-lookup — known details resolved by plate. */
+export interface PlateLookupResult {
+  plate_number: string;
+  owner_name: string | null;
+  customer_name: string | null;
+  customer_phone: string | null;
+  id_number: string | null;
+  plate_color: string | null;
+  vehicle_type: string | null;
+  chassis_no: string | null;
+  charge_category_id: string | null;
+}
 
 export interface WalkInFormState {
   id?: string;
   customerName: string;
   phoneNumber: string;
   plate: string;
-  /** Vehicle body type (auto-filled from Vehicle Master when the plate matches). */
+  ownerName: string;
+  plateColour: string;
+  /** Vehicle body type (auto-filled from the vehicle record when the plate matches). */
   type: string;
-  /** charge_categories master id (auto-filled from Vehicle Master when the plate matches). */
+  /** charge_categories master id (auto-filled from the vehicle record when the plate matches). */
   vehicleCategory: string;
   chassisNo: string;
   mulkiyaId: string;
@@ -101,11 +120,18 @@ export interface WalkInEntryDrawerProps {
   currentYear: string;
   daysInMonth: number;
   form: WalkInFormState;
-  /** Operator's centre/line (read-only display). */
   centreName?: string;
   lineName?: string;
   onOpenChange: (open: boolean) => void;
   onSubmit: (e: React.FormEvent) => void;
   onConvertToJob: () => void;
   onFormChange: <K extends keyof WalkInFormState>(key: K, value: WalkInFormState[K]) => void;
+}
+
+export interface AppointmentsListViewProps {
+  rows: AppointmentListRow[];
+  searchQuery: string;
+  isLoading?: boolean;
+  onEdit: (row: AppointmentListRow) => void;
+  onDelete: (row: AppointmentListRow) => void;
 }

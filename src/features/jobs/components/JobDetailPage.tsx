@@ -7,7 +7,7 @@ import tickImg from '@/assets/icons/tick_img.svg';
 import { jobService } from '@/features/jobs/api/jobs.api';
 import { masterService } from '@/features/masters/api/masters.api';
 import type { ApiCharge } from '@/types/charge.interface';
-import type { ApiJob, JobStatus } from '@/types/job.interface';
+import type { JobPricing } from '@/types/job.interface';
 import { toJobDetailView } from '../mappers';
 import type { JobDetailView } from '../types';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
@@ -49,28 +49,6 @@ const paymentColumns: import('@/types/ui.interfaces').ColumnDef<PaymentRow>[] = 
   },
 ];
 
-const advanceAmountData = [
-  {
-    paymentId: 'O012',
-    payDate: '2026-05-07',
-    paymentType: 'Mix',
-    charges: '30',
-    vat: '1.50',
-    grandTotal: '31.50',
-  },
-];
-
-const paymentData = [
-  {
-    paymentId: 'O012',
-    payDate: '2026-05-07',
-    paymentType: 'Mix',
-    charges: '30',
-    vat: '1.50',
-    grandTotal: '31.50',
-  },
-];
-
 const JobDetailPage: React.FC = () => {
   const params = useParams();
   const id = params?.id as string;
@@ -83,13 +61,9 @@ const JobDetailPage: React.FC = () => {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
 
 
-  // Local mock customer picker until job-customer API is available (see docs/MOCK_SCREENS.md)
-  const [customers, setCustomers] = useState([
-    { name: 'Ramesh', contact: '+968 91000001', id: 'ID20000001' },
-    { name: 'Suresh', contact: '+968 91000002', id: 'ID20000002' },
-    { name: 'Ali', contact: '+968 91000003', id: 'ID20000003' },
-  ]);
-  const [customerName, setCustomerName] = useState('Ramesh');
+  // Customer picker — populated from the job's linked customer on load.
+  const [customers, setCustomers] = useState<{ name: string; contact: string; id: string }[]>([]);
+  const [customerName, setCustomerName] = useState('');
   const [isCustomerDropdownOpen, setIsCustomerDropdownOpen] = useState(false);
   const [customerContact, setCustomerContact] = useState('');
   const [driverName, setDriverName] = useState('');
@@ -124,6 +98,7 @@ const JobDetailPage: React.FC = () => {
   const [vehicleType, setVehicleType] = useState('');
   const [selectedChargeId, setSelectedChargeId] = useState('');
   const [chargesList, setChargesList] = useState<ApiCharge[]>([]);
+  const [pricing, setPricing] = useState<JobPricing | null>(null);
 
   const loadCharges = async () => {
     try {
@@ -144,41 +119,7 @@ const JobDetailPage: React.FC = () => {
     }
   }, [job]);
 
-  const displayCharges = useMemo(() => {
-    if (chargesList.length > 0) return chargesList;
-    return [
-      {
-        id: 'mock-charge-1',
-        charge_id: 1,
-        category: 'Private Sedan',
-        center_charges: 15,
-        rop_charges: 15,
-        vat_percent: 5,
-        grand_total: 31.5,
-        status: 'Active',
-        is_enabled: true,
-        created_at: '',
-        updated_at: '',
-        validate_to: '',
-        vehicle_type: '',
-      } as ApiCharge,
-      {
-        id: 'mock-charge-2',
-        charge_id: 2,
-        category: 'Commercial Light',
-        center_charges: 20,
-        rop_charges: 20,
-        vat_percent: 5,
-        grand_total: 42,
-        status: 'Active',
-        is_enabled: true,
-        created_at: '',
-        updated_at: '',
-        validate_to: '',
-        vehicle_type: '',
-      } as ApiCharge,
-    ];
-  }, [chargesList]);
+  const displayCharges = chargesList;
 
   useEffect(() => {
     if (!selectedChargeId && displayCharges.length > 0) {
@@ -190,66 +131,71 @@ const JobDetailPage: React.FC = () => {
     return displayCharges.find((c: ApiCharge) => c.id === selectedChargeId) || displayCharges[0];
   }, [selectedChargeId, displayCharges]);
 
-  const advanceAmount = useMemo(() => {
-    return advanceAmountData.reduce((acc, curr) => acc + parseFloat(curr.grandTotal), 0);
-  }, []);
+  // Real pricing from the backend (charges master). Falls back to the mock
+  // selectedCharge for dummy/unloaded jobs.
+  const chargeMissing = pricing?.charge_missing ?? false;
+  const centerCharges = Number(pricing && !chargeMissing ? pricing.center_charges : (selectedCharge?.center_charges ?? 0));
+  const ropCharges = Number(pricing && !chargeMissing ? pricing.rop_charges : (selectedCharge?.rop_charges ?? 0));
+  const vatPercent = Number(pricing && !chargeMissing ? pricing.vat_percent : (selectedCharge?.vat_percent ?? 0));
+  const grandTotal = Number(pricing && !chargeMissing ? pricing.grand_total : (selectedCharge?.grand_total ?? 0));
 
-  const payableAmount = useMemo(() => {
-    if (!selectedCharge) return 0;
-    return Math.max(0, selectedCharge.grand_total - advanceAmount);
-  }, [selectedCharge, advanceAmount]);
+  const advanceAmount = pricing ? pricing.advance : 0;
+
+  const payableAmount = pricing ? pricing.payable : Math.max(0, grandTotal - advanceAmount);
 
   const collectedAmount = payableAmount;
 
   const vatAmount = useMemo(() => {
-    if (!selectedCharge) return 0;
-    return (collectedAmount * selectedCharge.vat_percent) / (100 + selectedCharge.vat_percent);
-  }, [selectedCharge, collectedAmount]);
+    if (!vatPercent) return 0;
+    return (collectedAmount * vatPercent) / (100 + vatPercent);
+  }, [vatPercent, collectedAmount]);
 
   const totalCollectedAmount = collectedAmount;
+
+  // Advance / Payment Info tables — real data (advance from the payment API,
+  // payments list not fetched on this screen → empty until added).
+  const advanceRows = useMemo<PaymentRow[]>(() => {
+    if (!advanceAmount) return [];
+    const advVat = (advanceAmount * vatPercent) / (100 + vatPercent);
+    return [
+      {
+        paymentId: '—',
+        payDate: '—',
+        paymentType: '—',
+        charges: (advanceAmount - advVat).toFixed(3),
+        vat: advVat.toFixed(3),
+        grandTotal: advanceAmount.toFixed(3),
+      },
+    ];
+  }, [advanceAmount, vatPercent]);
+  const paymentRows: PaymentRow[] = [];
 
   const loadJobDetail = async (jobId: string) => {
     setLoading(true);
     setError(null);
     try {
-      let data: ApiJob;
-      if (jobId.startsWith('dummy-')) {
-        data = {
-          id: jobId,
-          job_id: jobId === 'dummy-1' ? 99 : 98,
-          status: (jobId === 'dummy-1' ? 'Pending' : 'InProgress') as JobStatus,
-          source: jobId === 'dummy-1' ? 'Mobile App' : 'Web Portal',
-          created_at: new Date().toISOString(),
-          customer: {
-            id: jobId === 'dummy-1' ? 'c1' : 'c2',
-            name: jobId === 'dummy-1' ? 'John Doe' : 'Jane Smith',
-            phone: jobId === 'dummy-1' ? '96812345678' : '96887654321',
-            id_number: jobId === 'dummy-1' ? 'ID20000001' : 'ID20000002',
-          },
-          vehicleRecord: {
-            id: jobId === 'dummy-1' ? 'v1' : 'v2',
-            plate_number: jobId === 'dummy-1' ? 'OM 1234 A' : 'OM 5678 B',
-            chassis_no: jobId === 'dummy-1' ? 'JT2BF22K0W0123456' : 'JT2BF22K0W0654321',
-            vehicle_type: 'Sedan',
-            make: jobId === 'dummy-1' ? 'Toyota' : 'Nissan',
-            model: jobId === 'dummy-1' ? 'Land Cruiser' : 'Patrol',
-          },
-          centre: {
-            id: jobId === 'dummy-1' ? 'cen1' : 'cen2',
-            name: jobId === 'dummy-1' ? 'Muscat Centre' : 'Salalah Centre',
-            code: jobId === 'dummy-1' ? 'MCT' : 'SLL',
-          },
-          line: {
-            id: jobId === 'dummy-1' ? 'line1' : 'line2',
-            name: jobId === 'dummy-1' ? 'Line 1' : 'Line 2',
-          },
-          overall_result: jobId === 'dummy-1' ? 'Success' : 'Pending',
-        } as ApiJob;
-      } else {
-        data = await jobService.getById(jobId);
-      }
+      const data = await jobService.getById(jobId);
       const mapped = toJobDetailView(data);
       setJob(mapped);
+
+      // Prefill driver + customer fields from the job (Created stage).
+      setDriverName(data.driver_name ?? '');
+      setDriverContact(data.driver_phone ?? '');
+      const custName = data.customer?.customer_name ?? data.customer?.name ?? '';
+      setCustomerName(custName);
+      setCustomerContact(data.customer?.phone ?? '');
+      setCustomers(
+        data.customer
+          ? [{ name: custName, contact: data.customer.phone ?? '', id: data.customer.id_number ?? '' }]
+          : [],
+      );
+
+      // Resolve invoice pricing from the charges master.
+      try {
+        setPricing(await jobService.getPricing(jobId));
+      } catch {
+        setPricing(null);
+      }
 
       // Always default to Step 1 (Created) on detail page load
       setCurrentStep(1);
@@ -266,18 +212,67 @@ const JobDetailPage: React.FC = () => {
     }
   }, [id]);
 
-  const handleStartTest = async (): Promise<void> => {
-    if (id && job) {
+  // Created stage → save driver details, then advance to Invoice Details.
+  const handleCreatedNext = async (): Promise<void> => {
+    if (id && job && !id.startsWith('dummy-')) {
       try {
-        if (!id.startsWith('dummy-')) {
-          await jobService.update(id, { status: 'In Progress' });
-        }
-        setJob({ ...job, status: 'In Progress' });
-        setCurrentStep(2);
-        toast.success('Job started');
+        await jobService.update(id, {
+          driver_name: driverName.trim() || undefined,
+          driver_phone: driverContact.trim() || undefined,
+        });
       } catch (err) {
-        toast.error(getApiErrorMessage(err, 'Failed to start test'));
+        toast.error(getApiErrorMessage(err, 'Failed to save details'));
+        return;
       }
+    }
+    setCurrentStep(2);
+  };
+
+  // Start Test → generate the IN file to the Admin PC + mark In Progress, then
+  // move to the Test & Submit stage.
+  const handleStartTest = async (): Promise<void> => {
+    if (!id || !job) return;
+    try {
+      if (!id.startsWith('dummy-')) {
+        const updated = await jobService.start(id);
+        setJob(toJobDetailView(updated));
+      } else {
+        setJob({ ...job, status: 'In Progress' });
+      }
+      setCurrentStep(4);
+      toast.success('Job started — IN file generated');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to start test'));
+    }
+  };
+
+  // Submit & Print → submit to ROP (same-day) + complete the job.
+  const handleSubmit = async (): Promise<void> => {
+    if (!id || !job) return;
+    try {
+      if (!id.startsWith('dummy-')) {
+        const updated = await jobService.submit(id);
+        setJob(toJobDetailView(updated));
+      }
+      toast.success('Job submitted & completed');
+      navigate(ROUTES.JOB_MANAGEMENT);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to submit job'));
+    }
+  };
+
+  // Redo Test → flag the job for a redo.
+  const handleRedo = async (): Promise<void> => {
+    if (!id || !job) return;
+    try {
+      if (!id.startsWith('dummy-')) {
+        const updated = await jobService.redo(id);
+        setJob(toJobDetailView(updated));
+      }
+      toast.success('Job flagged for redo');
+      navigate(ROUTES.JOB_MANAGEMENT);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to flag redo'));
     }
   };
 
@@ -346,10 +341,10 @@ const JobDetailPage: React.FC = () => {
         </div>
         {currentStep === 1 && (
           <button
-            onClick={handleStartTest}
+            onClick={() => void handleCreatedNext()}
             className="bg-[#111827] text-white w-40 py-2.5 rounded-lg text-sm font-semibold hover:bg-gray-800 transition-colors shadow-sm cursor-pointer text-center"
           >
-            Start Test
+            Next
           </button>
         )}
 
@@ -396,7 +391,8 @@ const JobDetailPage: React.FC = () => {
             <span>Invoice Details</span>
           </div>
 
-          {/* Step 3: Payment */}
+          {/* Step 3: Payment — shown only when there is a balance to collect */}
+          {payableAmount > 0 && (
           <div
             onClick={() => setCurrentStep(3)}
             className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 border-r border-[#D0D5DD] text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${currentStep >= 3
@@ -414,6 +410,7 @@ const JobDetailPage: React.FC = () => {
             </span>
             <span>Payment</span>
           </div>
+          )}
 
           {/* Step 4: Test & Submit */}
           <div
@@ -439,12 +436,23 @@ const JobDetailPage: React.FC = () => {
             >
               Print
             </button>
-            <button
-              onClick={() => setCurrentStep(3)}
-              className="px-6 py-2 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm animate-pulse-subtle"
-            >
-              Proceed to Payment
-            </button>
+            {payableAmount > 0 ? (
+              <button
+                onClick={() => setCurrentStep(3)}
+                disabled={chargeMissing}
+                className="px-6 py-2 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm animate-pulse-subtle disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Proceed to Payment
+              </button>
+            ) : (
+              <button
+                onClick={() => void handleStartTest()}
+                disabled={chargeMissing}
+                className="px-6 py-2 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Start Test
+              </button>
+            )}
           </div>
         )}
 
@@ -509,7 +517,7 @@ const JobDetailPage: React.FC = () => {
                 ></div>
                 <div className="absolute z-20 w-full mt-1.5 bg-white border border-gray-200 rounded-xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.1)] py-1.5 overflow-hidden transform origin-top animate-in fade-in slide-in-from-top-2 duration-200 max-h-60 overflow-y-auto">
                   {customers
-                    .filter((c) => c.name.toLowerCase().includes(customerName.toLowerCase()))
+                    .filter((c) => (c.name ?? '').toLowerCase().includes((customerName ?? '').toLowerCase()))
                     .map((c) => (
                       <div
                         key={c.name}
@@ -688,7 +696,7 @@ const JobDetailPage: React.FC = () => {
             <div className="flex flex-col gap-3">
               <h3 className="text-[15px] font-bold text-gray-900 text-left px-1">Advance Amount Info</h3>
               <DataTable
-                data={advanceAmountData}
+                data={advanceRows}
                 columns={paymentColumns}
                 showControls={false}
                 showPagination={false}
@@ -699,7 +707,7 @@ const JobDetailPage: React.FC = () => {
             <div className="flex flex-col gap-3">
               <h3 className="text-[15px] font-bold text-gray-900 text-left px-1">Payment Info</h3>
               <DataTable
-                data={paymentData}
+                data={paymentRows}
                 columns={paymentColumns}
                 showControls={false}
                 showPagination={false}
@@ -714,9 +722,9 @@ const JobDetailPage: React.FC = () => {
             invoiceId={invoiceId}
             vehicleType={vehicleType}
             vehicleCategory={selectedCharge?.category || ''}
-            amount={selectedCharge?.grand_total.toFixed(3) || '0.000'}
+            amount={payableAmount.toFixed(3)}
             onCancel={() => setCurrentStep(2)}
-            onSuccess={() => setCurrentStep(4)}
+            onSuccess={() => void handleStartTest()}
           />
         )}
 
@@ -816,25 +824,25 @@ const JobDetailPage: React.FC = () => {
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">Cetner Charges</label>
                   <div className="bg-[#F8F9FC] border border-gray-100 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-bold">
-                    {selectedCharge?.center_charges.toFixed(3) || '0.000'} OMR
+                    {centerCharges.toFixed(3)} OMR
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">ROP Charges</label>
                   <div className="bg-[#F8F9FC] border border-gray-100 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-bold">
-                    {selectedCharge?.rop_charges.toFixed(3) || '0.000'} OMR
+                    {ropCharges.toFixed(3)} OMR
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">VAT%</label>
                   <div className="bg-[#F8F9FC] border border-gray-100 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-bold">
-                    {selectedCharge?.vat_percent}%
+                    {vatPercent}%
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">Grand Total INC VAT(A)</label>
                   <div className="bg-[#F8F9FC] border border-gray-100 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-bold">
-                    {selectedCharge?.grand_total.toFixed(3) || '0.000'} OMR
+                    {grandTotal.toFixed(3)} OMR
                   </div>
                 </div>
               </div>
@@ -876,6 +884,13 @@ const JobDetailPage: React.FC = () => {
               </div>
             </div>
 
+            {chargeMissing && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
+                No charge is configured in the Charges master for this vehicle type / category.
+                Add the charge before proceeding — the payable amount is shown as 0.
+              </div>
+            )}
+
             {/* Bottom Actions Bar */}
             <div className="flex justify-end gap-3 w-full mt-2">
               <button
@@ -884,12 +899,23 @@ const JobDetailPage: React.FC = () => {
               >
                 Print
               </button>
-              <button
-                onClick={() => setCurrentStep(3)}
-                className="px-6 py-2 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
-              >
-                Proceed to Payment
-              </button>
+              {payableAmount > 0 ? (
+                <button
+                  onClick={() => setCurrentStep(3)}
+                  disabled={chargeMissing}
+                  className="px-6 py-2 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Proceed to Payment
+                </button>
+              ) : (
+                <button
+                  onClick={() => void handleStartTest()}
+                  disabled={chargeMissing}
+                  className="px-6 py-2 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Start Test
+                </button>
+              )}
             </div>
           </>
         )}
@@ -908,8 +934,8 @@ const JobDetailPage: React.FC = () => {
                     </svg>
                   </div>
                   <div className="flex-1 min-w-0 text-left">
-                    <p className="text-sm font-bold text-gray-900 truncate">IN_JOB-{job.displayId.replace('#', '')}</p>
-                    <p className="text-xs text-[#667085] mt-0.5 font-semibold">200 KB | May 22 2026</p>
+                    <p className="text-sm font-bold text-gray-900 truncate">{job.raw.infile_name || `IN_JOB-${job.displayId.replace('#', '')}`}</p>
+                    <p className="text-xs text-[#667085] mt-0.5 font-semibold">{job.raw.infile_name ? 'Generated' : 'Pending'}</p>
                   </div>
                   <button className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer flex-none">
                     <svg className="w-5 h-5 text-gray-400" fill="currentColor" viewBox="0 0 24 24">
@@ -931,8 +957,8 @@ const JobDetailPage: React.FC = () => {
                     </svg>
                   </div>
                   <div className="flex-1 min-w-0 text-left">
-                    <p className="text-sm font-bold text-gray-900 truncate">OUT_JOB-{job.displayId.replace('#', '')}</p>
-                    <p className="text-xs text-[#667085] mt-0.5 font-semibold">200 KB | May 22 2026</p>
+                    <p className="text-sm font-bold text-gray-900 truncate">{job.raw.outfile_name || `OUT_JOB-${job.displayId.replace('#', '')}`}</p>
+                    <p className="text-xs text-[#667085] mt-0.5 font-semibold">{job.raw.outfile_name ? 'Received' : 'Awaiting result'}</p>
                   </div>
                   <button className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer flex-none">
                     <svg className="w-5 h-5 text-gray-400" fill="currentColor" viewBox="0 0 24 24">
@@ -948,6 +974,36 @@ const JobDetailPage: React.FC = () => {
             {/* System Test Card */}
             <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 w-full flex flex-col gap-4 text-left">
               <h3 className="text-sm font-bold text-gray-900">System Test</h3>
+              {job.raw.test_results ? (
+                <div className="grid grid-cols-3 gap-4">
+                  {Object.entries(
+                    ((job.raw.test_results as Record<string, Record<string, string>>)?.FlatResults) ?? {},
+                  )
+                    .filter(([k]) => /genResult$|TestResult$/i.test(k))
+                    .map(([k, v]) => {
+                      const pass = String(v).toLowerCase().includes('pass');
+                      const label = k.replace(/_?(genResult|TestResult)$/i, '');
+                      return (
+                        <div
+                          key={k}
+                          className={`rounded-xl p-4 flex items-center gap-3 border ${pass ? 'bg-[#f2fbf4] border-[#DCFCE7]' : 'bg-[#FEF2F2] border-[#FEE2E2]'}`}
+                        >
+                          <div
+                            className={`w-6 h-6 rounded-full flex items-center justify-center text-white flex-none ${pass ? 'bg-[#16A34A]' : 'bg-[#DC2626]'}`}
+                          >
+                            <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3.5" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" d={pass ? 'M5 13l4 4L19 7' : 'M6 18L18 6M6 6l12 12'} />
+                            </svg>
+                          </div>
+                          <div>
+                            <p className="text-xs font-semibold text-gray-500">{label}</p>
+                            <p className={`text-sm font-bold ${pass ? 'text-green-700' : 'text-red-700'}`}>{String(v)}</p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              ) : (
               <div className="grid grid-cols-3 gap-4">
                 {/* Brake System */}
                 <div className="bg-[#f2fbf4] border border-[#DCFCE7] rounded-xl p-4 flex items-center gap-3">
@@ -1010,6 +1066,7 @@ const JobDetailPage: React.FC = () => {
                   </div>
                 </div>
               </div>
+              )}
             </div>
 
             {/* In File (Image Gallery) Card */}
@@ -1107,13 +1164,13 @@ const JobDetailPage: React.FC = () => {
                 Cancel
               </button>
               <button
-                onClick={() => toast.success('Submitting & Printing...')}
+                onClick={() => void handleSubmit()}
                 className="px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
               >
                 Submit & Print
               </button>
               <button
-                onClick={() => setCurrentStep(1)}
+                onClick={() => void handleRedo()}
                 className="px-6 py-2.5 bg-[#1F2937] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
               >
                 Redo Test

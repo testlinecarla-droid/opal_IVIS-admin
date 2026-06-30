@@ -49,6 +49,13 @@ export const AppointmentsCalendarView: React.FC<AppointmentsCalendarViewProps> =
     };
   });
 
+  // Total appointments per calendar day (keyed YYYY-MM-DD) for the day-cell badge.
+  const countByDay = events.reduce<Record<string, number>>((acc, ev) => {
+    const key = format(ev.start, 'yyyy-MM-dd');
+    acc[key] = (acc[key] ?? 0) + 1;
+    return acc;
+  }, {});
+
   return (
     <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm overflow-hidden">
       <div style={{ height: '700px' }}>
@@ -74,17 +81,33 @@ export const AppointmentsCalendarView: React.FC<AppointmentsCalendarViewProps> =
             },
           })}
           components={{
+            month: {
+              dateHeader: ({ date, label }) => {
+                const count = countByDay[format(date, 'yyyy-MM-dd')] ?? 0;
+                return (
+                  <div className="flex items-center justify-between px-1">
+                    <span>{label}</span>
+                    {count > 0 && (
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1f2937] px-1.5 text-[10px] font-bold text-white">
+                        {count}
+                      </span>
+                    )}
+                  </div>
+                );
+              },
+            },
             event: ({ event }) => {
               const appt = event.resource;
-              const isCompleted = appt.stage === 'Completed';
+              // Cancelled → light orange; everything else (Queued/Scheduled/Converted) → green.
+              const isCancelled = appt.status !== 'green';
               return (
                 <button
                   type="button"
                   className="w-full text-center block rounded-md px-2 py-0.5 text-[11px] font-bold border transition-all cursor-pointer truncate"
                   style={{
-                    backgroundColor: isCompleted ? '#343a40' : (appt.status === 'green' ? '#E6F4EA' : '#FCE8E6'),
-                    borderColor: isCompleted ? '#343a40' : (appt.status === 'green' ? '#34A853' : '#EA4335'),
-                    color: isCompleted ? '#ffffff' : (appt.status === 'green' ? '#137333' : '#C5221F'),
+                    backgroundColor: isCancelled ? '#FEF3E2' : '#E6F4EA',
+                    borderColor: isCancelled ? '#F59E0B' : '#34A853',
+                    color: isCancelled ? '#B45309' : '#137333',
                     borderWidth: '1.5px',
                     boxSizing: 'border-box',
                   }}

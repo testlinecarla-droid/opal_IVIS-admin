@@ -6,7 +6,7 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 
 export function toAppointmentCalendarItem(row: ApiAppointment): AppointmentCalendarItem {
   const d = new Date(row.appointment_at);
-  const isHigh = row.status === 'Cancelled' || row.status === 'NoShow';
+  const isCancelled = row.status === 'Cancelled';
   return {
     id: row.id,
     plate: row.plate_number ?? '—',
@@ -14,8 +14,9 @@ export function toAppointmentCalendarItem(row: ApiAppointment): AppointmentCalen
     day: d.getDate(),
     month: MONTH_NAMES[d.getMonth()],
     year: String(d.getFullYear()),
-    priority: isHigh ? 'High' : 'Low',
-    status: row.status === 'Scheduled' || row.status === 'Completed' ? 'green' : 'red',
+    priority: isCancelled ? 'High' : 'Low',
+    // Cancelled → orange; Queued / Scheduled / Converted → green.
+    status: isCancelled ? 'red' : 'green',
     time: formatTime12h(row.appointment_at),
     stage: row.status,
     raw: row,
@@ -30,6 +31,7 @@ export function toAppointmentListRow(row: ApiAppointment, index: number): Appoin
     vehicle: row.plate_number ?? '—',
     vehicleType: row.vehicle_type ?? row.vehicleRecord?.vehicle_type ?? '—',
     bookingType: row.booking_type ?? 'Walk-in',
+    status: row.status ?? '—',
     center: row.centre?.name ?? '—',
     line: row.line?.name ?? '—',
     created: formatDateShort(row.created_at),

@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
 import { toast } from 'sonner';
+import { useRouter } from 'next/navigation';
+import { ROUTES } from '@/constants/routes';
+import { jobService } from '@/features/jobs/api/jobs.api';
+import { getApiErrorMessage } from '@/lib/apiResponse';
 import { buildAnprCapturePayload, emptyAnprCaptureForm } from '@/features/anpr/buildAnprCapturePayload';
 import { useAppointments } from '../hooks/useAppointments';
 import { useIntake } from '@/features/intake/IntakeContext';
@@ -23,6 +27,8 @@ const emptyWalkInForm = (): WalkInFormState => ({
   plate: '',
   customerName: '',
   phoneNumber: '',
+  ownerName: '',
+  plateColour: '',
   type: '',
   vehicleCategory: '',
   chassisNo: '',
@@ -38,6 +44,7 @@ interface AppointmentsPageProps {
 }
 
 const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ lockedBookingType }) => {
+  const router = useRouter();
   const intake = useIntake();
   const { user } = useAuth();
   const { centres, lines, cameras } = useMasterLookups({
@@ -111,6 +118,8 @@ const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ lockedBookingType }
       id: appt.id,
       customerName: appt.customer_name ?? '',
       phoneNumber: appt.customer_phone ?? '',
+      ownerName: appt.owner_name ?? '',
+      plateColour: appt.plate_color ?? '',
       plate: appt.plate_number ?? '',
       type: appt.vehicle_type ?? appt.vehicleRecord?.vehicle_type ?? '',
       vehicleCategory: appt.charge_category_id ?? '',
@@ -151,6 +160,8 @@ const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ lockedBookingType }
         plate_number: walkInForm.plate.trim(),
         customer_name: walkInForm.customerName.trim(),
         customer_phone: walkInForm.phoneNumber.trim(),
+        owner_name: walkInForm.ownerName.trim() || undefined,
+        plate_color: walkInForm.plateColour.trim() || undefined,
         mulkiya_id: walkInForm.mulkiyaId.trim() || undefined,
         chassis_no: walkInForm.chassisNo.trim() || undefined,
         vehicle_type: walkInForm.type || undefined,
@@ -187,6 +198,8 @@ const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ lockedBookingType }
         plate_number: walkInForm.plate.trim(),
         customer_name: walkInForm.customerName.trim(),
         customer_phone: walkInForm.phoneNumber.trim(),
+        owner_name: walkInForm.ownerName.trim() || undefined,
+        plate_color: walkInForm.plateColour.trim() || undefined,
         mulkiya_id: walkInForm.mulkiyaId.trim() || undefined,
         chassis_no: walkInForm.chassisNo.trim() || undefined,
         vehicle_type: walkInForm.type || undefined,
@@ -205,6 +218,78 @@ const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ lockedBookingType }
       } else if (createError) {
         toastAppointmentValidationErrors(createError);
       }
+    }
+  };
+
+  // Convert the walk-in to a job: ensure the appointment exists (create if new),
+  // then call the convert endpoint and open the job detail wizard.
+  const handleConvertToJob = async () => {
+    if (
+      !walkInForm.plate.trim() ||
+      !walkInForm.customerName.trim() ||
+      !walkInForm.phoneNumber.trim()
+    ) {
+      toast.error('Customer name, phone number and plate number are required');
+      return;
+    }
+
+    let appointmentId = walkInForm.id;
+
+    if (!appointmentId) {
+      const appointmentAt = omanDateToISO(
+        parseInt(currentYear, 10),
+        MONTH_NAMES.indexOf(currentMonth as (typeof MONTH_NAMES)[number]),
+        parseInt(walkInForm.day, 10) || new Date().getDate(),
+        10,
+        0,
+      );
+      let anprId = intake.anprCaptureId;
+      if (!anprId && cameras[0]) {
+        const capture = await anprCaptureService.create(
+          buildAnprCapturePayload({
+            ...emptyAnprCaptureForm(),
+            plateNumber: walkInForm.plate.trim(),
+            cameraId: cameras[0].id,
+            vehicleType: walkInForm.type,
+          }),
+        );
+        anprId = capture.id;
+        intake.setFromAnpr(capture);
+      }
+
+      const { data: created, error: createError } = await appointmentsApi.createAppointment({
+        anpr_capture_id: anprId,
+        centre_id: centreId || undefined,
+        line_id: lineId || undefined,
+        plate_number: walkInForm.plate.trim(),
+        customer_name: walkInForm.customerName.trim(),
+        customer_phone: walkInForm.phoneNumber.trim(),
+        owner_name: walkInForm.ownerName.trim() || undefined,
+        plate_color: walkInForm.plateColour.trim() || undefined,
+        mulkiya_id: walkInForm.mulkiyaId.trim() || undefined,
+        chassis_no: walkInForm.chassisNo.trim() || undefined,
+        vehicle_type: walkInForm.type || undefined,
+        charge_category_id: walkInForm.vehicleCategory || undefined,
+        appointment_at: appointmentAt,
+        status: 'Scheduled',
+        booking_type: 'Walk-in',
+        sync_customer: true,
+      });
+      if (!created) {
+        if (createError) toastAppointmentValidationErrors(createError);
+        return;
+      }
+      appointmentId = created.id;
+    }
+
+    try {
+      const job = await jobService.createFromAppointment(appointmentId);
+      toast.success('Job created from appointment');
+      resetWalkInState();
+      setShowNewModal(false);
+      router.push(ROUTES.JOB_DETAIL.replace(':id', job.id));
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to convert appointment to job'));
     }
   };
 
@@ -274,7 +359,7 @@ const AppointmentsPage: React.FC<AppointmentsPageProps> = ({ lockedBookingType }
         lineName={lineName}
         onSubmit={handleSaveWalkIn}
         onConvertToJob={() => {
-          void handleSaveWalkIn({ preventDefault: () => undefined } as React.FormEvent);
+          void handleConvertToJob();
         }}
         onFormChange={updateWalkInForm}
       />

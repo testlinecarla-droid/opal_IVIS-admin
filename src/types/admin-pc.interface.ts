@@ -4,6 +4,8 @@ export interface ApiAdminPc {
   name: string;
   code: string;
   ip_address: string;
+  in_file_path?: string;
+  out_file_path?: string;
   line_ids?: string[];
   lines?: Array<{
     id: string;
@@ -23,6 +25,8 @@ export interface CreateAdminPcPayload {
   name: string;
   code: string;
   ip_address: string;
+  in_file_path?: string;
+  out_file_path?: string;
   line_ids: string[];
   description?: string;
   status?: 'Active' | 'Inactive';
@@ -32,6 +36,8 @@ export interface UpdateAdminPcPayload {
   name?: string;
   code?: string;
   ip_address?: string;
+  in_file_path?: string;
+  out_file_path?: string;
   line_ids?: string[];
   description?: string;
   status?: 'Active' | 'Inactive';

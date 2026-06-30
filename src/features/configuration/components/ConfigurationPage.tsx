@@ -8,6 +8,8 @@ import { Pencil, Trash2 } from 'lucide-react';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { masterService } from '@/features/masters/api/masters.api';
+import { toast } from 'sonner';
+import { getApiErrorMessage } from '@/lib/apiResponse';
 
 const centers = [
   {
@@ -160,7 +162,10 @@ const ConfigurationPage: React.FC = () => {
   );
 
   const CentreSetupForm = () => {
-    const [adminPcRows, setAdminPcRows] = useState([1]);
+    const [adminPcConfigs, setAdminPcConfigs] = useState<
+      { id: string; name: string; in_file_path: string; out_file_path: string }[]
+    >([]);
+    const [savingPcId, setSavingPcId] = useState<string | null>(null);
     const [lineRows, setLineRows] = useState([1]);
     const [cameraRows, setCameraRows] = useState([1]);
     const [centreOptions, setCentreOptions] = useState<{ id: string; name: string; code: string }[]>(
@@ -186,6 +191,53 @@ const ConfigurationPage: React.FC = () => {
 
       void fetchCentres();
     }, []);
+
+    // Load Admin PCs for the IN/OUT folder-path configuration.
+    useEffect(() => {
+      const fetchPcs = async () => {
+        try {
+          const res = await masterService.pcs.getAll({ limit: 1000 });
+          setAdminPcConfigs(
+            res.data.map((p) => ({
+              id: p.id,
+              name: p.name,
+              in_file_path: p.in_file_path ?? '',
+              out_file_path: p.out_file_path ?? '',
+            })),
+          );
+        } catch (err) {
+          console.error('Failed to load admin PCs:', err);
+        }
+      };
+      void fetchPcs();
+    }, []);
+
+    const updatePcConfig = (
+      pcId: string,
+      field: 'in_file_path' | 'out_file_path',
+      value: string,
+    ) => {
+      setAdminPcConfigs((prev) =>
+        prev.map((c) => (c.id === pcId ? { ...c, [field]: value } : c)),
+      );
+    };
+
+    const savePcConfig = async (pcId: string) => {
+      const cfg = adminPcConfigs.find((c) => c.id === pcId);
+      if (!cfg) return;
+      setSavingPcId(pcId);
+      try {
+        await masterService.pcs.update(pcId, {
+          in_file_path: cfg.in_file_path.trim() || undefined,
+          out_file_path: cfg.out_file_path.trim() || undefined,
+        });
+        toast.success('Admin PC folder paths saved');
+      } catch (err) {
+        toast.error(getApiErrorMessage(err, 'Failed to save folder paths'));
+      } finally {
+        setSavingPcId(null);
+      }
+    };
 
     useEffect(() => {
       const fetchLines = async () => {
@@ -286,24 +338,22 @@ const ConfigurationPage: React.FC = () => {
                   System-wide settings and module configuration
                 </p>
               </div>
-              <button
-                onClick={() => setAdminPcRows([...adminPcRows, adminPcRows.length + 1])}
-                className="px-7 py-2 bg-[#1a1a1a] text-white rounded-lg text-[13.5px] font-medium hover:bg-black transition-colors shadow-sm"
-              >
-                Add
-              </button>
             </div>
             <div className="flex flex-col gap-4">
-              {adminPcRows.map((rowId) => (
-                <div key={rowId} className="flex gap-4 items-end">
+              {adminPcConfigs.length === 0 && (
+                <p className="text-[13px] text-gray-400">No admin PCs found. Add them in the Admin PC master.</p>
+              )}
+              {adminPcConfigs.map((cfg) => (
+                <div key={cfg.id} className="flex gap-4 items-end">
                   <div className="flex-1 flex flex-col gap-2">
                     <label className="text-[12.5px] font-medium text-gray-600">
                       Select Admin PC
                     </label>
                     <input
                       type="text"
-                      defaultValue="ADMIN-PC-01"
-                      className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]"
+                      readOnly
+                      value={cfg.name}
+                      className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px] bg-neutral-50"
                     />
                   </div>
                   <div className="flex-[1.5] flex flex-col gap-2">
@@ -312,7 +362,9 @@ const ConfigurationPage: React.FC = () => {
                     </label>
                     <input
                       type="text"
-                      defaultValue="//192.168.10.10/Admin1/Line1/Infolder"
+                      value={cfg.in_file_path}
+                      onChange={(e) => updatePcConfig(cfg.id, 'in_file_path', e.target.value)}
+                      placeholder="//192.168.10.10/Admin1/Line1/Infolder"
                       className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]"
                     />
                   </div>
@@ -322,31 +374,19 @@ const ConfigurationPage: React.FC = () => {
                     </label>
                     <input
                       type="text"
-                      defaultValue="//192.168.10.10/Admin1/Line1/Infolder"
+                      value={cfg.out_file_path}
+                      onChange={(e) => updatePcConfig(cfg.id, 'out_file_path', e.target.value)}
+                      placeholder="//192.168.10.10/Admin1/Line1/Outfolder"
                       className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]"
                     />
                   </div>
                   <div className="flex pb-1.5">
                     <button
-                      onClick={() =>
-                        setAdminPcRows(adminPcRows.filter((id) => id !== rowId))
-                      }
-                      disabled={adminPcRows.length === 1}
-                      className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-gray-400"
+                      onClick={() => void savePcConfig(cfg.id)}
+                      disabled={savingPcId === cfg.id}
+                      className="px-5 py-2.5 bg-[#1a1a1a] text-white rounded-lg text-[13px] font-medium hover:bg-black transition-colors shadow-sm disabled:opacity-60"
                     >
-                      <svg
-                        className="w-5 h-5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                        />
-                      </svg>
+                      {savingPcId === cfg.id ? 'Saving…' : 'Save'}
                     </button>
                   </div>
                 </div>
