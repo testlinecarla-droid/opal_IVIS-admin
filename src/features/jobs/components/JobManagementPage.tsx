@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 
@@ -13,6 +13,7 @@ import { DataTable } from '@/components/ui/DataTable';
 
 import { cn } from '@/utils/cn';
 import type { JobTabFilter, JobListItem } from '../types';
+import { ApiJob, JobStatus } from '@/types/job.interface';
 
 function CustomSelect({
   label,
