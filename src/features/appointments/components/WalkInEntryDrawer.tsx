@@ -4,11 +4,10 @@ import { cn } from '@/utils/cn';
 import { masterService } from '@/features/masters/api/masters.api';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 
-import type { WalkInEntryDrawerProps } from '@/types/appointment.interface';
-import type { ApiChargeCategory } from '@/types/charge-category.interface';
-
 import { VEHICLE_TYPES } from '@/types/vehicle.interface';
 import type { ApiVehicle } from '@/types/vehicle.interface';
+import type { ApiChargeCategory } from '@/types/charge-category.interface';
+import type { WalkInEntryDrawerProps } from '@/types/appointment.interface';
 
 
 const chargeCategoryLabel = (c: Pick<ApiChargeCategory, 'vehicle_weight' | 'engine_capacity'>) =>
