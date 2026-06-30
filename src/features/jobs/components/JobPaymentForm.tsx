@@ -5,6 +5,9 @@ import type { JobDetailView } from '../types';
 interface JobPaymentFormProps {
   job: JobDetailView;
   invoiceId: string;
+  vehicleType: string;
+  vehicleCategory: string;
+  amount: string;
   onCancel: () => void;
   onSuccess: () => void;
 }
@@ -12,6 +15,9 @@ interface JobPaymentFormProps {
 export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
   job,
   invoiceId,
+  vehicleType,
+  vehicleCategory,
+  amount,
   onCancel,
   onSuccess,
 }) => {
@@ -67,7 +73,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
           <input
             type="text"
             readOnly
-            value={job.raw?.vehicleRecord?.vehicle_type || 'Sedan'}
+            value={vehicleType}
             placeholder="Enter"
             className="w-full bg-gray-50 border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-semibold cursor-default focus:outline-none"
           />
@@ -77,7 +83,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
           <input
             type="text"
             readOnly
-            value="Private Sedan"
+            value={vehicleCategory}
             placeholder="Enter"
             className="w-full bg-gray-50 border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-semibold cursor-default focus:outline-none"
           />
@@ -87,7 +93,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
           <input
             type="text"
             readOnly
-            value="31.500"
+            value={amount}
             placeholder="Enter"
             className="w-full bg-gray-50 border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-semibold cursor-default focus:outline-none"
           />

@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import tickImg from '@/assets/icons/tick_img.svg';
 import { jobService } from '@/features/jobs/api/jobs.api';
+import { masterService } from '@/features/masters/api/masters.api';
+import type { ApiCharge } from '@/types/charge.interface';
+import type { ApiJob, JobStatus } from '@/types/job.interface';
 import { toJobDetailView } from '../mappers';
 import type { JobDetailView } from '../types';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
@@ -13,6 +16,60 @@ import { DataTable } from '@/components/ui/DataTable';
 import { JobPaymentForm } from '@/features/jobs/components/JobPaymentForm';
 import { ChevronDown, Plus } from 'lucide-react';
 import { RequiredStar } from '@/components/ui/SideDrawer';
+
+interface PaymentRow { paymentId: string; payDate: string; paymentType: string; charges: string; vat: string; grandTotal: string; }
+
+const paymentColumns: import('@/types/ui.interfaces').ColumnDef<PaymentRow>[] = [
+  {
+    header: 'Payment Id',
+    accessorKey: 'paymentId',
+    cell: ({ row }) => (
+      <span className="font-bold text-gray-900">{row.paymentId}</span>
+    ),
+  },
+  {
+    header: 'Pay Date',
+    accessorKey: 'payDate',
+  },
+  {
+    header: 'Payment Type',
+    accessorKey: 'paymentType',
+  },
+  {
+    header: 'Charges',
+    accessorKey: 'charges',
+  },
+  {
+    header: 'Vat',
+    accessorKey: 'vat',
+  },
+  {
+    header: 'Grant Total inc. vat',
+    accessorKey: 'grandTotal',
+  },
+];
+
+const advanceAmountData = [
+  {
+    paymentId: 'O012',
+    payDate: '2026-05-07',
+    paymentType: 'Mix',
+    charges: '30',
+    vat: '1.50',
+    grandTotal: '31.50',
+  },
+];
+
+const paymentData = [
+  {
+    paymentId: 'O012',
+    payDate: '2026-05-07',
+    paymentType: 'Mix',
+    charges: '30',
+    vat: '1.50',
+    grandTotal: '31.50',
+  },
+];
 
 const JobDetailPage: React.FC = () => {
   const params = useParams();
@@ -64,65 +121,131 @@ const JobDetailPage: React.FC = () => {
     toast.success('Customer added successfully');
   };
 
-  // Payment tables configuration
-  interface PaymentRow { paymentId: string; payDate: string; paymentType: string; charges: string; vat: string; grandTotal: string; }
-  const paymentColumns: import('@/types/ui.interfaces').ColumnDef<PaymentRow>[] = [
-    {
-      header: 'Payment Id',
-      accessorKey: 'paymentId',
-      cell: ({ row }) => (
-        <span className="font-bold text-gray-900">{row.paymentId}</span>
-      ),
-    },
-    {
-      header: 'Pay Date',
-      accessorKey: 'payDate',
-    },
-    {
-      header: 'Payment Type',
-      accessorKey: 'paymentType',
-    },
-    {
-      header: 'Charges',
-      accessorKey: 'charges',
-    },
-    {
-      header: 'Vat',
-      accessorKey: 'vat',
-    },
-    {
-      header: 'Grant Total inc. vat',
-      accessorKey: 'grandTotal',
-    },
-  ];
+  const [vehicleType, setVehicleType] = useState('');
+  const [selectedChargeId, setSelectedChargeId] = useState('');
+  const [chargesList, setChargesList] = useState<ApiCharge[]>([]);
 
-  const advanceAmountData = [
-    {
-      paymentId: 'O012',
-      payDate: '2026-05-07',
-      paymentType: 'Mix',
-      charges: '30',
-      vat: '1.50',
-      grandTotal: '31.50',
-    },
-  ];
+  const loadCharges = async () => {
+    try {
+      const res = await masterService.charges.getAll({ limit: 100, page: 1 });
+      setChargesList(res.data || []);
+    } catch (err) {
+      console.error('Failed to load charges from master:', err);
+    }
+  };
 
-  const paymentData = [
-    {
-      paymentId: 'O012',
-      payDate: '2026-05-07',
-      paymentType: 'Mix',
-      charges: '30',
-      vat: '1.50',
-      grandTotal: '31.50',
-    },
-  ];
+  useEffect(() => {
+    void loadCharges();
+  }, []);
+
+  useEffect(() => {
+    if (job) {
+      setVehicleType(job.raw?.vehicleRecord?.vehicle_type || 'Sedan');
+    }
+  }, [job]);
+
+  const displayCharges = useMemo(() => {
+    if (chargesList.length > 0) return chargesList;
+    return [
+      {
+        id: 'mock-charge-1',
+        charge_id: 1,
+        category: 'Private Sedan',
+        center_charges: 15,
+        rop_charges: 15,
+        vat_percent: 5,
+        grand_total: 31.5,
+        status: 'Active',
+        is_enabled: true,
+        created_at: '',
+        updated_at: '',
+        vehicle_id: '',
+      } as ApiCharge,
+      {
+        id: 'mock-charge-2',
+        charge_id: 2,
+        category: 'Commercial Light',
+        center_charges: 20,
+        rop_charges: 20,
+        vat_percent: 5,
+        grand_total: 42,
+        status: 'Active',
+        is_enabled: true,
+        created_at: '',
+        updated_at: '',
+        vehicle_id: '',
+      } as ApiCharge,
+    ];
+  }, [chargesList]);
+
+  useEffect(() => {
+    if (!selectedChargeId && displayCharges.length > 0) {
+      setSelectedChargeId(displayCharges[0].id);
+    }
+  }, [selectedChargeId, displayCharges]);
+
+  const selectedCharge = useMemo(() => {
+    return displayCharges.find((c: ApiCharge) => c.id === selectedChargeId) || displayCharges[0];
+  }, [selectedChargeId, displayCharges]);
+
+  const advanceAmount = useMemo(() => {
+    return advanceAmountData.reduce((acc, curr) => acc + parseFloat(curr.grandTotal), 0);
+  }, []);
+
+  const payableAmount = useMemo(() => {
+    if (!selectedCharge) return 0;
+    return Math.max(0, selectedCharge.grand_total - advanceAmount);
+  }, [selectedCharge, advanceAmount]);
+
+  const collectedAmount = payableAmount;
+
+  const vatAmount = useMemo(() => {
+    if (!selectedCharge) return 0;
+    return (collectedAmount * selectedCharge.vat_percent) / (100 + selectedCharge.vat_percent);
+  }, [selectedCharge, collectedAmount]);
+
+  const totalCollectedAmount = collectedAmount;
 
   const loadJobDetail = async (jobId: string) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await jobService.getById(jobId);
+      let data: ApiJob;
+      if (jobId.startsWith('dummy-')) {
+        data = {
+          id: jobId,
+          job_id: jobId === 'dummy-1' ? 99 : 98,
+          status: (jobId === 'dummy-1' ? 'Pending' : 'InProgress') as JobStatus,
+          source: jobId === 'dummy-1' ? 'Mobile App' : 'Web Portal',
+          created_at: new Date().toISOString(),
+          customer: {
+            id: jobId === 'dummy-1' ? 'c1' : 'c2',
+            name: jobId === 'dummy-1' ? 'John Doe' : 'Jane Smith',
+            phone: jobId === 'dummy-1' ? '96812345678' : '96887654321',
+            id_number: jobId === 'dummy-1' ? 'ID20000001' : 'ID20000002',
+          },
+          vehicleRecord: {
+            id: jobId === 'dummy-1' ? 'v1' : 'v2',
+            plate_number: jobId === 'dummy-1' ? 'OM 1234 A' : 'OM 5678 B',
+            chassis_no: jobId === 'dummy-1' ? 'JT2BF22K0W0123456' : 'JT2BF22K0W0654321',
+            vehicle_type: 'Sedan',
+            make: jobId === 'dummy-1' ? 'Toyota' : 'Nissan',
+            model: jobId === 'dummy-1' ? 'Land Cruiser' : 'Patrol',
+          },
+          centre: {
+            id: jobId === 'dummy-1' ? 'cen1' : 'cen2',
+            name: jobId === 'dummy-1' ? 'Muscat Centre' : 'Salalah Centre',
+            code: jobId === 'dummy-1' ? 'MCT' : 'SLL',
+          },
+          line: {
+            id: jobId === 'dummy-1' ? 'line1' : 'line2',
+            name: jobId === 'dummy-1' ? 'Line 1' : 'Line 2',
+          },
+          overall_result: jobId === 'dummy-1' ? 'Success' : 'Pending',
+        } as ApiJob;
+      } else {
+        data = await jobService.getById(jobId);
+      }
       const mapped = toJobDetailView(data);
       setJob(mapped);
 
@@ -144,7 +267,9 @@ const JobDetailPage: React.FC = () => {
   const handleStartTest = async (): Promise<void> => {
     if (id && job) {
       try {
-        await jobService.update(id, { status: 'In Progress' });
+        if (!id.startsWith('dummy-')) {
+          await jobService.update(id, { status: 'In Progress' });
+        }
         setJob({ ...job, status: 'In Progress' });
         setCurrentStep(2);
         toast.success('Job started');
@@ -585,6 +710,9 @@ const JobDetailPage: React.FC = () => {
           <JobPaymentForm
             job={job}
             invoiceId={invoiceId}
+            vehicleType={vehicleType}
+            vehicleCategory={selectedCharge?.category || ''}
+            amount={selectedCharge?.grand_total.toFixed(3) || '0.000'}
             onCancel={() => setCurrentStep(2)}
             onSuccess={() => setCurrentStep(4)}
           />
@@ -657,15 +785,23 @@ const JobDetailPage: React.FC = () => {
                   <input
                     type="text"
                     placeholder="Enter"
+                    value={vehicleType}
+                    onChange={(e) => setVehicleType(e.target.value)}
                     className="w-full bg-white border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-400 font-semibold"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-500 mb-1.5">Vehicle Category / Invoice Category (fetch from master) <RequiredStar /></label>
                   <select
+                    value={selectedChargeId}
+                    onChange={(e) => setSelectedChargeId(e.target.value)}
                     className="w-full bg-white border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-400 font-semibold cursor-pointer"
                   >
-                    <option value="">Select</option>
+                    {displayCharges.map((c: ApiCharge) => (
+                      <option key={c.id} value={c.id}>
+                        {c.category}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -678,25 +814,25 @@ const JobDetailPage: React.FC = () => {
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">Cetner Charges</label>
                   <div className="bg-[#F8F9FC] border border-gray-100 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-bold">
-                    15.000 OMR
+                    {selectedCharge?.center_charges.toFixed(3) || '0.000'} OMR
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">ROP Charges</label>
                   <div className="bg-[#F8F9FC] border border-gray-100 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-bold">
-                    15.000 OMR
+                    {selectedCharge?.rop_charges.toFixed(3) || '0.000'} OMR
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">VAT%</label>
                   <div className="bg-[#F8F9FC] border border-gray-100 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-bold">
-                    5%
+                    {selectedCharge?.vat_percent}%
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">Grand Total INC VAT(A)</label>
                   <div className="bg-[#F8F9FC] border border-gray-100 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-bold">
-                    31.500 OMR
+                    {selectedCharge?.grand_total.toFixed(3) || '0.000'} OMR
                   </div>
                 </div>
               </div>
@@ -708,31 +844,31 @@ const JobDetailPage: React.FC = () => {
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">Advanced Amount inc tax(B)</label>
                   <div className="bg-[#F8F9FC] border border-gray-100 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-bold">
-                    31.500 OMR
+                    {advanceAmount.toFixed(3)} OMR
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">Customer Payable Amount(A-B)</label>
                   <div className="bg-[#F8F9FC] border border-gray-100 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-bold">
-                    0
+                    {payableAmount.toFixed(3)}
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">Collected Amount</label>
                   <div className="bg-[#F8F9FC] border border-gray-100 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-bold">
-                    0
+                    {collectedAmount.toFixed(3)}
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">VAT Amount</label>
                   <div className="bg-[#F8F9FC] border border-gray-100 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-bold">
-                    0
+                    {vatAmount.toFixed(3)}
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1.5">Total Collected Amount</label>
                   <div className="bg-[#F8F9FC] border border-gray-100 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-bold">
-                    0 OMR
+                    {totalCollectedAmount.toFixed(3)} OMR
                   </div>
                 </div>
               </div>
@@ -877,8 +1013,9 @@ const JobDetailPage: React.FC = () => {
             {/* In File (Image Gallery) Card */}
             <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 w-full flex flex-col gap-4 text-left">
               <div className="flex justify-between items-center">
-                <h3 className="text-sm font-bold text-gray-900">In File</h3>
+                <h3 className="text-sm font-bold text-gray-900">Images</h3>
                 <button
+                  type="button"
                   onClick={() => toast('Camera activated to capture image...')}
                   className="px-4 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
                 >
@@ -888,18 +1025,25 @@ const JobDetailPage: React.FC = () => {
 
               <div className="grid grid-cols-3 gap-4">
                 <div className="aspect-video rounded-lg overflow-hidden border border-gray-200 bg-gray-50">
-                  <div className="w-full h-full flex items-center justify-center text-xs text-gray-400 font-medium">
-                    Vehicle image
-                  </div>
+                  <img src="/images/vehicle_damage.png" alt="Vehicle Damage" className="w-full h-full object-cover" />
                 </div>
                 <div className="aspect-video rounded-lg border border-gray-200 bg-[#EFEFEF]"></div>
                 <div className="aspect-video rounded-lg border border-gray-200 bg-[#EFEFEF]"></div>
               </div>
             </div>
 
-            {/* Manual Test Card */}
+            {/* Visual Test Card */}
             <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 w-full flex flex-col gap-4 text-left">
-              <h3 className="text-sm font-bold text-gray-900">Manual Test</h3>
+              <div className="flex justify-between items-center">
+                <h3 className="text-sm font-bold text-gray-900">Visual Test</h3>
+                <button
+                  type="button"
+                  onClick={() => toast('Updating test details...')}
+                  className="px-4 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
+                >
+                  Update Test
+                </button>
+              </div>
               <div className="grid grid-cols-3 gap-4">
                 {/* Brake System */}
                 <div className="bg-[#f2fbf4] border border-[#DCFCE7] rounded-xl p-4 flex items-center gap-3">
