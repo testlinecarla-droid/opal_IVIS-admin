@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
@@ -13,7 +13,6 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
   searchQuery,
   isLoading = false,
   onView,
-  onEdit,
   onDelete,
 }) => {
   const columns = useMemo<ColumnDef<AppointmentListRow>[]>(() => [
@@ -87,21 +86,9 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
       enableSorting: false,
       enableHiding: false,
       cell: ({ row }) => {
-        // A converted appointment is locked — no editing.
-        const isConverted = row.raw.status === 'Converted';
         return (
           <RowActions
             actions={[
-              ...(isConverted
-                ? []
-                : [
-                    {
-                      id: 'edit',
-                      label: 'Edit Appointment',
-                      icon: <Pencil className="w-4 h-4 text-slate-500" />,
-                      onClick: () => onEdit(row),
-                    },
-                  ]),
               {
                 id: 'delete',
                 label: 'Delete Appointment',
@@ -114,7 +101,7 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
         );
       },
     },
-  ], [onEdit, onDelete]);
+  ], [onDelete]);
 
   // Filter vehicles based on search query
   const filteredRows = useMemo(() => {

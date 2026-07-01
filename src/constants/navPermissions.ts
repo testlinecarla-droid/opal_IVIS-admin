@@ -9,7 +9,6 @@ export type NavPermissionEntry = {
 export const MENU_PERMISSIONS: Record<string, NavPermissionEntry> = {
   Dashboard: { permissions: [PERMISSIONS.DASHBOARD_VIEW] },
   Appointments: { permissions: [PERMISSIONS.APPOINTMENTS_VIEW] },
-  'Walk-In Appointments': { permissions: [PERMISSIONS.APPOINTMENTS_VIEW] },
   'Job Management': { permissions: [PERMISSIONS.JOBS_VIEW] },
   'Reports & Analytics': { permissions: [PERMISSIONS.REPORTS_VIEW] },
   'Master Management': { permissions: [PERMISSIONS.MASTERS_VIEW] },
@@ -47,7 +46,6 @@ export const MENU_PERMISSIONS: Record<string, NavPermissionEntry> = {
 export const ROUTE_PERMISSIONS: Record<string, NavPermissionEntry> = {
   [ROUTES.DASHBOARD]: MENU_PERMISSIONS.Dashboard,
   [ROUTES.APPOINTMENTS]: MENU_PERMISSIONS.Appointments,
-  [ROUTES.WALK_IN_APPOINTMENTS]: MENU_PERMISSIONS['Walk-In Appointments'],
   [ROUTES.JOB_MANAGEMENT]: MENU_PERMISSIONS['Job Management'],
   [ROUTES.REPORTS]: MENU_PERMISSIONS['Reports & Analytics'],
   [ROUTES.MASTER_MANAGEMENT]: MENU_PERMISSIONS['Master Management'],

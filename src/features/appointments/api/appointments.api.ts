@@ -1,13 +1,10 @@
 import axiosInstance from '@/lib/axios';
 import { ENDPOINTS } from '@/constants/endpoints';
-import { unwrapData, unwrapPaginated } from '@/lib/apiResponse';
+import { unwrapPaginated } from '@/lib/apiResponse';
 import type { ApiEnvelope, PaginatedResult } from '@/types/api.types';
 import type {
   ApiAppointment,
   AppointmentListParams,
-  CreateAppointmentPayload,
-  PlateLookupResult,
-  UpdateAppointmentPayload,
 } from '@/types/appointment.interface';
 
 export const appointmentService = {
@@ -17,37 +14,6 @@ export const appointmentService = {
       { params },
     );
     return unwrapPaginated(response);
-  },
-
-  getById: async (id: string): Promise<ApiAppointment> => {
-    const response = await axiosInstance.get<ApiEnvelope<ApiAppointment>>(
-      ENDPOINTS.APPOINTMENTS.BY_ID(id),
-    );
-    return unwrapData(response);
-  },
-
-  lookupByPlate: async (plate: string): Promise<PlateLookupResult | null> => {
-    const response = await axiosInstance.get<ApiEnvelope<PlateLookupResult | null>>(
-      ENDPOINTS.APPOINTMENTS.PLATE_LOOKUP,
-      { params: { plate } },
-    );
-    return unwrapData(response);
-  },
-
-  create: async (data: CreateAppointmentPayload): Promise<ApiAppointment> => {
-    const response = await axiosInstance.post<ApiEnvelope<ApiAppointment>>(
-      ENDPOINTS.APPOINTMENTS.BASE,
-      data,
-    );
-    return unwrapData(response);
-  },
-
-  update: async (id: string, data: UpdateAppointmentPayload): Promise<ApiAppointment> => {
-    const response = await axiosInstance.patch<ApiEnvelope<ApiAppointment>>(
-      ENDPOINTS.APPOINTMENTS.BY_ID(id),
-      data,
-    );
-    return unwrapData(response);
   },
 
   delete: async (id: string): Promise<void> => {

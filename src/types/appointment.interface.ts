@@ -88,61 +88,10 @@ export type UpdateAppointmentPayload = Partial<CreateAppointmentPayload>;
 
 export type AppointmentListParams = TransactionListParams;
 
-/** Result of GET /appointments/plate-lookup — known details resolved by plate. */
-export interface PlateLookupResult {
-  plate_number: string;
-  owner_name: string | null;
-  customer_name: string | null;
-  customer_phone: string | null;
-  id_number: string | null;
-  plate_color: string | null;
-  vehicle_type: string | null;
-  chassis_no: string | null;
-  charge_category_id: string | null;
-}
-
-export interface WalkInFormState {
-  id?: string;
-  customerName: string;
-  phoneNumber: string;
-  plate: string;
-  ownerName: string;
-  plateColour: string;
-  /** Vehicle body type (auto-filled from the vehicle record when the plate matches). */
-  type: string;
-  /** charge_categories master id (auto-filled from the vehicle record when the plate matches). */
-  vehicleCategory: string;
-  chassisNo: string;
-  mulkiyaId: string;
-  day: string;
-}
-
-export interface WalkInPaymentState {
-  phone: string;
-  amount: string;
-  type: 'Paid' | 'FOC';
-  mode: 'Cash' | 'UPI' | 'Card' | 'External API';
-}
-
-export interface WalkInEntryDrawerProps {
-  open: boolean;
-  currentMonth: string;
-  currentYear: string;
-  daysInMonth: number;
-  form: WalkInFormState;
-  centreName?: string;
-  lineName?: string;
-  onOpenChange: (open: boolean) => void;
-  onSubmit: (e: React.FormEvent) => void;
-  onConvertToJob: () => void;
-  onFormChange: <K extends keyof WalkInFormState>(key: K, value: WalkInFormState[K]) => void;
-}
-
 export interface AppointmentsListViewProps {
   rows: AppointmentListRow[];
   searchQuery: string;
   isLoading?: boolean;
   onView: (row: AppointmentListRow) => void;
-  onEdit: (row: AppointmentListRow) => void;
   onDelete: (row: AppointmentListRow) => void;
 }

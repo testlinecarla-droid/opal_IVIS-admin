@@ -37,11 +37,87 @@ type UserFieldErrors = Partial<Record<UserFormFieldKey, boolean>>;
 
 function userFieldInputClass(hasError: boolean, extra?: string) {
   return cn(
-    'w-full px-3 py-2 border rounded-lg text-[14px] focus:outline-none text-slate-800',
+    'w-full px-3.5 py-2.5 border rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 shadow-sm transition-all',
     hasError
       ? 'border-red-500 ring-1 ring-red-500 focus:border-red-500'
-      : 'border-slate-200 focus:border-slate-400',
+      : 'border-[#d0d5dd] focus:border-neutral-400',
     extra,
+  );
+}
+
+function CustomMultiSelect({ label, options, values, onChange, error }: {
+  label: string;
+  options: { label: string, value: string }[];
+  values: string[];
+  onChange: (vals: string[]) => void;
+  error?: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const selected = options.filter((o) => values.includes(o.value));
+  const toggle = (val: string) =>
+    onChange(values.includes(val) ? values.filter((v) => v !== val) : [...values, val]);
+
+  return (
+    <div className="relative w-full text-left" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className={cn(
+          'flex items-center justify-between w-full bg-white border text-[#101828] text-sm font-normal rounded-lg px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer',
+          error ? 'border-red-500 ring-1 ring-red-500' : 'border-slate-200',
+        )}
+      >
+        <span className={cn('truncate', selected.length === 0 && 'italic font-normal text-slate-400')}>
+          {selected.length === 0 ? label : selected.map((s) => s.label).join(', ')}
+        </span>
+        <svg className="w-4.5 h-4.5 ml-2 text-gray-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      {isOpen && (
+        <div className="absolute left-0 mt-1.5 w-full bg-white border border-neutral-200 rounded-lg shadow-lg py-1.5 z-50 animate-fadeInMenu text-left max-h-60 overflow-y-auto">
+          {options.length === 0 && (
+            <div className="px-4 py-2.5 text-sm text-slate-400 italic">No lines available</div>
+          )}
+          {options.map((opt) => {
+            const isSelected = values.includes(opt.value);
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => toggle(opt.value)}
+                className={cn(
+                  'flex items-center gap-2.5 w-full px-4 py-2.5 text-sm font-normal cursor-pointer transition-colors text-left',
+                  isSelected ? 'bg-neutral-100 text-[#101828]' : 'text-[#344054] hover:bg-neutral-50',
+                )}
+              >
+                <span className={cn('w-4 h-4 rounded border flex items-center justify-center shrink-0', isSelected ? 'bg-neutral-800 border-neutral-800' : 'border-slate-300')}>
+                  {isSelected && (
+                    <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" strokeWidth="3.5" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  )}
+                </span>
+                <span className="truncate">{opt.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -169,7 +245,17 @@ const UsersPage: React.FC = () => {
       id: 'line',
       header: 'Line',
       accessorKey: 'line',
-      cell: ({ value }) => <span className="text-[#475467] font-normal">{value}</span>,
+      cell: ({ row }) => {
+        const names = row.lineNames ?? [];
+        if (names.length === 0) return <span className="text-[#475467] font-normal">—</span>;
+        const extra = names.length - 2;
+        return (
+          <span className="text-[#475467] font-normal">
+            {names.slice(0, 2).join(', ')}
+            {extra > 0 ? <span className="text-[#98a2b3]"> +{extra}</span> : null}
+          </span>
+        );
+      },
       enableSorting: true,
     },
     {
@@ -441,9 +527,9 @@ const UsersPage: React.FC = () => {
       setFormError('Please select a valid role');
       return;
     }
-    if (formData.center && !formData.line) {
-      setFieldErrors({ line: true });
-      setFormError('Line is required when centre is selected');
+    if (!formData.center) {
+      setFieldErrors({ center: true });
+      setFormError('Please select a centre');
       return;
     }
 
@@ -459,9 +545,9 @@ const UsersPage: React.FC = () => {
 
     const selectedRole = rolesHook.roles.find((r) => r.name === formData.role);
     const roleId = selectedRole?.id;
-    if (formData.center && !formData.line) {
-      setFieldErrors({ line: true });
-      setFormError('Line is required when centre is selected');
+    if (!formData.center) {
+      setFieldErrors({ center: true });
+      setFormError('Please select a centre');
       return;
     }
 
@@ -740,7 +826,7 @@ const UsersPage: React.FC = () => {
           />
 
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name <RequiredStar /></label>
+            <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
             <input
               type="text"
               required
@@ -751,7 +837,7 @@ const UsersPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Email <RequiredStar /></label>
+            <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Email <RequiredStar /></label>
             <input
               type="email"
               name="ivis-new-user-email"
@@ -764,7 +850,7 @@ const UsersPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Password <RequiredStar /></label>
+            <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Password <RequiredStar /></label>
             <div className="relative flex items-center">
               <input
                 id="create-user-password"
@@ -800,7 +886,7 @@ const UsersPage: React.FC = () => {
             </div>
           </div>
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Confirm Password <RequiredStar /></label>
+            <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Confirm Password <RequiredStar /></label>
             <div className="relative flex items-center">
               <input
                 id="create-user-confirm-password"
@@ -835,7 +921,7 @@ const UsersPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Role <RequiredStar /></label>
+            <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Role <RequiredStar /></label>
             {rolesHook.roleOptions.length > 0 ? (
               <CustomSelect
                 label="Select role"
@@ -860,12 +946,14 @@ const UsersPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Centre</label>
+            <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Centre <RequiredStar /></label>
             <CustomSelect
               label="Select centre"
               value={formData.center}
+              error={!!fieldErrors.center}
               onChange={(val) => {
-                setFormData({ ...formData, center: val, line: '' });
+                setFormData({ ...formData, center: val, lineIds: [] });
+                clearUserFieldError('center');
                 clearUserFieldError('line');
               }}
               options={centreOptions.map((c) => ({ label: c.name, value: c.id }))}
@@ -873,15 +961,15 @@ const UsersPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">
-              Line {formData.center ? <RequiredStar /> : null}
+            <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+              Line <span className="text-[12px] font-normal text-slate-400">(optional)</span>
             </label>
-            <CustomSelect
-              label={formData.center ? 'Select line' : 'Select centre first'}
-              value={formData.line}
+            <CustomMultiSelect
+              label={formData.center ? 'Select line(s)' : 'Select centre first'}
+              values={formData.lineIds}
               error={!!fieldErrors.line}
-              onChange={(val) => {
-                setFormData({ ...formData, line: val });
+              onChange={(vals) => {
+                setFormData({ ...formData, lineIds: vals });
                 clearUserFieldError('line');
               }}
               options={lineOptions.map((l) => ({ label: l.name, value: l.id }))}
@@ -926,7 +1014,7 @@ const UsersPage: React.FC = () => {
           <form onSubmit={handleEditSave} className="space-y-4" id="edit-user-form">
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name <RequiredStar /></label>
+              <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
               <input
                 type="text"
                 required
@@ -937,7 +1025,7 @@ const UsersPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Email <RequiredStar /></label>
+              <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Email <RequiredStar /></label>
               <input
                 type="email"
                 required
@@ -948,7 +1036,7 @@ const UsersPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Role <RequiredStar /></label>
+              <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Role <RequiredStar /></label>
               {rolesHook.roleOptions.length > 0 ? (
                 <CustomSelect
                   label="Select role"
@@ -972,12 +1060,14 @@ const UsersPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Centre</label>
+              <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Centre <RequiredStar /></label>
               <CustomSelect
                 label="Select centre"
                 value={formData.center}
+                error={!!fieldErrors.center}
                 onChange={(val) => {
-                  setFormData({ ...formData, center: val, line: '' });
+                  setFormData({ ...formData, center: val, lineIds: [] });
+                  clearUserFieldError('center');
                   clearUserFieldError('line');
                 }}
                 options={centreOptions.map((c) => ({ label: c.name, value: c.id }))}
@@ -985,15 +1075,15 @@ const UsersPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">
-                Line {formData.center ? <RequiredStar /> : null}
+              <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+                Line <span className="text-[12px] font-normal text-slate-400">(optional)</span>
               </label>
-              <CustomSelect
-                label={formData.center ? 'Select line' : 'Select centre first'}
-                value={formData.line}
+              <CustomMultiSelect
+                label={formData.center ? 'Select line(s)' : 'Select centre first'}
+                values={formData.lineIds}
                 error={!!fieldErrors.line}
-                onChange={(val) => {
-                  setFormData({ ...formData, line: val });
+                onChange={(vals) => {
+                  setFormData({ ...formData, lineIds: vals });
                   clearUserFieldError('line');
                 }}
                 options={lineOptions.map((l) => ({ label: l.name, value: l.id }))}
@@ -1061,7 +1151,7 @@ const UsersPage: React.FC = () => {
       >
         <form onSubmit={handleCreateRole} className="space-y-4 text-slate-800" id="new-role-form">
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name <RequiredStar /></label>
+            <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
             <input
               type="text"
               required
@@ -1072,7 +1162,7 @@ const UsersPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1">Select Permission</label>
+            <label className="block text-[13px] font-semibold text-[#344054] mb-1">Select Permission</label>
             <PermissionsGrid
               matrix={roleFormData.access}
               onChange={(access) => setRoleFormData({ ...roleFormData, access })}
@@ -1112,7 +1202,7 @@ const UsersPage: React.FC = () => {
       >
         <form onSubmit={handleEditRoleSave} className="space-y-4 text-slate-800" id="edit-role-form">
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name <RequiredStar /></label>
+            <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
             <input
               type="text"
               required
@@ -1123,7 +1213,7 @@ const UsersPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-[13.5px] font-semibold text-[#334155] mb-1">Select Permission</label>
+            <label className="block text-[13px] font-semibold text-[#344054] mb-1">Select Permission</label>
             <PermissionsGrid
               matrix={roleFormData.access}
               onChange={(access) => setRoleFormData({ ...roleFormData, access })}
@@ -1204,49 +1294,49 @@ const UsersPage: React.FC = () => {
         {selectedUser && (
           <div className="space-y-4 text-slate-800">
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Name</label>
+              <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name</label>
               <input
                 type="text"
                 readOnly
                 value={selectedUser.name}
-                className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] focus:outline-none text-slate-800 pointer-events-none"
+                className="w-full px-3.5 py-2.5 border border-[#d0d5dd] bg-neutral-50 rounded-xl text-[14px] text-[#101828] focus:outline-none shadow-sm pointer-events-none"
               />
             </div>
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Email Address</label>
+              <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Email Address</label>
               <input
                 type="email"
                 readOnly
                 value={selectedUser.email}
-                className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] focus:outline-none text-slate-800 pointer-events-none"
+                className="w-full px-3.5 py-2.5 border border-[#d0d5dd] bg-neutral-50 rounded-xl text-[14px] text-[#101828] focus:outline-none shadow-sm pointer-events-none"
               />
             </div>
             <div>
-              <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">User Role</label>
+              <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">User Role</label>
               <input
                 type="text"
                 readOnly
                 value={selectedUser.role}
-                className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] focus:outline-none text-slate-800 pointer-events-none"
+                className="w-full px-3.5 py-2.5 border border-[#d0d5dd] bg-neutral-50 rounded-xl text-[14px] text-[#101828] focus:outline-none shadow-sm pointer-events-none"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Assigned Center</label>
+                <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Assigned Center</label>
                 <input
                   type="text"
                   readOnly
                   value={selectedUser.center || '—'}
-                  className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] focus:outline-none text-slate-800 pointer-events-none"
+                  className="w-full px-3.5 py-2.5 border border-[#d0d5dd] bg-neutral-50 rounded-xl text-[14px] text-[#101828] focus:outline-none shadow-sm pointer-events-none"
                 />
               </div>
               <div>
-                <label className="block text-[13.5px] font-semibold text-[#334155] mb-1.5">Line</label>
+                <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line</label>
                 <input
                   type="text"
                   readOnly
                   value={selectedUser.line || '—'}
-                  className="w-full px-3 py-2 border border-slate-200 bg-slate-50/50 rounded-lg text-[14px] focus:outline-none text-slate-800 pointer-events-none"
+                  className="w-full px-3.5 py-2.5 border border-[#d0d5dd] bg-neutral-50 rounded-xl text-[14px] text-[#101828] focus:outline-none shadow-sm pointer-events-none"
                 />
               </div>
             </div>

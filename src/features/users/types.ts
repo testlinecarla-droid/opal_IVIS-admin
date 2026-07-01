@@ -13,6 +13,7 @@ export interface UserListItem {
   line: string;
   lineId: string;
   lineIds: string[];
+  lineNames: string[];
   status: 'Active';
   created: string;
 }
@@ -32,7 +33,7 @@ export interface UserFormData {
   email: string;
   role: string;
   center: string;
-  line: string;
+  lineIds: string[];
   password: string;
   confirmPassword: string;
 }
@@ -48,7 +49,7 @@ export const emptyUserForm = (): UserFormData => ({
   email: '',
   role: '',
   center: '',
-  line: '',
+  lineIds: [],
   password: '',
   confirmPassword: '',
 });

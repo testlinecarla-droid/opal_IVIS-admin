@@ -12,9 +12,10 @@ Next.js 15 App Router, React 19, TypeScript strict, TanStack Query v5, Zustand v
 ## Verifying changes (DO NOT clobber the dev cache)
 
 - The dev server (`next dev`) and `next build` share the same `.next` folder. Running `next build` while `next dev` is up overwrites the chunks the running server/browser reference → `_next/static/chunks/*` **404s** and the app renders unstyled. This is a cache mismatch, not a code crash.
-- To check a change compiles, use **`pnpm typecheck`** (`tsc --noEmit`) — it never touches `.next`. Do **not** run `pnpm build` to "verify" while the dev server is running.
+- Package manager is **npm** (`package-lock.json`) — never run pnpm/yarn here.
+- To check a change compiles, use **`npm run typecheck`** (`tsc --noEmit`) — it never touches `.next`. Do **not** run `npm run build` to "verify" while the dev server is running.
 - If a production build is genuinely needed: stop `next dev` first, then after building run `rm -rf .next` before starting `next dev` again.
-- Recovery when it happens: stop dev → `rm -rf .next` → `pnpm dev` → hard-refresh (Ctrl+Shift+R).
+- Recovery when it happens: stop dev → `rm -rf .next` → `npm run dev` → hard-refresh (Ctrl+Shift+R).
 
 ## Architecture — Non-Obvious Rules
 

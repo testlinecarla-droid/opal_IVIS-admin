@@ -253,8 +253,23 @@ const VehicleRecordsPage: React.FC = () => {
 
   const handleSubmitCapture = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!anprForm.plateNumber.trim() || !anprForm.cameraId) {
-      toast.error('Plate number and camera are required');
+    if (
+      !anprForm.plateNumber.trim() ||
+      !anprForm.cameraId ||
+      !anprForm.captureTime ||
+      !anprForm.plateConfidence ||
+      !anprForm.lineId ||
+      !anprForm.plateColor.trim() ||
+      !anprForm.vehicleType.trim() ||
+      !anprForm.vehicleColor.trim()
+    ) {
+      toast.error('All fields marked with * are required');
+      return;
+    }
+
+    const confidence = parseFloat(anprForm.plateConfidence);
+    if (isNaN(confidence) || confidence < 0 || confidence > 100) {
+      toast.error('Plate confidence must be a number between 0 and 100');
       return;
     }
     const payload = buildAnprCapturePayload(anprForm);
@@ -629,7 +644,7 @@ const VehicleRecordsPage: React.FC = () => {
           </div>
 
           <div className="text-left">
-            <label className={labelClass}>Plate Confidence (%)</label>
+            <label className={labelClass}>Plate Confidence (%) <RequiredStar /></label>
             <input
               type="number"
               min="0"
@@ -639,11 +654,12 @@ const VehicleRecordsPage: React.FC = () => {
               value={anprForm.plateConfidence}
               onChange={(e) => updateAnprForm('plateConfidence', e.target.value)}
               placeholder="e.g. 95.5"
+              required
             />
           </div>
 
           <div className="text-left">
-            <label className={labelClass}>Line</label>
+            <label className={labelClass}>Line <RequiredStar /></label>
             <CustomSelect
               label={anprForm.cameraId ? 'Select Line' : 'Select a camera first'}
               value={anprForm.lineId}
@@ -663,32 +679,35 @@ const VehicleRecordsPage: React.FC = () => {
           </div>
 
           <div className="text-left">
-            <label className={labelClass}>Plate Color</label>
+            <label className={labelClass}>Plate Color <RequiredStar /></label>
             <input
               className={fieldClass}
               value={anprForm.plateColor}
               onChange={(e) => updateAnprForm('plateColor', e.target.value)}
               placeholder="e.g. White"
+              required
             />
           </div>
 
           <div className="text-left">
-            <label className={labelClass}>Vehicle Type</label>
+            <label className={labelClass}>Vehicle Type <RequiredStar /></label>
             <input
               className={fieldClass}
               value={anprForm.vehicleType}
               onChange={(e) => updateAnprForm('vehicleType', e.target.value)}
               placeholder="e.g. Sedan"
+              required
             />
           </div>
 
           <div className="text-left">
-            <label className={labelClass}>Vehicle Color</label>
+            <label className={labelClass}>Vehicle Color <RequiredStar /></label>
             <input
               className={fieldClass}
               value={anprForm.vehicleColor}
               onChange={(e) => updateAnprForm('vehicleColor', e.target.value)}
               placeholder="e.g. Black"
+              required
             />
           </div>
 

@@ -3,5 +3,6 @@ export enum UserFormFieldKey {
     PASSWORD = 'password',
     CONFIRM_PASSWORD = 'confirmPassword',
     ROLE = 'role',
+    CENTER = 'center',
     LINE = 'line'
 }

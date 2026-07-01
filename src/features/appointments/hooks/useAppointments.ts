@@ -2,11 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { appointmentService } from '@/features/appointments/api/appointments.api';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
 import { useDebounce } from '@/hooks/useDebounce';
-import type {
-  CreateAppointmentPayload,
-  UpdateAppointmentPayload,
-} from '@/types/appointment.interface';
-import type { ApiAppointment } from '@/types/appointment.interface';
 import { toAppointmentCalendarItem, toAppointmentListRow } from '../mappers';
 import type { AppointmentCalendarItem, AppointmentListRow } from '../types';
 
@@ -67,46 +62,6 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
     setPage(1);
   }, [debouncedSearch, bookingType]);
 
-  const createAppointment = async (
-    payload: CreateAppointmentPayload,
-  ): Promise<{ data: ApiAppointment | null; error: unknown }> => {
-    setIsSubmitting(true);
-    setError(null);
-    try {
-      const created = await appointmentService.create(payload);
-      await fetchList();
-      return { data: created, error: null };
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to create appointment'));
-      return { data: null, error: err };
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const getById = async (id: string): Promise<ApiAppointment | null> => {
-    try {
-      return await appointmentService.getById(id);
-    } catch (err) {
-      setError(getLoadApiErrorMessage(err, 'Failed to load appointment'));
-      return null;
-    }
-  };
-
-  const updateAppointment = async (id: string, payload: UpdateAppointmentPayload) => {
-    setIsSubmitting(true);
-    try {
-      const updated = await appointmentService.update(id, payload);
-      await fetchList();
-      return updated;
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to update appointment'));
-      return null;
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   const deleteAppointment = async (id: string) => {
     setIsSubmitting(true);
     try {
@@ -134,9 +89,6 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
     error,
     isSubmitting,
     fetchList,
-    createAppointment,
-    getById,
-    updateAppointment,
     deleteAppointment,
   };
 }

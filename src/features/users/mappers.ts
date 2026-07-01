@@ -19,7 +19,7 @@ export function toUserListItem(user: ApiUser): UserListItem {
     : '—';
   const roleName = resolveRoleName(user);
   const primaryLine = user.lines?.[0];
-  const lineNames = user.lines?.map((l) => l.name).filter(Boolean).join(', ') ?? '—';
+  const lineNames = user.lines?.map((l) => l.name).filter(Boolean) ?? [];
 
   return {
     id: user.id,
@@ -30,9 +30,10 @@ export function toUserListItem(user: ApiUser): UserListItem {
     role: roleName,
     center: user.assignedCentre?.name ?? '—',
     centreId: user.assignedCentre?.id ?? user.center_id ?? '',
-    line: lineNames,
+    line: lineNames.length ? lineNames.join(', ') : '—',
     lineId: primaryLine?.id ?? user.line_ids?.[0] ?? '',
     lineIds: user.line_ids ?? [],
+    lineNames,
     status: 'Active',
     created,
   };
@@ -95,7 +96,7 @@ export function toCreatePayload(form: UserFormData, roleId: string): CreateUserP
     role_id: roleId,
     password: form.password,
     center_id: form.center || undefined,
-    line_ids: form.line ? [form.line] : undefined,
+    line_ids: form.lineIds.length ? form.lineIds : undefined,
   };
 }
 
@@ -106,7 +107,7 @@ export function toUpdatePayload(form: UserFormData, roleId?: string): UpdateUser
     user_code: normalizeUserCode(form.user_code),
     ...(roleId ? { role_id: roleId } : {}),
     center_id: form.center || null,
-    line_ids: form.line ? [form.line] : [],
+    line_ids: form.lineIds,
   };
 }
 
@@ -117,7 +118,7 @@ export function userFormFromListItem(user: UserListItem): UserFormData {
     email: user.email,
     role: user.role,
     center: user.centreId || '',
-    line: user.lineId || user.lineIds[0] || '',
+    lineIds: user.lineIds ?? [],
     password: '',
     confirmPassword: '',
   };

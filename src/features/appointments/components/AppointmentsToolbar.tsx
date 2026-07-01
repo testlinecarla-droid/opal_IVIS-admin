@@ -17,7 +17,7 @@ interface AppointmentsToolbarProps {
   onYearChange: (year: string) => void;
   searchQuery: string;
   onSearchChange: (value: string) => void;
-  onNewWalkIn: () => void;
+  onNewWalkIn?: () => void;
   /** Design B: show the All / Walk-in / Online segmented filter. */
   showBookingTypeFilter?: boolean;
   bookingTypeFilter?: BookingTypeFilter;
@@ -40,7 +40,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
   showBookingTypeFilter = false,
   bookingTypeFilter = 'All',
   onBookingTypeFilterChange,
-  canCreateWalkIn = true,
+  canCreateWalkIn = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const years = Array.from({ length: 16 }, (_, i) => String(2020 + i));
@@ -276,7 +276,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
             </div>
 
             <PermissionGate permission={PERMISSIONS.APPOINTMENTS_CREATE}>
-              {canCreateWalkIn && (
+              {canCreateWalkIn && onNewWalkIn && (
               <button
                 onClick={onNewWalkIn}
                 type="button"
