@@ -391,8 +391,7 @@ const JobDetailPage: React.FC = () => {
             <span>Invoice Details</span>
           </div>
 
-          {/* Step 3: Payment — shown only when there is a balance to collect */}
-          {payableAmount > 0 && (
+          {/* Step 3: Payment */}
           <div
             onClick={() => setCurrentStep(3)}
             className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 border-r border-[#D0D5DD] text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${currentStep >= 3
@@ -410,7 +409,6 @@ const JobDetailPage: React.FC = () => {
             </span>
             <span>Payment</span>
           </div>
-          )}
 
           {/* Step 4: Test & Submit */}
           <div

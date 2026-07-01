@@ -6,6 +6,7 @@ interface ActionItem {
   icon?: React.ReactNode;
   onClick: () => void;
   variant?: 'default' | 'danger';
+  disabled?: boolean;
 }
 
 interface RowActionsProps {
@@ -21,12 +22,15 @@ export const RowActions: React.FC<RowActionsProps> = ({ actions }) => {
       {actions.map((act) => (
         <button
           key={act.id}
-          onClick={act.onClick}
+          onClick={act.disabled ? undefined : act.onClick}
+          disabled={act.disabled}
           title={act.label}
-          className={`p-1.5 rounded-lg transition-all duration-150 flex items-center justify-center cursor-pointer ${
-            act.variant === 'danger'
-              ? 'text-rose-500 hover:bg-rose-50 active:bg-rose-100'
-              : 'text-slate-500 hover:bg-neutral-100 active:bg-neutral-200'
+          className={`p-1.5 rounded-lg transition-all duration-150 flex items-center justify-center ${
+            act.disabled
+              ? 'text-slate-300 opacity-50 cursor-not-allowed'
+              : act.variant === 'danger'
+                ? 'text-rose-500 hover:bg-rose-50 active:bg-rose-100 cursor-pointer'
+                : 'text-slate-500 hover:bg-neutral-100 active:bg-neutral-200 cursor-pointer'
           }`}
         >
           {act.icon}

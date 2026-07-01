@@ -3,7 +3,8 @@ import leftButten from '@/assets/images/left_butten.svg';
 import rightButten from '@/assets/images/right_butten.svg';
 import { PermissionGate } from '@/components/PermissionGate';
 import { PERMISSIONS } from '@/constants/permissions';
-import { Search, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { useAnimatedPlaceholder } from '@/hooks/useAnimatedPlaceholder';
 
 type BookingTypeFilter = 'All' | 'Walk-in' | 'Online';
 
@@ -44,6 +45,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const years = Array.from({ length: 16 }, (_, i) => String(2020 + i));
+  const animatedPlaceholder = useAnimatedPlaceholder('Search by', ['Plate', 'Customer', 'Centre']);
 
   return (
     <div className="flex justify-between items-center" style={{ minHeight: '38px' }}>
@@ -256,19 +258,23 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
           </>
         ) : (
           <div className="flex items-center gap-3">
-            <div className="relative w-full sm:w-80">
-              <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-gray-400" />
+            <div className="relative w-full md:w-64">
+              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
+                <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </span>
               <input
                 type="text"
-                placeholder="Search"
+                placeholder={animatedPlaceholder}
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                className="w-full h-9.5 pl-10 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-xl text-[13.5px] font-medium text-slate-800 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-slate-500 focus:ring-1 focus:ring-slate-500/20 transition-all"
+                className="w-full pl-10 pr-8 py-2 text-[13.5px] bg-white border border-neutral-200 rounded-xl placeholder-[#667085] text-[#1f2937] focus:outline-none focus:border-neutral-400 transition-all shadow-sm"
               />
               {searchQuery && (
                 <button
                   onClick={() => onSearchChange('')}
-                  className="absolute right-2.5 top-2.5 text-gray-400 hover:text-slate-700 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>

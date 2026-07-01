@@ -7,6 +7,8 @@ import { AppointmentsToolbar } from '@/features/appointments/components/Appointm
 import { AppointmentsCalendarView } from '@/features/appointments/components/AppointmentsCalendarView';
 import { AppointmentsListView } from '@/features/appointments/components/AppointmentsListView';
 import { AppointmentViewDrawer } from '@/features/appointments/components/AppointmentViewDrawer';
+import { AppointmentWalkInModal } from '@/features/appointments/components/AppointmentWalkInModal';
+import { AppointmentCustomerModal } from '@/features/appointments/components/AppointmentCustomerModal';
 import type { ApiAppointment } from '@/types/appointment.interface';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 
@@ -59,6 +61,24 @@ const AppointmentsPage: React.FC = () => {
     setShowDeleteModal(true);
   };
 
+  const [showWalkInModal, setShowWalkInModal] = useState(false);
+
+  const [showCustomerModal, setShowCustomerModal] = useState(false);
+  const [customerTarget, setCustomerTarget] = useState<AppointmentListRow | null>(null);
+
+  const openCustomer = (row: AppointmentListRow) => {
+    setCustomerTarget(row);
+    setShowCustomerModal(true);
+  };
+
+  const [showConvertModal, setShowConvertModal] = useState(false);
+  const [convertTarget, setConvertTarget] = useState<AppointmentListRow | null>(null);
+
+  const openConvert = (row: AppointmentListRow) => {
+    setConvertTarget(row);
+    setShowConvertModal(true);
+  };
+
   return (
     <div
       className="flex flex-col gap-4"
@@ -82,7 +102,8 @@ const AppointmentsPage: React.FC = () => {
         showBookingTypeFilter={true}
         bookingTypeFilter={bookingTypeFilter}
         onBookingTypeFilterChange={setBookingTypeFilter}
-        canCreateWalkIn={false}
+        canCreateWalkIn={bookingTypeFilter !== 'Online'}
+        onNewWalkIn={() => setShowWalkInModal(true)}
       />
 
       {viewMode === 'calendar' ? (
@@ -99,6 +120,8 @@ const AppointmentsPage: React.FC = () => {
           isLoading={appointmentsApi.isLoading}
           onView={(row) => openView(row.raw)}
           onDelete={openDelete}
+          onEditCustomer={openCustomer}
+          onConvert={openConvert}
         />
       )}
 
@@ -132,6 +155,50 @@ const AppointmentsPage: React.FC = () => {
         }}
         title="Delete Appointment"
         message="Are you sure you want to delete this Appointment? This action cannot be undone."
+        isSubmitting={appointmentsApi.isSubmitting}
+      />
+
+      <AppointmentWalkInModal
+        open={showWalkInModal}
+        isSubmitting={appointmentsApi.isSubmitting}
+        onClose={() => setShowWalkInModal(false)}
+        onCreate={appointmentsApi.createAppointment}
+        plateLookup={appointmentsApi.plateLookup}
+      />
+
+      <AppointmentCustomerModal
+        open={showCustomerModal}
+        row={customerTarget}
+        isSubmitting={appointmentsApi.isSubmitting}
+        onClose={() => {
+          setShowCustomerModal(false);
+          setCustomerTarget(null);
+        }}
+        onSave={appointmentsApi.updateCustomer}
+      />
+
+      <ConfirmationModal
+        variant="warning"
+        isOpen={showConvertModal}
+        confirmText="Yes, Convert"
+        onClose={() => {
+          setShowConvertModal(false);
+          setConvertTarget(null);
+        }}
+        onConfirm={async () => {
+          if (convertTarget) {
+            const success = await appointmentsApi.convertToJob(convertTarget.id);
+            if (success) {
+              toast.success('Job created from appointment.');
+            } else {
+              toast.error(appointmentsApi.error || 'Failed to convert appointment to a job.');
+            }
+            setShowConvertModal(false);
+            setConvertTarget(null);
+          }
+        }}
+        title="Convert to Job"
+        message="Create an inspection job from this appointment? The appointment will be locked as Converted."
         isSubmitting={appointmentsApi.isSubmitting}
       />
     </div>

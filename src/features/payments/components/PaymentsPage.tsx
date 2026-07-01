@@ -130,7 +130,7 @@ const PaymentsPage: React.FC = () => {
       try {
         const customer = await customerTransactionService.create({
           customer_name: customerName,
-          phone: intake.customerPhone || '00000000',
+          customer_phone_number: intake.customerPhone || '00000000',
           plate_number: vehicleNumber,
         });
         customerId = customer.id;

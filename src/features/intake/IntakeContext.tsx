@@ -53,7 +53,7 @@ export function IntakeProvider({ children }: { children: React.ReactNode }) {
         appointment.anprCapture?.plate_number ??
         prev.plateNumber,
       customerName: appointment.customer?.customer_name ?? prev.customerName,
-      customerPhone: appointment.customer?.phone ?? prev.customerPhone,
+      customerPhone: appointment.customer?.customer_phone_number ?? prev.customerPhone,
     }));
   }, []);
 

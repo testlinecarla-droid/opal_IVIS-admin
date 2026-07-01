@@ -34,8 +34,10 @@ export interface ApiAppointment {
   customer?: {
     id: string;
     customer_name?: string;
-    phone?: string;
+    customer_phone_number?: string;
     owner_name?: string;
+    owner_phone_number?: string;
+    plate_number?: string;
     id_number?: string;
     mulkiya_id?: string;
     chassis_no?: string;
@@ -59,8 +61,8 @@ export interface ApiAppointment {
 }
 
 export interface CreateAppointmentPayload {
-  customer_name: string;
-  customer_phone: string;
+  customer_name?: string;
+  customer_phone?: string;
   appointment_at: string;
   anpr_capture_id?: string;
   customer_id?: string;
@@ -71,6 +73,7 @@ export interface CreateAppointmentPayload {
   id_number?: string;
   mulkiya_id?: string;
   owner_name?: string;
+  owner_phone?: string;
   plate_color?: string;
   chassis_no?: string;
   status?: string;
@@ -86,6 +89,19 @@ export interface CreateAppointmentPayload {
 
 export type UpdateAppointmentPayload = Partial<CreateAppointmentPayload>;
 
+export interface PlateLookupResult {
+  plate_number: string;
+  owner_name: string | null;
+  owner_phone: string | null;
+  customer_name: string | null;
+  customer_phone: string | null;
+  id_number: string | null;
+  plate_color: string | null;
+  vehicle_type: string | null;
+  chassis_no: string | null;
+  charge_category_id: string | null;
+}
+
 export type AppointmentListParams = TransactionListParams;
 
 export interface AppointmentsListViewProps {
@@ -94,4 +110,6 @@ export interface AppointmentsListViewProps {
   isLoading?: boolean;
   onView: (row: AppointmentListRow) => void;
   onDelete: (row: AppointmentListRow) => void;
+  onEditCustomer: (row: AppointmentListRow) => void;
+  onConvert: (row: AppointmentListRow) => void;
 }

@@ -37,8 +37,9 @@ export const AppointmentViewDrawer: React.FC<AppointmentViewDrawerProps> = ({
           <Row label="Status" value={a.status} />
           <Row label="Booking Type" value={a.booking_type} />
           <Row label="Customer Name" value={a.customer?.customer_name} />
-          <Row label="Phone Number" value={a.customer?.phone} />
+          <Row label="Phone Number" value={a.customer?.customer_phone_number} />
           <Row label="Owner Name" value={a.customer?.owner_name} />
+          <Row label="Owner Phone" value={a.customer?.owner_phone_number} />
           <Row label="Mulkiya Id" value={a.customer?.mulkiya_id ?? a.customer?.id_number} />
           <Row label="Plate Number" value={plate} />
           <Row label="Plate Colour" value={a.anprCapture?.plate_color} />

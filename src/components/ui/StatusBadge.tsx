@@ -6,7 +6,18 @@ type StatusVariant = 'Active' | 'Inactive' | 'Suspended' | string;
 interface StatusBadgeProps {
   status: StatusVariant;
   className?: string;
+  /** Colour the label text to match the status (instead of neutral). */
+  coloredText?: boolean;
 }
+
+// Maps a dot colour to its stronger text colour for the `coloredText` variant.
+const DOT_TO_TEXT: Record<string, string> = {
+  'bg-emerald-500': 'text-emerald-600',
+  'bg-rose-500': 'text-rose-600',
+  'bg-amber-500': 'text-amber-600',
+  'bg-sky-500': 'text-sky-600',
+  'bg-neutral-500': 'text-neutral-600',
+};
 
 const STATUS_CONFIG: Record<string, { ping: string; dot: string; text: string }> = {
   Active: {
@@ -57,6 +68,21 @@ const STATUS_CONFIG: Record<string, { ping: string; dot: string; text: string }>
   Pending: {
     ping: 'bg-amber-400',
     dot: 'bg-amber-500',
+    text: 'text-neutral-700',
+  },
+  Queued: {
+    ping: 'bg-amber-400',
+    dot: 'bg-amber-500',
+    text: 'text-neutral-700',
+  },
+  Scheduled: {
+    ping: 'bg-sky-400',
+    dot: 'bg-sky-500',
+    text: 'text-neutral-700',
+  },
+  Converted: {
+    ping: 'bg-emerald-400',
+    dot: 'bg-emerald-500',
     text: 'text-neutral-700',
   },
   'In Progress': {
@@ -112,8 +138,9 @@ const FALLBACK_CONFIG = {
   text: 'text-neutral-700',
 };
 
-export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className }) => {
+export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className, coloredText }) => {
   const config = STATUS_CONFIG[status] ?? FALLBACK_CONFIG;
+  const textColor = coloredText ? (DOT_TO_TEXT[config.dot] ?? config.text) : config.text;
 
   return (
     <div className={cn('flex items-center gap-2', className)}>
@@ -128,7 +155,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, className }) =
           className={cn('relative inline-flex rounded-full h-2 w-2', config.dot)}
         />
       </div>
-      <span className={cn('text-[13.5px] font-medium', config.text)}>{status}</span>
+      <span className={cn('text-[13.5px] font-semibold', textColor)}>{status}</span>
     </div>
   );
 };

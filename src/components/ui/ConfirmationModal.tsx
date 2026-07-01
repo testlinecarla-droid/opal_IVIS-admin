@@ -56,7 +56,7 @@ function ConfirmationModalIcon({ variant }: { variant: ConfirmationModalVariant 
         style={{ backgroundColor: styles.iconOuterGlow, opacity: 0.5 }}
       />
       <div
-        className="absolute w-[3.625rem] h-[3.625rem] rounded-full"
+        className="absolute w-14.5 h-14.5 rounded-full"
         style={{ backgroundColor: styles.iconRing }}
       />
       <div

@@ -4,6 +4,10 @@ import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
 import { useDebounce } from '@/hooks/useDebounce';
 import { toAppointmentCalendarItem, toAppointmentListRow } from '../mappers';
 import type { AppointmentCalendarItem, AppointmentListRow } from '../types';
+import type {
+  CreateAppointmentPayload,
+  UpdateAppointmentPayload,
+} from '@/types/appointment.interface';
 
 const PAGE_SIZE = 50;
 
@@ -76,6 +80,53 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
     }
   };
 
+  const createAppointment = async (payload: CreateAppointmentPayload) => {
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      await appointmentService.create(payload);
+      await fetchList();
+      return true;
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to create appointment'));
+      return false;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const updateCustomer = async (id: string, payload: UpdateAppointmentPayload) => {
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      await appointmentService.update(id, payload);
+      await fetchList();
+      return true;
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to update customer details'));
+      return false;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const convertToJob = async (appointmentId: string) => {
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      await appointmentService.convertToJob(appointmentId);
+      await fetchList();
+      return true;
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to convert appointment to a job'));
+      return false;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const plateLookup = (plate: string) => appointmentService.plateLookup(plate);
+
   return {
     calendarItems,
     listRows,
@@ -90,5 +141,9 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
     isSubmitting,
     fetchList,
     deleteAppointment,
+    createAppointment,
+    updateCustomer,
+    convertToJob,
+    plateLookup,
   };
 }

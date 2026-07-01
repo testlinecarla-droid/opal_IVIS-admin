@@ -34,17 +34,15 @@ const CustomersPage: React.FC = () => {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.customer_name.trim() || !form.phone.trim()) {
+    if (!form.customer_name.trim() || !form.customer_phone_number.trim()) {
       toast.error('Customer name and phone are required');
       return;
     }
     const ok = await createCustomer({
       customer_name: form.customer_name.trim(),
-      phone: form.phone.trim(),
-      alternate_phone: form.alternate_phone.trim() || undefined,
+      customer_phone_number: form.customer_phone_number.trim(),
       owner_name: form.owner_name.trim() || undefined,
       owner_phone_number: form.owner_phone_number.trim() || undefined,
-      id_number: form.id_number.trim() || undefined,
       mulkiya_id: form.mulkiya_id.trim() || undefined,
       chassis_no: form.chassis_no.trim() || undefined,
       plate_number: form.plate_number.trim() || undefined,

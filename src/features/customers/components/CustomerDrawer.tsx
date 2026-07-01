@@ -67,20 +67,10 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
           <label className={labelClass}>Phone<RequiredStar /></label>
           <input
             className={fieldClass}
-            value={form.phone}
-            onChange={(e) => onFormChange('phone', e.target.value)}
+            value={form.customer_phone_number}
+            onChange={(e) => onFormChange('customer_phone_number', e.target.value)}
             placeholder="e.g. +968 91000000"
             required
-          />
-        </div>
-
-        <div className="text-left">
-          <label className={labelClass}>Alternate Phone</label>
-          <input
-            className={fieldClass}
-            value={form.alternate_phone}
-            onChange={(e) => onFormChange('alternate_phone', e.target.value)}
-            placeholder="e.g. +968 92000000"
           />
         </div>
 
@@ -101,16 +91,6 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
             value={form.owner_phone_number}
             onChange={(e) => onFormChange('owner_phone_number', e.target.value)}
             placeholder="e.g. +968 93000000"
-          />
-        </div>
-
-        <div className="text-left">
-          <label className={labelClass}>ID Number</label>
-          <input
-            className={fieldClass}
-            value={form.id_number}
-            onChange={(e) => onFormChange('id_number', e.target.value)}
-            placeholder="National / civil ID"
           />
         </div>
 

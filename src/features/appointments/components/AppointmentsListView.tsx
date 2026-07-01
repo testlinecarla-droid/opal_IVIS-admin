@@ -1,8 +1,21 @@
 import React, { useMemo } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Trash2, UserPen } from 'lucide-react';
+
+const ConvertToJobIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M12 16L16 12M16 12L12 8M16 12H8M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 
 import type { ColumnDef } from '@/types/ui.interfaces';
 import type { AppointmentListRow } from '@/features/appointments/types';
@@ -14,6 +27,8 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
   isLoading = false,
   onView,
   onDelete,
+  onEditCustomer,
+  onConvert,
 }) => {
   const columns = useMemo<ColumnDef<AppointmentListRow>[]>(() => [
     {
@@ -46,21 +61,7 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
     {
       header: 'Status',
       accessorKey: 'status',
-      cell: ({ value }) => {
-        const v = String(value ?? '—');
-        const cancelled = v === 'Cancelled';
-        return (
-          <span
-            className={
-              cancelled
-                ? 'inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700'
-                : 'inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700'
-            }
-          >
-            {v}
-          </span>
-        );
-      },
+      cell: ({ value }) => <StatusBadge status={String(value ?? '—')} coloredText />,
       enableSorting: false,
     },
     {
@@ -86,22 +87,40 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
       enableSorting: false,
       enableHiding: false,
       cell: ({ row }) => {
-        return (
-          <RowActions
-            actions={[
-              {
-                id: 'delete',
-                label: 'Delete Appointment',
-                icon: <Trash2 className="w-4 h-4 text-rose-500" />,
-                onClick: () => onDelete(row),
-                variant: 'danger' as const,
-              },
-            ]}
-          />
-        );
+        const hasCustomer = !!row.raw.customer_id;
+        const isConverted = row.raw.status === 'Converted';
+
+        const actions = [];
+        // Step 1 — no customer yet: nudge the operator to fill customer details.
+        if (!hasCustomer) {
+          actions.push({
+            id: 'edit-customer',
+            label: 'Add Customer Details',
+            icon: <UserPen className="w-4 h-4 animate-shake" />,
+            onClick: () => onEditCustomer(row),
+          });
+        } else if (!isConverted) {
+          // Step 2 — customer filled, not yet converted: nudge convert-to-job.
+          actions.push({
+            id: 'convert',
+            label: 'Convert to Job',
+            icon: <ConvertToJobIcon className="w-4 h-4 text-emerald-600 animate-shake" />,
+            onClick: () => onConvert(row),
+          });
+        }
+        // Step 3 — converted: only delete remains.
+        actions.push({
+          id: 'delete',
+          label: 'Delete Appointment',
+          icon: <Trash2 className="w-4 h-4 text-rose-500" />,
+          onClick: () => onDelete(row),
+          variant: 'danger' as const,
+        });
+
+        return <RowActions actions={actions} />;
       },
     },
-  ], [onDelete]);
+  ], [onDelete, onEditCustomer, onConvert]);
 
   // Filter vehicles based on search query
   const filteredRows = useMemo(() => {
