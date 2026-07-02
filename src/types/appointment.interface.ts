@@ -33,10 +33,10 @@ export interface ApiAppointment {
   line?: { id: string; name: string; code?: string };
   customer?: {
     id: string;
-    customer_name?: string;
-    customer_phone_number?: string;
     owner_name?: string;
     owner_phone_number?: string;
+    driver_name?: string;
+    driver_phone_number?: string;
     plate_number?: string;
     id_number?: string;
     mulkiya_id?: string;
@@ -74,6 +74,8 @@ export interface CreateAppointmentPayload {
   mulkiya_id?: string;
   owner_name?: string;
   owner_phone?: string;
+  driver_name?: string;
+  driver_phone?: string;
   plate_color?: string;
   chassis_no?: string;
   status?: string;

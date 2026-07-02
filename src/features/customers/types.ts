@@ -12,10 +12,10 @@ export interface CustomerListItem {
 }
 
 export interface CustomerFormState {
-  customer_name: string;
-  customer_phone_number: string;
   owner_name: string;
   owner_phone_number: string;
+  driver_name: string;
+  driver_phone_number: string;
   mulkiya_id: string;
   chassis_no: string;
   plate_number: string;
@@ -23,10 +23,10 @@ export interface CustomerFormState {
 }
 
 export const emptyCustomerForm = (): CustomerFormState => ({
-  customer_name: '',
-  customer_phone_number: '',
   owner_name: '',
   owner_phone_number: '',
+  driver_name: '',
+  driver_phone_number: '',
   mulkiya_id: '',
   chassis_no: '',
   plate_number: '',

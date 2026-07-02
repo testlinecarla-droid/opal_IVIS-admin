@@ -95,16 +95,20 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
     }
   };
 
-  const updateCustomer = async (id: string, payload: UpdateAppointmentPayload) => {
+  const updateCustomer = async (
+    id: string,
+    payload: UpdateAppointmentPayload,
+  ): Promise<{ ok: boolean; error?: string }> => {
     setIsSubmitting(true);
     setError(null);
     try {
       await appointmentService.update(id, payload);
       await fetchList();
-      return true;
+      return { ok: true };
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to update customer details'));
-      return false;
+      const message = getApiErrorMessage(err, 'Failed to update customer details');
+      setError(message);
+      return { ok: false, error: message };
     } finally {
       setIsSubmitting(false);
     }

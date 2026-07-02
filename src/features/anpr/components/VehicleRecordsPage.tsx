@@ -6,7 +6,7 @@ import { cn } from '@/utils/cn';
 import { resolveAssetUrl } from '@/lib/assetUrl';
 import { formatDateTime, nowOmanInput, isoToOmanInput } from '@/utils/format';
 import { getConfidenceColorClass } from '@/lib/confidence';
-import { shouldShowApiErrorToast } from '@/lib/apiResponse';
+import { shouldShowApiErrorToast, getApiErrorMessage } from '@/lib/apiResponse';
 
 import { useAnprCaptures } from '../hooks/useAnprCaptures';
 import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
@@ -16,6 +16,8 @@ import type { ApiAnprCapture } from '@/types/anpr-capture.interface';
 
 import { useIntake } from '@/features/intake/IntakeContext';
 import { useRopVerifications } from '@/features/rop/hooks/useRopVerifications';
+import { ropVerificationService } from '@/features/rop/api/rop.api';
+import type { ApiRopVerification, UpdateRopVerificationPayload } from '@/types/rop-verification.interface';
 import { buildAnprCapturePayload, emptyAnprCaptureForm, type AnprCaptureFormState } from '@/features/anpr/buildAnprCapturePayload';
 
 import { DataTable } from '@/components/ui/DataTable';
@@ -202,6 +204,60 @@ const VehicleRecordsPage: React.FC = () => {
   const anpr = useAnprCaptures({ enabled: activeTab === 'ANPR capture' });
   const rop = useRopVerifications({ enabled: activeTab === 'ROP verification' });
 
+  // ROP verification view / edit state.
+  const [viewRop, setViewRop] = useState<ApiRopVerification | null>(null);
+  const [editingRop, setEditingRop] = useState<ApiRopVerification | null>(null);
+  const [ropForm, setRopForm] = useState<UpdateRopVerificationPayload>({});
+  const [ropSubmitting, setRopSubmitting] = useState(false);
+
+  const updateRopForm = <K extends keyof UpdateRopVerificationPayload>(
+    key: K,
+    value: UpdateRopVerificationPayload[K],
+  ) => setRopForm((prev) => ({ ...prev, [key]: value }));
+
+  const openRopEdit = (row: ApiRopVerification) => {
+    setEditingRop(row);
+    setRopForm({
+      owner_name: row.owner_name ?? '',
+      vehicle_make: row.vehicle_make ?? '',
+      vehicle_model: row.vehicle_model ?? '',
+      reg_no: row.reg_no ?? '',
+      chassis_no: row.chassis_no ?? '',
+      insurance: row.insurance ?? '',
+      reg_expiry: row.reg_expiry ? String(row.reg_expiry).slice(0, 10) : '',
+      fetch_status: row.fetch_status ?? '',
+    });
+  };
+
+  const handleRopUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingRop) return;
+    setRopSubmitting(true);
+    try {
+      await ropVerificationService.update(editingRop.id, ropForm);
+      toast.success('ROP verification updated');
+      setEditingRop(null);
+      await rop.refetch();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to update ROP verification'));
+    } finally {
+      setRopSubmitting(false);
+    }
+  };
+
+  const handleRopDelete = async (row: ApiRopVerification) => {
+    if (!window.confirm(`Delete ROP verification for ${row.owner_name ?? row.reg_no ?? 'this record'}?`)) {
+      return;
+    }
+    try {
+      await ropVerificationService.delete(row.id);
+      toast.success('ROP verification deleted');
+      await rop.refetch();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to delete ROP verification'));
+    }
+  };
+
   // Lines belonging to the centre the selected camera is configured under
   // (camera → line → centre). Empty until a camera is chosen.
   const selectedCamera = useMemo(
@@ -381,7 +437,7 @@ const VehicleRecordsPage: React.FC = () => {
       id: 'status',
       header: 'Status',
       accessorKey: 'status',
-      cell: ({ value }) => <StatusBadge status={String(value)} />,
+      cell: ({ value }) => <StatusBadge status={String(value)} coloredText />,
       enableSorting: true,
     },
     {
@@ -484,9 +540,36 @@ const VehicleRecordsPage: React.FC = () => {
       id: 'fetchStatus',
       header: 'Fetch Status',
       accessorKey: 'fetchStatus',
-      cell: ({ value }) => <StatusBadge status={String(value)} />,
+      cell: ({ value }) => <StatusBadge status={String(value)} coloredText />,
       enableSorting: true,
     },
+    {
+      id: 'action',
+      header: 'Actions',
+      enableSorting: false,
+      enableHiding: false,
+      cell: ({ row }) => (
+        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            title="Edit"
+            onClick={(e) => { e.stopPropagation(); openRopEdit(row.raw); }}
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-neutral-100 transition-colors cursor-pointer"
+          >
+            <Pencil className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            title="Delete"
+            onClick={(e) => { e.stopPropagation(); void handleRopDelete(row.raw); }}
+            className="p-1.5 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
+      ),
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   ], []);
 
   React.useEffect(() => {
@@ -511,7 +594,8 @@ const VehicleRecordsPage: React.FC = () => {
           activeTab === 'ANPR capture'
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             ? (row: any) => setViewItem(row.raw as ApiAnprCapture)
-            : undefined
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            : (row: any) => setViewRop(row.raw as ApiRopVerification)
         }
         showColumnVisibility={false}
         searchPlaceholder="Search By"
@@ -527,6 +611,7 @@ const VehicleRecordsPage: React.FC = () => {
               alignItems: 'center',
               height: '38px',
               boxSizing: 'border-box',
+              marginLeft: '-18px',
             }}
           >
             {(['ANPR capture', 'ROP verification'] as const).map((tab) => (
@@ -820,7 +905,7 @@ const VehicleRecordsPage: React.FC = () => {
                   )],
                   ['Integration', dash(viewItem.camera?.integration_method?.toUpperCase())],
                   ['Line', lineLabel],
-                  ['Status', <StatusBadge key="s" status={viewItem.status ?? 'Pending'} />],
+                  ['Status', <StatusBadge key="s" status={viewItem.status ?? 'Pending'} coloredText />],
                 ]}
               />
 
@@ -874,6 +959,122 @@ const VehicleRecordsPage: React.FC = () => {
             </div>
           );
         })()}
+      </SideDrawer>
+
+      {/* ROP verification — view drawer */}
+      <SideDrawer
+        open={viewRop !== null}
+        onOpenChange={(open: boolean) => { if (!open) setViewRop(null); }}
+        size="sm"
+        title="ROP Verification Details"
+        showCloseButton={false}
+        footer={
+          <button
+            type="button"
+            onClick={() => setViewRop(null)}
+            className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+          >
+            Close
+          </button>
+        }
+      >
+        {viewRop && (() => {
+          const dash = (v?: string | null) => (v && String(v).trim() ? v : '—');
+          return (
+            <div className="flex flex-col gap-4 pt-2.5 text-left">
+              <DetailSection
+                title="Owner & Vehicle"
+                rows={[
+                  ['Owner', dash(viewRop.owner_name)],
+                  ['Make', dash(viewRop.vehicle_make)],
+                  ['Model', dash(viewRop.vehicle_model)],
+                  ['Reg No', dash(viewRop.reg_no ?? viewRop.anpr_capture?.plate_number)],
+                  ['VIN No', dash(viewRop.chassis_no)],
+                ]}
+              />
+              <DetailSection
+                title="Registration"
+                rows={[
+                  ['Insurance', dash(viewRop.insurance)],
+                  ['Reg Expiry', viewRop.reg_expiry ? String(viewRop.reg_expiry).slice(0, 10) : '—'],
+                  ['Fetch Status', <StatusBadge key="s" status={viewRop.fetch_status ?? '—'} coloredText />],
+                ]}
+              />
+            </div>
+          );
+        })()}
+      </SideDrawer>
+
+      {/* ROP verification — edit drawer */}
+      <SideDrawer
+        open={editingRop !== null}
+        onOpenChange={(open: boolean) => { if (!open) setEditingRop(null); }}
+        size="sm"
+        title="Edit ROP Verification"
+        showCloseButton={false}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setEditingRop(null)}
+              disabled={ropSubmitting}
+              className="px-6 py-2 border border-red-500 text-red-500 hover:bg-red-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="edit-rop-form"
+              disabled={ropSubmitting}
+              className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60 shadow-sm"
+            >
+              {ropSubmitting ? 'Saving…' : 'Save'}
+            </button>
+          </>
+        }
+      >
+        <form id="edit-rop-form" onSubmit={handleRopUpdate} className="flex flex-col gap-4 pt-2.5">
+          {([
+            ['Owner Name', 'owner_name', 'e.g. Ahmed Al Said'],
+            ['Make', 'vehicle_make', 'e.g. Toyota'],
+            ['Model', 'vehicle_model', 'e.g. Camry'],
+            ['Reg No', 'reg_no', 'e.g. 1234 A'],
+            ['VIN No', 'chassis_no', 'Chassis / VIN'],
+            ['Insurance', 'insurance', 'Insurance provider'],
+          ] as [string, keyof UpdateRopVerificationPayload, string][]).map(([label, key, placeholder]) => (
+            <div key={key} className="text-left">
+              <label className={labelClass}>{label}</label>
+              <input
+                className={fieldClass}
+                value={(ropForm[key] as string) ?? ''}
+                onChange={(e) => updateRopForm(key, e.target.value)}
+                placeholder={placeholder}
+              />
+            </div>
+          ))}
+          <div className="text-left">
+            <label className={labelClass}>Reg Expiry</label>
+            <input
+              type="date"
+              className={fieldClass}
+              value={(ropForm.reg_expiry as string) ?? ''}
+              onChange={(e) => updateRopForm('reg_expiry', e.target.value)}
+            />
+          </div>
+          <div className="text-left">
+            <label className={labelClass}>Fetch Status</label>
+            <CustomSelect
+              label="Select Status"
+              value={(ropForm.fetch_status as string) ?? ''}
+              onChange={(val) => updateRopForm('fetch_status', val)}
+              options={[
+                { label: 'Pending', value: 'Pending' },
+                { label: 'Fetched', value: 'Fetched' },
+                { label: 'Failed', value: 'Failed' },
+              ]}
+            />
+          </div>
+        </form>
       </SideDrawer>
     </div>
   );

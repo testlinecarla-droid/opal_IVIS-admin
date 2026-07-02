@@ -52,8 +52,8 @@ export function IntakeProvider({ children }: { children: React.ReactNode }) {
         appointment.vehicleRecord?.plate_number ??
         appointment.anprCapture?.plate_number ??
         prev.plateNumber,
-      customerName: appointment.customer?.customer_name ?? prev.customerName,
-      customerPhone: appointment.customer?.customer_phone_number ?? prev.customerPhone,
+      customerName: appointment.customer?.owner_name ?? prev.customerName,
+      customerPhone: appointment.customer?.owner_phone_number ?? prev.customerPhone,
     }));
   }, []);
 

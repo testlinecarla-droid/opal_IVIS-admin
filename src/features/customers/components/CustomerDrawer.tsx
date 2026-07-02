@@ -53,44 +53,44 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({
     >
       <form id="new-customer-form" onSubmit={onSubmit} className="flex flex-col gap-4 pt-2.5">
         <div className="text-left">
-          <label className={labelClass}>Customer Name<RequiredStar /></label>
+          <label className={labelClass}>Owner / Customer Name<RequiredStar /></label>
           <input
             className={fieldClass}
-            value={form.customer_name}
-            onChange={(e) => onFormChange('customer_name', e.target.value)}
-            placeholder="Enter customer name"
+            value={form.owner_name}
+            onChange={(e) => onFormChange('owner_name', e.target.value)}
+            placeholder="Enter owner / customer name"
             required
           />
         </div>
 
         <div className="text-left">
-          <label className={labelClass}>Phone<RequiredStar /></label>
+          <label className={labelClass}>Owner / Customer Phone<RequiredStar /></label>
           <input
             className={fieldClass}
-            value={form.customer_phone_number}
-            onChange={(e) => onFormChange('customer_phone_number', e.target.value)}
+            value={form.owner_phone_number}
+            onChange={(e) => onFormChange('owner_phone_number', e.target.value)}
             placeholder="e.g. +968 91000000"
             required
           />
         </div>
 
         <div className="text-left">
-          <label className={labelClass}>Owner Name</label>
+          <label className={labelClass}>Driver Name</label>
           <input
             className={fieldClass}
-            value={form.owner_name}
-            onChange={(e) => onFormChange('owner_name', e.target.value)}
-            placeholder="If different from customer"
+            value={form.driver_name}
+            onChange={(e) => onFormChange('driver_name', e.target.value)}
+            placeholder="If different from owner"
           />
         </div>
 
         <div className="text-left">
-          <label className={labelClass}>Owner Phone Number</label>
+          <label className={labelClass}>Driver Phone</label>
           <input
             className={fieldClass}
-            value={form.owner_phone_number}
-            onChange={(e) => onFormChange('owner_phone_number', e.target.value)}
-            placeholder="e.g. +968 93000000"
+            value={form.driver_phone_number}
+            onChange={(e) => onFormChange('driver_phone_number', e.target.value)}
+            placeholder="e.g. +968 94000000"
           />
         </div>
 

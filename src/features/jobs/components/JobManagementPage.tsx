@@ -10,6 +10,7 @@ import { useJobs } from '../hooks/useJobs';
 import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
 
 import { DataTable } from '@/components/ui/DataTable';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 
 import { cn } from '@/utils/cn';
 import type { JobTabFilter, JobListItem } from '../types';
@@ -225,7 +226,7 @@ const JobManagementPage: React.FC = () => {
       accessorKey: 'customer',
     },
     {
-      header: 'Source',
+      header: 'Booking Type',
       accessorKey: 'source',
     },
     {
@@ -237,22 +238,12 @@ const JobManagementPage: React.FC = () => {
       accessorKey: 'line',
     },
     {
-      header: 'ROP API status',
-      accessorKey: 'ropApiStatus',
+      header: 'Status',
+      accessorKey: 'status',
       cell: ({ value }) => {
-        const v = String(value ?? '-');
-        const positive = /pass|complete|verified|success|approved/i.test(v);
-        const negative = /fail|pending|redo|error|reject|expired/i.test(v);
-        return (
-          <span
-            className={cn(
-              'font-semibold',
-              positive ? 'text-emerald-600' : negative ? 'text-rose-600' : 'text-[#475467]',
-            )}
-          >
-            {v}
-          </span>
-        );
+        // Show the queue-level status: Queued / In Progress / Redo Test / Completed.
+        const label = value === 'Job Queue' ? 'Queued' : String(value ?? '—');
+        return <StatusBadge status={label} coloredText />;
       },
     },
     {
@@ -266,59 +257,9 @@ const JobManagementPage: React.FC = () => {
       enableHiding: false,
       cell: ({ row }) => (
         <div
-          className="flex items-center justify-end gap-3"
+          className="flex items-center justify-start gap-3"
           onClick={(e) => e.stopPropagation()}
         >
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(ROUTES.JOB_DETAIL.replace(':id', row.id));
-            }}
-            className="text-slate-500 hover:text-slate-700 transition-colors p-1.5 rounded-md hover:bg-slate-100"
-            title="View Details"
-          >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-              />
-            </svg>
-          </button>
-
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              toast(`Editing inspection job: ${row.id}`);
-            }}
-            className="text-slate-500 hover:text-slate-700 transition-colors p-1.5 rounded-md hover:bg-slate-100"
-            title="Edit"
-          >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
-              />
-            </svg>
-          </button>
           <button
             onClick={(e) => {
               e.stopPropagation();

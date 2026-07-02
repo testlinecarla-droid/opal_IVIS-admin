@@ -16,18 +16,18 @@
   animation: fadeInSubmenu 0.15s ease-out forwards;
 }
 
-/* Subtle attention shake — fires once, then rests. One shake per 20s cycle
-   (the shake occupies ~0.6s = 3% of the 20s timeline, the rest is still). */
+/* Subtle attention shake — fires once, then rests. One shake per 5s cycle
+   (the shake occupies ~0.6s = 12% of the 5s timeline, the rest is still). */
 @keyframes ivis-shake {
-  0%, 3%, 100% { transform: translateX(0); }
-  0.6% { transform: translateX(-2px) rotate(-6deg); }
-  1.2% { transform: translateX(2px) rotate(6deg); }
-  1.8% { transform: translateX(-1.5px) rotate(-4deg); }
-  2.4% { transform: translateX(1.5px) rotate(4deg); }
+  0%, 12%, 100% { transform: translateX(0); }
+  2.4% { transform: translateX(-2px) rotate(-6deg); }
+  4.8% { transform: translateX(2px) rotate(6deg); }
+  7.2% { transform: translateX(-1.5px) rotate(-4deg); }
+  9.6% { transform: translateX(1.5px) rotate(4deg); }
 }
 
 .animate-shake {
-  animation: ivis-shake 20s ease-in-out infinite;
+  animation: ivis-shake 5s ease-in-out infinite;
   animation-delay: 0.4s;
 }
 

@@ -1,7 +1,13 @@
 import React from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { formatDateTime } from '@/utils/format';
 import type { ApiAppointment } from '@/types/appointment.interface';
+import {
+  isCustomerFieldMissing,
+  missingRequiredCustomerFields,
+  type RequiredCustomerFieldKey,
+} from '@/features/appointments/requiredCustomerFields';
 
 interface AppointmentViewDrawerProps {
   open: boolean;
@@ -9,10 +15,21 @@ interface AppointmentViewDrawerProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const Row: React.FC<{ label: string; value?: string | null }> = ({ label, value }) => (
+const Row: React.FC<{ label: string; value?: string | null; warn?: boolean }> = ({
+  label,
+  value,
+  warn,
+}) => (
   <div className="flex items-start justify-between gap-4 py-2.5 border-b border-neutral-100 last:border-b-0">
     <span className="text-[13px] text-neutral-500">{label}</span>
-    <span className="text-[13.5px] font-semibold text-[#101828] text-right">{value || '—'}</span>
+    <span className="flex items-center gap-1.5 text-right">
+      {warn && (
+        <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-label="Required — missing" />
+      )}
+      <span className={`text-[13.5px] font-semibold ${warn ? 'text-amber-600' : 'text-[#101828]'}`}>
+        {value || (warn ? 'Missing' : '—')}
+      </span>
+    </span>
   </div>
 );
 
@@ -23,6 +40,9 @@ export const AppointmentViewDrawer: React.FC<AppointmentViewDrawerProps> = ({
 }) => {
   const a = appointment;
   const plate = a?.vehicleRecord?.plate_number ?? a?.anprCapture?.plate_number;
+  const customer = a?.customer;
+  const miss = (key: RequiredCustomerFieldKey) => isCustomerFieldMissing(customer, key);
+  const missingCount = a ? missingRequiredCustomerFields(customer).length : 0;
 
   return (
     <SideDrawer
@@ -34,13 +54,28 @@ export const AppointmentViewDrawer: React.FC<AppointmentViewDrawerProps> = ({
     >
       {a ? (
         <div className="flex flex-col pt-2 text-left">
+          {missingCount > 0 && (
+            <div className="flex items-center gap-2 mb-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-[12.5px] font-medium text-amber-700">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              {missingCount} required customer field{missingCount > 1 ? 's are' : ' is'} missing — add
+              them in Customer Details.
+            </div>
+          )}
           <Row label="Status" value={a.status} />
           <Row label="Booking Type" value={a.booking_type} />
-          <Row label="Customer Name" value={a.customer?.customer_name} />
-          <Row label="Phone Number" value={a.customer?.customer_phone_number} />
-          <Row label="Owner Name" value={a.customer?.owner_name} />
-          <Row label="Owner Phone" value={a.customer?.owner_phone_number} />
-          <Row label="Mulkiya Id" value={a.customer?.mulkiya_id ?? a.customer?.id_number} />
+          <Row label="Owner / Customer Name" value={customer?.owner_name} warn={miss('owner_name')} />
+          <Row
+            label="Owner / Customer Phone"
+            value={customer?.owner_phone_number}
+            warn={miss('owner_phone_number')}
+          />
+          <Row label="Driver Name" value={customer?.driver_name} warn={miss('driver_name')} />
+          <Row
+            label="Driver Phone"
+            value={customer?.driver_phone_number}
+            warn={miss('driver_phone_number')}
+          />
+          <Row label="Mulkiya Id" value={customer?.mulkiya_id} warn={miss('mulkiya_id')} />
           <Row label="Plate Number" value={plate} />
           <Row label="Plate Colour" value={a.anprCapture?.plate_color} />
           <Row label="Vehicle Type" value={a.vehicleRecord?.vehicle_type ?? a.anprCapture?.vehicle_type} />

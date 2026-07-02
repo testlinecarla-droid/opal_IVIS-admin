@@ -27,7 +27,7 @@ export function toAppointmentListRow(row: ApiAppointment, index: number): Appoin
   return {
     id: row.id,
     seq: String(index + 1).padStart(2, '0'),
-    customer: row.customer?.customer_name ?? '—',
+    customer: row.customer?.owner_name ?? '—',
     vehicle: row.vehicleRecord?.plate_number ?? row.anprCapture?.plate_number ?? '—',
     vehicleType: row.vehicleRecord?.vehicle_type ?? row.anprCapture?.vehicle_type ?? '—',
     bookingType: row.booking_type ?? 'Walk-in',

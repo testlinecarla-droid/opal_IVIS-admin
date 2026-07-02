@@ -16,7 +16,6 @@ import { PermissionGate } from '@/components/PermissionGate';
 
 import { DrawerMode } from '@/enum/common.enum';
 import type { ColumnDef } from '@/types/ui.interfaces';
-import { VEHICLE_TYPES } from '@/types/vehicle.interface';
 import type { ApiVehicle, VehicleFormState, VehicleMasterStatus } from '@/types/vehicle.interface';
 import type { ApiChargeCategory } from '@/types/charge-category.interface';
 
@@ -414,20 +413,17 @@ const VehicleMasterPage: React.FC = () => {
         />
       </div>
 
-      {/* Vehicle Type */}
+      {/* Vehicle Type — free text (sourced from ANPR / ROP / appointment, not a fixed list) */}
       <div>
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Vehicle Type</label>
-        <select
-          disabled={isReadOnly}
+        <input
+          type="text"
+          readOnly={isReadOnly}
           value={formData.vehicle_type}
           onChange={(e) => setFormData({ ...formData, vehicle_type: e.target.value })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-white focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
-        >
-          <option value="">Select Vehicle Type</option>
-          {VEHICLE_TYPES.map((t) => (
-            <option key={t} value={t}>{t}</option>
-          ))}
-        </select>
+          placeholder="e.g. sedan, suv, truck"
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] bg-white focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50 read-only:bg-neutral-50"
+        />
       </div>
 
       {/* Vehicle Category (Charge Category master) */}

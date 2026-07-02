@@ -45,6 +45,21 @@ const STATUS_CONFIG: Record<string, { ping: string; dot: string; text: string }>
     dot: 'bg-emerald-500',
     text: 'text-neutral-700',
   },
+  Fetched: {
+    ping: 'bg-emerald-400',
+    dot: 'bg-emerald-500',
+    text: 'text-neutral-700',
+  },
+  'Not Fetched': {
+    ping: 'bg-amber-400',
+    dot: 'bg-amber-500',
+    text: 'text-neutral-700',
+  },
+  Rejected: {
+    ping: 'bg-rose-400',
+    dot: 'bg-rose-500',
+    text: 'text-neutral-700',
+  },
   Inactive: {
     ping: 'bg-rose-400',
     dot: 'bg-rose-500',

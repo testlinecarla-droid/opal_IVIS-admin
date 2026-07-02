@@ -5,8 +5,8 @@ export function toCustomerListItem(row: ApiTransactionCustomer): CustomerListIte
   const vr = row.vehicleRecord;
   return {
     id: row.id,
-    name: row.customer_name,
-    phone: row.customer_phone_number,
+    name: row.owner_name,
+    phone: row.owner_phone_number,
     idNumber: row.id_number ?? '—',
     plate: vr?.plate_number ?? row.plate_number ?? '—',
     chassis: vr?.chassis_no ?? row.chassis_no ?? '—',

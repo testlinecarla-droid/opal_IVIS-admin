@@ -112,6 +112,10 @@ app/(dashboard)/<path>/page.tsx     → thin shell
 7. `app/(dashboard)/<path>/page.tsx` — thin shell
 8. `constants/routes.ts` — add `ROUTES.<KEY>` if new path
 
+## UI Conventions
+
+**Row actions — view is row-click, not an icon:** In DataTable lists, "View details" is triggered by clicking the row (`onRowClick` → open the detail drawer/modal). Do NOT add a separate eye/view icon in the Actions column. The Actions column holds only mutating actions (Edit, Delete, Convert, etc.), each with `e.stopPropagation()` so they don't also fire the row's view handler.
+
 ## Skills
 
 - `/nextjs-page` — create App Router page + feature component shell

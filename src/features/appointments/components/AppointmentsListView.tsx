@@ -20,6 +20,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import type { AppointmentListRow } from '@/features/appointments/types';
 import { AppointmentsListViewProps } from '@/types/appointment.interface';
+import { missingRequiredCustomerFields } from '@/features/appointments/requiredCustomerFields';
 
 export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
   rows,
@@ -87,12 +88,15 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
       enableSorting: false,
       enableHiding: false,
       cell: ({ row }) => {
-        const hasCustomer = !!row.raw.customer_id;
         const isConverted = row.raw.status === 'Converted';
+        // Required customer fields still missing (owner name/phone, driver
+        // name/phone, mulkiya) — a ROP-prefilled customer can exist yet be
+        // incomplete, so gate on completeness, not just customer_id presence.
+        const needsDetails = missingRequiredCustomerFields(row.raw.customer).length > 0;
 
         const actions = [];
-        // Step 1 — no customer yet: nudge the operator to fill customer details.
-        if (!hasCustomer) {
+        // Step 1 — required details missing: nudge the operator to fill them.
+        if (needsDetails) {
           actions.push({
             id: 'edit-customer',
             label: 'Add Customer Details',
@@ -100,7 +104,7 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
             onClick: () => onEditCustomer(row),
           });
         } else if (!isConverted) {
-          // Step 2 — customer filled, not yet converted: nudge convert-to-job.
+          // Step 2 — details complete, not yet converted: nudge convert-to-job.
           actions.push({
             id: 'convert',
             label: 'Convert to Job',

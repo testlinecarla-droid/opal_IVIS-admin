@@ -9,7 +9,7 @@ export interface ApiJob {
   id: string;
   job_id: number;
   status: JobStatus;
-  source: string;
+  appointment_id?: string | null;
   customer_id: string;
   vehicle_record_id: string;
   anpr_capture_id?: string | null;
@@ -24,40 +24,47 @@ export interface ApiJob {
   outfile_path?: string;
   started_at?: string | null;
   completed_at?: string | null;
-  driver_name?: string | null;
-  driver_phone?: string | null;
   invoice_no?: string | null;
   invoice_date?: string | null;
   test_results?: Record<string, unknown> | null;
   created_at: string;
   updated_at?: string;
+  /** Calculated payment (from configured charges, filtered by vehicle type) — included on create/get responses. */
+  pricing?: JobPricing | null;
+  appointment?: { id: string; booking_type?: string };
   customer?: {
     id: string;
-    name?: string;
-    customer_name?: string;
-    phone?: string;
+    owner_name?: string;
+    owner_phone_number?: string;
+    plate_number?: string;
     id_number?: string;
     chassis_no?: string;
     mulkiya_id?: string;
+    driver_name?: string;
+    driver_phone_number?: string;
   };
   vehicleRecord?: {
     id: string;
     plate_number?: string;
     chassis_no?: string;
     vehicle_type?: string;
-    make?: string;
-    model?: string;
+    vehicle_make?: string;
+    vehicle_model?: string;
   };
   centre?: { id: string; name: string; code?: string };
   center?: { id: string; name: string; code?: string };
   line?: { id: string; name: string; code?: string };
   adminPc?: { id: string; name?: string; code?: string };
   camera?: { id: string; name?: string; code?: string };
-  anprCapture?: { id: string; plate_number?: string };
+  anprCapture?: {
+    id: string;
+    plate_number?: string;
+    currentRopVerification?: { id: string; fetch_status?: string };
+  };
 }
 
 export interface CreateJobPayload {
-  source: string;
+  appointment_id?: string;
   customer_id: string;
   vehicle_record_id: string;
   status?: JobStatus;
@@ -89,7 +96,7 @@ export interface CreateWalkInJobPayload {
 }
 
 export type UpdateJobPayload = Partial<
-  Omit<CreateJobPayload, 'source' | 'customer_id' | 'vehicle_record_id'>
+  Omit<CreateJobPayload, 'customer_id' | 'vehicle_record_id'>
 > & {
   overall_result?: string | null;
   infile_name?: string;
@@ -98,8 +105,6 @@ export type UpdateJobPayload = Partial<
   outfile_path?: string;
   started_at?: string;
   completed_at?: string;
-  driver_name?: string;
-  driver_phone?: string;
   invoice_no?: string;
   invoice_date?: string;
 };
@@ -114,6 +119,7 @@ export interface JobPricing {
   grand_total: number;
   advance: number;
   payable: number;
+  next_payment_id: number;
 }
 
 export type JobListParams = TransactionListParams;

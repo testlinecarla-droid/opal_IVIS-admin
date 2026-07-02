@@ -79,7 +79,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
       {/* Form grid */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-bold text-gray-500 mb-1.5">Job ID (fetch job)</label>
+          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Job ID</label>
           <input
             type="text"
             readOnly
@@ -89,7 +89,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-gray-500 mb-1.5">Invoice ID</label>
+          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Invoice ID</label>
           <input
             type="text"
             readOnly
@@ -99,7 +99,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-gray-500 mb-1.5">Vehicle Number(fetch job)*</label>
+          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Vehicle Number *</label>
           <input
             type="text"
             readOnly
@@ -109,7 +109,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-gray-500 mb-1.5">Customer Name(fetch job)*</label>
+          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Customer Name *</label>
           <input
             type="text"
             readOnly
@@ -119,7 +119,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-gray-500 mb-1.5">Vehicle Type (fetch job) *</label>
+          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Vehicle Type *</label>
           <input
             type="text"
             readOnly
@@ -129,7 +129,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-gray-500 mb-1.5">Vehicle Category / Invoice Category(fetch from master)*</label>
+          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Vehicle Category *</label>
           <input
             type="text"
             readOnly
@@ -139,7 +139,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-gray-500 mb-1.5">Amount (OMR inc. vat)</label>
+          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Amount (OMR inc. vat)</label>
           <input
             type="text"
             readOnly
@@ -154,7 +154,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
       <div className="grid grid-cols-2 gap-6 items-start mt-2">
         {/* Type radio buttons */}
         <div>
-          <span className="block text-xs font-bold text-gray-500 mb-2.5">Type</span>
+          <span className="block text-xs font-semibold text-gray-700 mb-2.5">Type</span>
           <div className="flex items-center gap-6">
             <label className="flex items-center gap-2 cursor-pointer font-semibold text-sm text-gray-700">
               <input
@@ -181,7 +181,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
 
         {/* Mode cards */}
         <div>
-          <span className="block text-xs font-bold text-gray-500 mb-2.5">Mode</span>
+          <span className="block text-xs font-semibold text-gray-700 mb-2.5">Mode</span>
           <div className="flex items-center gap-3">
             {/* Cash */}
             <button

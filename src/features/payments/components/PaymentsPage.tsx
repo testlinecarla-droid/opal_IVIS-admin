@@ -129,8 +129,8 @@ const PaymentsPage: React.FC = () => {
     if (!customerId || !vehicleRecordId) {
       try {
         const customer = await customerTransactionService.create({
-          customer_name: customerName,
-          customer_phone_number: intake.customerPhone || '00000000',
+          owner_name: customerName,
+          owner_phone_number: intake.customerPhone || '00000000',
           plate_number: vehicleNumber,
         });
         customerId = customer.id;

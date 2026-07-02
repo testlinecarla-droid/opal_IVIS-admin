@@ -1,14 +1,17 @@
-import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Trash2 } from 'lucide-react';
-import { shouldShowApiErrorToast } from '@/lib/apiResponse';
+import React, { useEffect, useState } from 'react';
+
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
 import { PermissionGate } from '@/components/PermissionGate';
-import { PERMISSIONS } from '@/constants/permissions';
-import type { ColumnDef } from '@/types/ui.interfaces';
+
 import { useCustomers } from '../hooks/useCustomers';
+import { PERMISSIONS } from '@/constants/permissions';
+
 import { CustomerDrawer } from './CustomerDrawer';
+import type { ColumnDef } from '@/types/ui.interfaces';
+import { shouldShowApiErrorToast } from '@/lib/apiResponse';
 import { emptyCustomerForm, type CustomerFormState, type CustomerListItem } from '../types';
 
 const CustomersPage: React.FC = () => {
@@ -34,15 +37,15 @@ const CustomersPage: React.FC = () => {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.customer_name.trim() || !form.customer_phone_number.trim()) {
-      toast.error('Customer name and phone are required');
+    if (!form.owner_name.trim() || !form.owner_phone_number.trim()) {
+      toast.error('Owner name and phone are required');
       return;
     }
     const ok = await createCustomer({
-      customer_name: form.customer_name.trim(),
-      customer_phone_number: form.customer_phone_number.trim(),
-      owner_name: form.owner_name.trim() || undefined,
-      owner_phone_number: form.owner_phone_number.trim() || undefined,
+      owner_name: form.owner_name.trim(),
+      owner_phone_number: form.owner_phone_number.trim(),
+      driver_name: form.driver_name.trim() || undefined,
+      driver_phone_number: form.driver_phone_number.trim() || undefined,
       mulkiya_id: form.mulkiya_id.trim() || undefined,
       chassis_no: form.chassis_no.trim() || undefined,
       plate_number: form.plate_number.trim() || undefined,
@@ -76,6 +79,13 @@ const CustomersPage: React.FC = () => {
   // Define Columns Definition for reusable DataTable
   const columns: ColumnDef<CustomerListItem>[] = [
     {
+      id: 'idNumber',
+      header: 'ID Number',
+      accessorKey: 'idNumber',
+      cell: ({ value }) => <span className="text-[#475467] font-normal">{value}</span>,
+      enableSorting: true,
+    },
+    {
       id: 'customer',
       header: 'Customer',
       accessorKey: 'name',
@@ -99,13 +109,6 @@ const CustomersPage: React.FC = () => {
       header: 'Phone',
       accessorKey: 'phone',
       cell: ({ value }) => <span className="text-[#475467] font-medium">{value}</span>,
-      enableSorting: true,
-    },
-    {
-      id: 'idNumber',
-      header: 'ID Number',
-      accessorKey: 'idNumber',
-      cell: ({ value }) => <span className="text-[#475467] font-normal">{value}</span>,
       enableSorting: true,
     },
     {

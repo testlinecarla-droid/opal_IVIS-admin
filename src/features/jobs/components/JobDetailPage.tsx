@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import tickImg from '@/assets/icons/tick_img.svg';
 import { jobService } from '@/features/jobs/api/jobs.api';
+import { customerTransactionService } from '@/features/customers/api/customers.api';
 import { masterService } from '@/features/masters/api/masters.api';
 import type { ApiCharge } from '@/types/charge.interface';
 import type { JobPricing } from '@/types/job.interface';
@@ -14,8 +15,6 @@ import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
 import { ROUTES } from '@/constants/routes';
 import { DataTable } from '@/components/ui/DataTable';
 import { JobPaymentForm } from '@/features/jobs/components/JobPaymentForm';
-import { ChevronDown, Plus } from 'lucide-react';
-import { RequiredStar } from '@/components/ui/SideDrawer';
 
 interface PaymentRow { paymentId: string; payDate: string; paymentType: string; charges: string; vat: string; grandTotal: string; }
 
@@ -61,39 +60,11 @@ const JobDetailPage: React.FC = () => {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
 
 
-  // Customer picker — populated from the job's linked customer on load.
-  const [customers, setCustomers] = useState<{ name: string; contact: string; id: string }[]>([]);
+  // Customer + driver fields — prefilled from the job's linked customer on load.
   const [customerName, setCustomerName] = useState('');
-  const [isCustomerDropdownOpen, setIsCustomerDropdownOpen] = useState(false);
   const [customerContact, setCustomerContact] = useState('');
   const [driverName, setDriverName] = useState('');
-  const [isDriverDropdownOpen, setIsDriverDropdownOpen] = useState(false);
   const [driverContact, setDriverContact] = useState('');
-
-  // Modal State for new customer creation
-  const [showAddCustomerModal, setShowAddCustomerModal] = useState(false);
-  const [newCustomerName, setNewCustomerName] = useState('');
-  const [newCustomerContact, setNewCustomerContact] = useState('');
-  const [newCustomerId, setNewCustomerId] = useState('');
-
-  const handleAddCustomerSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newCustomerName.trim()) {
-      toast.error('Customer name is required');
-      return;
-    }
-    const newCust = {
-      name: newCustomerName.trim(),
-      contact: newCustomerContact.trim(),
-      id: newCustomerId.trim(),
-    };
-    
-    setCustomers((prev) => [...prev, newCust]);
-    setCustomerName(newCust.name);
-    setCustomerContact(newCust.contact);
-    setShowAddCustomerModal(false);
-    toast.success('Customer added successfully');
-  };
 
   const [vehicleType, setVehicleType] = useState('');
   const [selectedChargeId, setSelectedChargeId] = useState('');
@@ -131,6 +102,27 @@ const JobDetailPage: React.FC = () => {
     return displayCharges.find((c: ApiCharge) => c.id === selectedChargeId) || displayCharges[0];
   }, [selectedChargeId, displayCharges]);
 
+  // Human label for a charge's category (legacy label, else weight/engine range).
+  const chargeCategoryLabel = (c?: ApiCharge): string => {
+    if (!c) return '—';
+    if (c.category) return c.category;
+    const cc = c.chargeCategory;
+    return cc ? [cc.vehicle_weight, cc.engine_capacity].filter(Boolean).join(' – ') || '—' : '—';
+  };
+
+  // Invoice category — resolved from the charge configured for this job (matched
+  // by the mapped charge_category_id, then vehicle type). Read-only.
+  const vehicleCategoryLabel = useMemo(() => {
+    const byCategory = pricing?.charge_category_id
+      ? displayCharges.find((c: ApiCharge) => c.charge_category_id === pricing.charge_category_id)
+      : undefined;
+    const byType = displayCharges.find(
+      (c: ApiCharge) => (c.vehicle_type || '').toLowerCase() === (vehicleType || '').toLowerCase(),
+    );
+    return chargeCategoryLabel(byCategory ?? byType ?? selectedCharge);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayCharges, vehicleType, selectedCharge, pricing]);
+
   // Real pricing from the backend (charges master). Falls back to the mock
   // selectedCharge for dummy/unloaded jobs.
   const chargeMissing = pricing?.charge_missing ?? false;
@@ -140,6 +132,10 @@ const JobDetailPage: React.FC = () => {
   const grandTotal = Number(pricing && !chargeMissing ? pricing.grand_total : (selectedCharge?.grand_total ?? 0));
 
   const advanceAmount = pricing ? pricing.advance : 0;
+  const nextPaymentId = pricing?.next_payment_id ?? 0;
+  // Booking type comes from the linked appointment; jobs created directly via
+  // intake have no appointment and are treated as walk-ins.
+  const isWalkIn = /walk/i.test(job?.raw?.appointment?.booking_type ?? 'Walk-in');
 
   const payableAmount = pricing ? pricing.payable : Math.max(0, grandTotal - advanceAmount);
 
@@ -168,7 +164,30 @@ const JobDetailPage: React.FC = () => {
       },
     ];
   }, [advanceAmount, vatPercent]);
-  const paymentRows: PaymentRow[] = [];
+  // Payment Info — preview of the payment that will be generated for this job.
+  // Shows the next payment id and, for walk-ins, the charges to be collected.
+  const paymentRows = useMemo<PaymentRow[]>(() => {
+    if (chargeMissing || grandTotal <= 0) return [];
+    const baseCharges = centerCharges + ropCharges;
+    const vatVal = Math.max(0, grandTotal - baseCharges);
+    return [
+      {
+        paymentId: nextPaymentId ? `#${nextPaymentId}` : '—',
+        payDate: '—',
+        paymentType: isWalkIn ? 'Walk-in' : '—',
+        charges: baseCharges.toFixed(3),
+        vat: vatVal.toFixed(3),
+        grandTotal: grandTotal.toFixed(3),
+      },
+    ];
+  }, [chargeMissing, grandTotal, centerCharges, ropCharges, nextPaymentId, isWalkIn]);
+
+  // Created stage requires customer + driver details before advancing.
+  const createdComplete =
+    customerName.trim().length > 0 &&
+    customerContact.trim().length > 0 &&
+    driverName.trim().length > 0 &&
+    driverContact.trim().length > 0;
 
   const loadJobDetail = async (jobId: string) => {
     setLoading(true);
@@ -178,23 +197,24 @@ const JobDetailPage: React.FC = () => {
       const mapped = toJobDetailView(data);
       setJob(mapped);
 
-      // Prefill driver + customer fields from the job (Created stage).
-      setDriverName(data.driver_name ?? '');
-      setDriverContact(data.driver_phone ?? '');
-      const custName = data.customer?.customer_name ?? data.customer?.name ?? '';
+      // Prefill owner + driver fields — all stored on the customer.
+      setDriverName(data.customer?.driver_name ?? '');
+      setDriverContact(data.customer?.driver_phone_number ?? '');
+      const custName = data.customer?.owner_name ?? '';
+      const custPhone = data.customer?.owner_phone_number ?? '';
       setCustomerName(custName);
-      setCustomerContact(data.customer?.phone ?? '');
-      setCustomers(
-        data.customer
-          ? [{ name: custName, contact: data.customer.phone ?? '', id: data.customer.id_number ?? '' }]
-          : [],
-      );
+      setCustomerContact(custPhone);
 
-      // Resolve invoice pricing from the charges master.
-      try {
-        setPricing(await jobService.getPricing(jobId));
-      } catch {
-        setPricing(null);
+      // Pricing is included inline on the job response (calculated from the
+      // configured charges by vehicle type). Fall back to the pricing endpoint.
+      if (data.pricing) {
+        setPricing(data.pricing);
+      } else {
+        try {
+          setPricing(await jobService.getPricing(jobId));
+        } catch {
+          setPricing(null);
+        }
       }
 
       // Always default to Step 1 (Created) on detail page load
@@ -212,13 +232,17 @@ const JobDetailPage: React.FC = () => {
     }
   }, [id]);
 
-  // Created stage → save driver details, then advance to Invoice Details.
+  // Created stage → save customer + driver details onto the customer record,
+  // then advance to Invoice Details.
   const handleCreatedNext = async (): Promise<void> => {
-    if (id && job && !id.startsWith('dummy-')) {
+    const linkedCustomerId = job?.raw.customer?.id;
+    if (id && job && !id.startsWith('dummy-') && linkedCustomerId) {
       try {
-        await jobService.update(id, {
+        await customerTransactionService.update(linkedCustomerId, {
+          owner_name: customerName.trim() || undefined,
+          owner_phone_number: customerContact.trim() || undefined,
           driver_name: driverName.trim() || undefined,
-          driver_phone: driverContact.trim() || undefined,
+          driver_phone_number: driverContact.trim() || undefined,
         });
       } catch (err) {
         toast.error(getApiErrorMessage(err, 'Failed to save details'));
@@ -301,48 +325,43 @@ const JobDetailPage: React.FC = () => {
   const jobLabel = job.displayId;
   const invoiceId = job.displayId.replace('#', '').replace('J', 'JO') + '-INV01';
   const invoiceDate = '11 May 2026';
-  const customerPhone = job.raw.customer?.phone || '+968 91000000';
-  const customerId = job.raw.customer?.id_number || 'ID20000000';
-  const vin = job.raw.vehicleRecord?.chassis_no || 'JT2BF22K0W0123456';
-  const mulkiyaId = '00093 0394';
-  const brandModel = job.raw.vehicleRecord?.make && job.raw.vehicleRecord?.model
-    ? `${job.raw.vehicleRecord.make} ${job.raw.vehicleRecord.model}`
-    : 'Toyota Corolla';
+  const cust = job.raw.customer;
+  const vr = job.raw.vehicleRecord;
+  const customerId = cust?.id_number || '—';
+  const vin = vr?.chassis_no || '—';
+  const mulkiyaId = cust?.mulkiya_id || '—';
+  const brandModel = [vr?.vehicle_make, vr?.vehicle_model].filter(Boolean).join(' ') || '—';
 
   return (
     <div className="flex flex-col gap-6 text-gray-900" style={{ marginLeft: '20px', marginRight: '20px', marginTop: '10px' }}>
 
-      {/* Breadcrumb Navigation */}
-      <div className="flex items-center gap-2.5 text-sm font-medium text-gray-500">
-        <button
-          onClick={() => navigate(ROUTES.JOB_MANAGEMENT)}
-          className="hover:text-gray-900 transition-colors bg-transparent border-none cursor-pointer p-0 font-medium text-sm"
-        >
-          Job Management
-        </button>
-        <span>&gt;</span>
-        <div className="flex items-center gap-1.5 text-gray-900 cursor-pointer">
-          <span>{jobLabel}</span>
-          <svg className="w-3.5 h-3.5 text-gray-600" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
-        </div>
-      </div>
-
       {/* Header Block */}
       <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-[26px] font-bold text-gray-900 tracking-tight leading-none">
-            Job - {jobLabel}
-          </h1>
-          <p className="text-sm text-gray-500 mt-1.5 font-semibold">
-            {`${job.vehicle} • ${job.center} • ${job.line}`}
-          </p>
+        <div className="flex items-center gap-3.5">
+          <button
+            onClick={() => navigate(ROUTES.JOB_MANAGEMENT)}
+            className="p-2.5 flex items-center justify-center rounded-xl bg-white border border-neutral-200 text-[#475467] hover:text-[#101828] hover:bg-neutral-50 active:bg-neutral-100 transition-all cursor-pointer shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
+            title="Back to Job Management"
+          >
+            <svg className="w-5 h-5 stroke-[2.2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+          </button>
+          <div>
+            <h1 className="text-[26px] font-bold text-gray-900 tracking-tight leading-none">
+              Job - {jobLabel}
+            </h1>
+            <p className="text-sm text-gray-500 mt-1.5 font-semibold">
+              {`${job.vehicle} • ${job.center} • ${job.line}`}
+            </p>
+          </div>
         </div>
         {currentStep === 1 && (
           <button
             onClick={() => void handleCreatedNext()}
-            className="bg-[#111827] text-white w-40 py-2.5 rounded-lg text-sm font-semibold hover:bg-gray-800 transition-colors shadow-sm cursor-pointer text-center"
+            disabled={!createdComplete}
+            title={createdComplete ? undefined : 'Fill all customer and driver details to continue'}
+            className="bg-[#111827] text-white w-40 py-2.5 rounded-lg text-sm font-semibold hover:bg-gray-800 transition-colors shadow-sm cursor-pointer text-center disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#111827]"
           >
             Next
           </button>
@@ -353,10 +372,9 @@ const JobDetailPage: React.FC = () => {
       {/* Stepper progress indicator with Actions on the right */}
       <div className="flex items-center justify-between gap-4 w-full">
         <div className="max-w-150 flex-1 flex rounded-lg border border-[#D0D5DD] overflow-hidden bg-white select-none">
-          {/* Step 1: Created */}
+          {/* Step 1: Created (display-only — navigation is via the action buttons) */}
           <div
-            onClick={() => setCurrentStep(1)}
-            className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 border-r border-[#D0D5DD] text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${currentStep >= 1
+            className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 border-r border-[#D0D5DD] text-xs font-bold transition-all cursor-default whitespace-nowrap ${currentStep >= 1
               ? 'bg-[#ECFDF5] text-[#15803D] hover:bg-[#D1FAE5]'
               : 'bg-white text-[#344054] hover:bg-gray-50'
               }`}
@@ -374,8 +392,7 @@ const JobDetailPage: React.FC = () => {
 
           {/* Step 2: Invoice Details */}
           <div
-            onClick={() => setCurrentStep(2)}
-            className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 border-r border-[#D0D5DD] text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${currentStep >= 2
+            className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 border-r border-[#D0D5DD] text-xs font-bold transition-all cursor-default whitespace-nowrap ${currentStep >= 2
               ? 'bg-[#ECFDF5] text-[#15803D] hover:bg-[#D1FAE5]'
               : 'bg-white text-[#344054] hover:bg-gray-50'
               }`}
@@ -393,8 +410,7 @@ const JobDetailPage: React.FC = () => {
 
           {/* Step 3: Payment */}
           <div
-            onClick={() => setCurrentStep(3)}
-            className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 border-r border-[#D0D5DD] text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${currentStep >= 3
+            className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 border-r border-[#D0D5DD] text-xs font-bold transition-all cursor-default whitespace-nowrap ${currentStep >= 3
               ? 'bg-[#ECFDF5] text-[#15803D] hover:bg-[#D1FAE5]'
               : 'bg-white text-[#344054] hover:bg-gray-50'
               }`}
@@ -412,8 +428,7 @@ const JobDetailPage: React.FC = () => {
 
           {/* Step 4: Test & Submit */}
           <div
-            onClick={() => setCurrentStep(4)}
-            className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${currentStep >= 4
+            className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 text-xs font-bold transition-all cursor-default whitespace-nowrap ${currentStep >= 4
               ? 'bg-[#ECFDF5] text-[#15803D] hover:bg-[#D1FAE5]'
               : 'bg-white text-[#344054] hover:bg-gray-50'
               }`}
@@ -469,77 +484,22 @@ const JobDetailPage: React.FC = () => {
         )}
       </div>
 
-      {/* Form fields (Only visible in Step 1) */}
+      {/* Form fields (Only visible in Step 1) — single row, compact widths.
+          Values are prefilled from the customer; edits are saved back to it. */}
       {currentStep === 1 && (
-        <div className="grid grid-cols-2 gap-4 max-w-250 mb-4">
-          <div className="relative">
-            <label className="block text-xs font-bold text-gray-600 mb-1.5">Customer Name</label>
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1 flex items-center">
-                <input
-                  type="text"
-                  value={customerName}
-                  placeholder="Select or enter customer name"
-                  onChange={(e) => {
-                    setCustomerName(e.target.value);
-                    setIsCustomerDropdownOpen(true);
-                  }}
-                  onFocus={() => setIsCustomerDropdownOpen(true)}
-                  className="w-full bg-white border border-[#D0D5DD] rounded-lg pl-3.5 pr-10 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-400 font-semibold"
-                />
-                <ChevronDown 
-                  onClick={() => setIsCustomerDropdownOpen(!isCustomerDropdownOpen)}
-                  className={`absolute right-3 w-4 h-4 text-gray-500 transition-transform duration-200 cursor-pointer ${isCustomerDropdownOpen ? 'rotate-180' : ''}`} 
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setNewCustomerName('');
-                  setNewCustomerContact('');
-                  setNewCustomerId('');
-                  setShowAddCustomerModal(true);
-                }}
-                className="flex items-center justify-center p-3 bg-[#111827] text-white hover:bg-gray-800 rounded-lg transition-colors cursor-pointer shrink-0 shadow-sm"
-                title="Add Customer"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
-            
-            {isCustomerDropdownOpen && (
-              <>
-                <div 
-                  className="fixed inset-0 z-10" 
-                  onClick={() => setIsCustomerDropdownOpen(false)}
-                ></div>
-                <div className="absolute z-20 w-full mt-1.5 bg-white border border-gray-200 rounded-xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.1)] py-1.5 overflow-hidden transform origin-top animate-in fade-in slide-in-from-top-2 duration-200 max-h-60 overflow-y-auto">
-                  {customers
-                    .filter((c) => (c.name ?? '').toLowerCase().includes((customerName ?? '').toLowerCase()))
-                    .map((c) => (
-                      <div
-                        key={c.name}
-                        onClick={() => {
-                          setCustomerName(c.name);
-                          setCustomerContact(c.contact);
-                          setIsCustomerDropdownOpen(false);
-                        }}
-                        className="px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-100 cursor-pointer transition-colors flex items-center justify-between"
-                      >
-                        <span className="text-gray-700">{c.name}</span>
-                        {customerName === c.name && (
-                          <svg className="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                          </svg>
-                        )}
-                      </div>
-                    ))}
-                </div>
-              </>
-            )}
+        <div className="grid grid-cols-4 gap-3 mb-4">
+          <div>
+            <label className="block text-xs font-bold text-gray-600 mb-1.5">Customer / Owner Name</label>
+            <input
+              type="text"
+              value={customerName}
+              placeholder="Enter name"
+              onChange={(e) => setCustomerName(e.target.value)}
+              className="w-full bg-white border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-400 font-semibold"
+            />
           </div>
           <div>
-            <label className="block text-xs font-bold text-gray-600 mb-1.5">Customer Contact No</label>
+            <label className="block text-xs font-bold text-gray-600 mb-1.5">Customer / Owner Phone Number</label>
             <input
               type="text"
               placeholder="Enter"
@@ -548,58 +508,18 @@ const JobDetailPage: React.FC = () => {
               className="w-full bg-white border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-400 font-semibold"
             />
           </div>
-          <div className="relative">
+          <div>
             <label className="block text-xs font-bold text-gray-600 mb-1.5">Driver Name</label>
-            <div className="relative flex items-center">
-              <input
-                type="text"
-                value={driverName}
-                placeholder="Select or enter driver name"
-                onChange={(e) => {
-                  setDriverName(e.target.value);
-                  setIsDriverDropdownOpen(true);
-                }}
-                onFocus={() => setIsDriverDropdownOpen(true)}
-                className="w-full bg-white border border-[#D0D5DD] rounded-lg pl-3.5 pr-10 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-400 font-semibold"
-              />
-              <ChevronDown 
-                onClick={() => setIsDriverDropdownOpen(!isDriverDropdownOpen)}
-                className={`absolute right-3 w-4 h-4 text-gray-500 transition-transform duration-200 cursor-pointer ${isDriverDropdownOpen ? 'rotate-180' : ''}`} 
-              />
-            </div>
-            
-            {isDriverDropdownOpen && (
-              <>
-                <div 
-                  className="fixed inset-0 z-10" 
-                  onClick={() => setIsDriverDropdownOpen(false)}
-                ></div>
-                <div className="absolute z-20 w-full mt-1.5 bg-white border border-gray-200 rounded-xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.1)] py-1.5 overflow-hidden transform origin-top animate-in fade-in slide-in-from-top-2 duration-200">
-                  {['John', 'Smith']
-                    .filter((option) => option.toLowerCase().includes(driverName.toLowerCase()))
-                    .map((option) => (
-                      <div
-                        key={option}
-                        onClick={() => {
-                          setDriverName(option);
-                          setIsDriverDropdownOpen(false);
-                        }}
-                        className="px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-100 cursor-pointer transition-colors flex items-center justify-between"
-                      >
-                        {option}
-                        {driverName === option && (
-                          <svg className="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                          </svg>
-                        )}
-                      </div>
-                    ))}
-                </div>
-              </>
-            )}
+            <input
+              type="text"
+              value={driverName}
+              placeholder="Enter driver name"
+              onChange={(e) => setDriverName(e.target.value)}
+              className="w-full bg-white border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-400 font-semibold"
+            />
           </div>
           <div>
-            <label className="block text-xs font-bold text-gray-600 mb-1.5">Driver Contact No</label>
+            <label className="block text-xs font-bold text-gray-600 mb-1.5">Driver Phone</label>
             <input
               type="text"
               placeholder="Enter"
@@ -615,6 +535,8 @@ const JobDetailPage: React.FC = () => {
       <div className="flex flex-col gap-5 w-full">
         {currentStep === 1 && (
           <>
+            {/* Info cards — 2 per row on wide screens, stacked on small */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
             {/* Card 1: Job Info */}
             <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
               <div className="px-5 py-3 border-b border-gray-100 bg-[#F9FAFB]">
@@ -651,20 +573,20 @@ const JobDetailPage: React.FC = () => {
                   <span className="text-gray-900 font-bold">{job.vehicle}</span>
                 </div>
                 <div className="px-5 py-3 flex justify-between items-center text-sm">
-                  <span className="text-gray-500 font-medium">VIN</span>
-                  <span className="text-gray-900 font-bold">JT2BF22K0W0123456</span>
+                  <span className="text-gray-500 font-medium">VIN / Chassis No</span>
+                  <span className="text-gray-900 font-bold">{vin}</span>
                 </div>
                 <div className="px-5 py-3 flex justify-between items-center text-sm">
                   <span className="text-gray-500 font-medium">Type / Category</span>
-                  <span className="text-gray-900 font-bold">Sedan</span>
+                  <span className="text-gray-900 font-bold">{vehicleType || '—'}</span>
                 </div>
                 <div className="px-5 py-3 flex justify-between items-center text-sm">
                   <span className="text-gray-500 font-medium">Mulkiya Id</span>
-                  <span className="text-gray-900 font-bold">Toyota Corolla</span>
+                  <span className="text-gray-900 font-bold">{mulkiyaId}</span>
                 </div>
                 <div className="px-5 py-3 flex justify-between items-center text-sm">
                   <span className="text-gray-500 font-medium">Brand / Model</span>
-                  <span className="text-gray-900 font-bold">Toyota Corolla</span>
+                  <span className="text-gray-900 font-bold">{brandModel}</span>
                 </div>
               </div>
             </div>
@@ -676,21 +598,27 @@ const JobDetailPage: React.FC = () => {
               </div>
               <div className="divide-y divide-gray-100">
                 <div className="px-5 py-3 flex justify-between items-center text-sm">
-                  <span className="text-gray-500 font-medium">Name</span>
-                  <span className="text-gray-900 font-bold">{job.customer}</span>
+                  <span className="text-gray-500 font-medium">Owner Name</span>
+                  <span className="text-gray-900 font-bold">{customerName || '—'}</span>
                 </div>
                 <div className="px-5 py-3 flex justify-between items-center text-sm">
-                  <span className="text-gray-500 font-medium">Phone</span>
-                  <span className="text-gray-900 font-bold">+986 91000000</span>
+                  <span className="text-gray-500 font-medium">Owner Phone</span>
+                  <span className="text-gray-900 font-bold">{customerContact || '—'}</span>
                 </div>
                 <div className="px-5 py-3 flex justify-between items-center text-sm">
-                  <span className="text-gray-500 font-medium">ID Number</span>
-                  <span className="text-gray-900 font-bold">ID20000000</span>
+                  <span className="text-gray-500 font-medium">Driver Name</span>
+                  <span className="text-gray-900 font-bold">{driverName || '—'}</span>
+                </div>
+                <div className="px-5 py-3 flex justify-between items-center text-sm">
+                  <span className="text-gray-500 font-medium">Driver Phone</span>
+                  <span className="text-gray-900 font-bold">{driverContact || '—'}</span>
                 </div>
               </div>
             </div>
+            </div>
 
-            {/* Advance Amount Info Table Card */}
+            {/* Advance Amount Info — always shown. Walk-ins have no online advance,
+                so the table renders empty (advance comes from the online API only). */}
             <div className="flex flex-col gap-3">
               <h3 className="text-[15px] font-bold text-gray-900 text-left px-1">Advance Amount Info</h3>
               <DataTable
@@ -719,7 +647,7 @@ const JobDetailPage: React.FC = () => {
             job={job}
             invoiceId={invoiceId}
             vehicleType={vehicleType}
-            vehicleCategory={selectedCharge?.category || ''}
+            vehicleCategory={vehicleCategoryLabel}
             amount={payableAmount.toFixed(3)}
             onCancel={() => setCurrentStep(2)}
             onSuccess={() => void handleStartTest()}
@@ -756,7 +684,7 @@ const JobDetailPage: React.FC = () => {
                 </div>
                 <div className="px-5 py-3 flex justify-between items-center text-sm">
                   <span className="text-gray-500 font-semibold">Phone</span>
-                  <span className="text-gray-900 font-bold">{customerPhone}</span>
+                  <span className="text-gray-900 font-bold">{customerContact || '—'}</span>
                 </div>
                 <div className="px-5 py-3 flex justify-between items-center text-sm">
                   <span className="text-gray-500 font-semibold">ID Number</span>
@@ -785,32 +713,13 @@ const JobDetailPage: React.FC = () => {
                   <span className="text-gray-500 font-semibold">Brand / Model</span>
                   <span className="text-gray-900 font-bold">{brandModel}</span>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4 pt-2">
-                <div>
-                  <label className="block text-xs font-bold text-gray-500 mb-1.5">Vehicle Type (fetch job) <RequiredStar /></label>
-                  <input
-                    type="text"
-                    placeholder="Enter"
-                    value={vehicleType}
-                    onChange={(e) => setVehicleType(e.target.value)}
-                    className="w-full bg-white border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-400 font-semibold"
-                  />
+                <div className="py-3 flex justify-between items-center text-sm">
+                  <span className="text-gray-500 font-semibold">Vehicle Type</span>
+                  <span className="text-gray-900 font-bold">{vehicleType || '—'}</span>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-500 mb-1.5">Vehicle Category / Invoice Category (fetch from master) <RequiredStar /></label>
-                  <select
-                    value={selectedChargeId}
-                    onChange={(e) => setSelectedChargeId(e.target.value)}
-                    className="w-full bg-white border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-400 font-semibold cursor-pointer"
-                  >
-                    {displayCharges.map((c: ApiCharge) => (
-                      <option key={c.id} value={c.id}>
-                        {c.category}
-                      </option>
-                    ))}
-                  </select>
+                <div className="py-3 flex justify-between items-center text-sm">
+                  <span className="text-gray-500 font-semibold">Vehicle Category</span>
+                  <span className="text-gray-900 font-bold">{vehicleCategoryLabel}</span>
                 </div>
               </div>
             </div>
@@ -888,33 +797,6 @@ const JobDetailPage: React.FC = () => {
                 Add the charge before proceeding — the payable amount is shown as 0.
               </div>
             )}
-
-            {/* Bottom Actions Bar */}
-            <div className="flex justify-end gap-3 w-full mt-2">
-              <button
-                onClick={() => toast('Printing invoice...')}
-                className="px-6 py-2 border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
-              >
-                Print
-              </button>
-              {payableAmount > 0 ? (
-                <button
-                  onClick={() => setCurrentStep(3)}
-                  disabled={chargeMissing}
-                  className="px-6 py-2 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Proceed to Payment
-                </button>
-              ) : (
-                <button
-                  onClick={() => void handleStartTest()}
-                  disabled={chargeMissing}
-                  className="px-6 py-2 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Start Test
-                </button>
-              )}
-            </div>
           </>
         )}
 
@@ -1177,82 +1059,6 @@ const JobDetailPage: React.FC = () => {
           </>
         )}
       </div>
-
-      {/* Add Customer Modal */}
-      {showAddCustomerModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm transition-all duration-300">
-          <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl border border-gray-100 transform transition-transform duration-300 scale-100">
-            <div className="flex justify-between items-center border-b border-gray-100 pb-4 mb-4">
-              <h2 className="text-lg font-bold text-gray-900">Add New Customer</h2>
-              <button 
-                type="button"
-                onClick={() => setShowAddCustomerModal(false)}
-                className="text-gray-400 hover:text-gray-600 transition-colors p-1 rounded-full hover:bg-gray-100 cursor-pointer"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            
-            <form onSubmit={handleAddCustomerSubmit} className="space-y-4 text-left">
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1.5">
-                  Customer Name <RequiredStar />
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newCustomerName}
-                  onChange={(e) => setNewCustomerName(e.target.value)}
-                  placeholder="Enter customer name"
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:border-gray-400 font-semibold"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1.5">
-                  Contact Number
-                </label>
-                <input
-                  type="text"
-                  value={newCustomerContact}
-                  onChange={(e) => setNewCustomerContact(e.target.value)}
-                  placeholder="e.g. +968 91000000"
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:border-gray-400 font-semibold"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1.5">
-                  ID Number
-                </label>
-                <input
-                  type="text"
-                  value={newCustomerId}
-                  onChange={(e) => setNewCustomerId(e.target.value)}
-                  placeholder="e.g. ID20000000"
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-900 focus:outline-none focus:border-gray-400 font-semibold"
-                />
-              </div>
-              
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddCustomerModal(false)}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
-                >
-                  Add Customer
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
