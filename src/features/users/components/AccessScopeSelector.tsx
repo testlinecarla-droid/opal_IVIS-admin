@@ -23,25 +23,25 @@ const OPTIONS: {
   desc: string;
   value: RoleScopeValue;
 }[] = [
-  {
-    type: 'super_admin',
-    title: 'Super Admin',
-    desc: 'All centres and modules',
-    value: { access_scope: 'global', is_center_admin: false },
-  },
-  {
-    type: 'centre_admin',
-    title: 'Centre Admin',
-    desc: 'Manages one assigned centre',
-    value: { access_scope: 'centre', is_center_admin: true },
-  },
-  {
-    type: 'centre_user',
-    title: 'Centre User',
-    desc: 'Operates within one centre',
-    value: { access_scope: 'centre', is_center_admin: false },
-  },
-];
+    {
+      type: 'super_admin',
+      title: 'Super Admin',
+      desc: 'All centres and modules',
+      value: { access_scope: 'global', is_center_admin: false },
+    },
+    {
+      type: 'centre_admin',
+      title: 'Centre Admin',
+      desc: 'Manages one assigned centre',
+      value: { access_scope: 'centre', is_center_admin: true },
+    },
+    {
+      type: 'centre_user',
+      title: 'Centre User',
+      desc: 'Operates within one centre',
+      value: { access_scope: 'centre', is_center_admin: false },
+    },
+  ];
 
 function resolveType(value: RoleScopeValue): RoleType {
   if (value.access_scope === 'global') return 'super_admin';
@@ -71,11 +71,10 @@ export const AccessScopeSelector: React.FC<AccessScopeSelectorProps> = ({
               key={opt.type}
               type="button"
               onClick={() => onChange(opt.value)}
-              className={`flex flex-col items-start rounded-lg border px-3 py-2.5 text-left transition-all cursor-pointer ${
-                active
-                  ? 'border-[#101828] bg-[#101828]/[0.04] ring-1 ring-[#101828]'
+              className={`flex flex-col items-start rounded-lg border px-3 py-2.5 text-left transition-all cursor-pointer ${active
+                  ? 'border-[#101828] bg-[#101828]/4 ring-1 ring-[#101828]'
                   : 'border-slate-200 hover:border-slate-300'
-              }`}
+                }`}
             >
               <span className="text-[13px] font-semibold text-slate-800">{opt.title}</span>
               <span className="text-[11.5px] leading-tight text-slate-500 mt-0.5">{opt.desc}</span>
