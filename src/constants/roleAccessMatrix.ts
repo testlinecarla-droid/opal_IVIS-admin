@@ -96,7 +96,7 @@ export const MODULE_PERMISSION_MAP: Record<string, FlatModulePermissionMap | Sub
   dashboard:         { view: ['DASHBOARD_VIEW'],    create: [],                  edit: [] },
   job_management:    { view: ['JOBS_VIEW'],          create: ['JOBS_CREATE'],     edit: ['JOBS_UPSERT', 'JOBS_DELETE'] },
   reports_analytics: { view: ['REPORTS_VIEW'],       create: [],                  edit: [] },
-  configuration:     { view: ['CONFIGURATION_VIEW'], create: [],                  edit: [] },
+  configuration:     { view: ['CONFIGURATION_VIEW'], create: ['CONFIGURATION_UPSERT'], edit: ['CONFIGURATION_UPSERT'] },
 
   // Submodule modules
   appointments: {

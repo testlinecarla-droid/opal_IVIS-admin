@@ -9,6 +9,8 @@ export interface ApiLine {
   centre?: ApiCentre;
   display_order: number;
   description?: string;
+  in_file_path?: string | null;
+  out_file_path?: string | null;
   status: 'Active' | 'Inactive';
   created_by?: string;
   created_at: string;
@@ -30,6 +32,8 @@ export interface UpdateLinePayload {
   centre_id?: string;
   display_order?: number;
   description?: string;
+  in_file_path?: string;
+  out_file_path?: string;
   status?: 'Active' | 'Inactive';
 }
 

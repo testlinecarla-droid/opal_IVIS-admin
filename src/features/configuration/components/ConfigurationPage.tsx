@@ -17,12 +17,16 @@ const CentreSetupForm: React.FC = () => {
     { id: string; name: string; in_file_path: string; out_file_path: string }[]
   >([]);
   const [savingPcId, setSavingPcId] = useState<string | null>(null);
-  const [lineRows, setLineRows] = useState([1]);
-  const [cameraRows, setCameraRows] = useState([1]);
+  const [lineConfigs, setLineConfigs] = useState<
+    { id: string; name: string; code: string; in_file_path: string; out_file_path: string }[]
+  >([]);
+  const [savingLineId, setSavingLineId] = useState<string | null>(null);
+  const [cameraConfigs, setCameraConfigs] = useState<
+    { id: string; name: string; code: string; ftp_directory: string }[]
+  >([]);
+  const [savingCameraId, setSavingCameraId] = useState<string | null>(null);
   const [centreOptions, setCentreOptions] = useState<{ id: string; name: string; code: string }[]>([]);
-  const [lineOptions, setLineOptions] = useState<{ id: string; name: string }[]>([]);
   const [selectedCenterId, setSelectedCenterId] = useState('');
-  const [lineSelections, setLineSelections] = useState<Record<number, string>>({});
 
   // Per-centre configuration (sync mode, redo test, auto-close, payment, hours).
   const [configForm, setConfigForm] = useState<ConfigurationFormState>(emptyConfigurationForm);
@@ -173,44 +177,118 @@ const CentreSetupForm: React.FC = () => {
     }
   };
 
+  // Load the selected centre's lines (with their IN/OUT folder paths).
   useEffect(() => {
     const fetchLines = async () => {
       if (!selectedCenterId) {
-        setLineOptions([]);
-        setLineSelections({});
+        setLineConfigs([]);
         return;
       }
-
       try {
         const response = await masterService.lines.getAll({
           nonPaginated: true,
           centre_id: selectedCenterId,
         });
-        setLineOptions(
+        setLineConfigs(
           response.data
             .filter((l) => l.status === 'Active')
-            .map((l) => ({ id: l.id, name: l.name })),
+            .map((l) => ({
+              id: l.id,
+              name: l.name,
+              code: l.code,
+              in_file_path: l.in_file_path ?? '',
+              out_file_path: l.out_file_path ?? '',
+            })),
         );
-        setLineSelections({});
       } catch (err) {
         console.error('Failed to load lines:', err);
-        setLineOptions([]);
+        setLineConfigs([]);
       }
     };
-
     void fetchLines();
   }, [selectedCenterId]);
+
+  const updateLineConfig = (
+    lineId: string,
+    field: 'in_file_path' | 'out_file_path',
+    value: string,
+  ) => {
+    setLineConfigs((prev) =>
+      prev.map((l) => (l.id === lineId ? { ...l, [field]: value } : l)),
+    );
+  };
+
+  const saveLineConfig = async (lineId: string) => {
+    const cfg = lineConfigs.find((l) => l.id === lineId);
+    if (!cfg) return;
+    setSavingLineId(lineId);
+    try {
+      await masterService.lines.update(lineId, {
+        in_file_path: cfg.in_file_path.trim() || undefined,
+        out_file_path: cfg.out_file_path.trim() || undefined,
+      });
+      toast.success('Line folder paths saved');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to save folder paths'));
+    } finally {
+      setSavingLineId(null);
+    }
+  };
+
+  // Load the selected centre's cameras (IN folder = ftp_directory; cameras have no OUT).
+  useEffect(() => {
+    const fetchCameras = async () => {
+      if (!selectedCenterId) {
+        setCameraConfigs([]);
+        return;
+      }
+      try {
+        const response = await masterService.cameras.getAll({ limit: 1000 });
+        setCameraConfigs(
+          response.data
+            .filter((c) => c.line?.centre_id === selectedCenterId)
+            .map((c) => ({
+              id: c.id,
+              name: c.camera_name,
+              code: c.code,
+              ftp_directory: c.ftp_directory ?? '',
+            })),
+        );
+      } catch (err) {
+        console.error('Failed to load cameras:', err);
+        setCameraConfigs([]);
+      }
+    };
+    void fetchCameras();
+  }, [selectedCenterId]);
+
+  const updateCameraConfig = (cameraId: string, value: string) => {
+    setCameraConfigs((prev) =>
+      prev.map((c) => (c.id === cameraId ? { ...c, ftp_directory: value } : c)),
+    );
+  };
+
+  const saveCameraConfig = async (cameraId: string) => {
+    const cfg = cameraConfigs.find((c) => c.id === cameraId);
+    if (!cfg) return;
+    setSavingCameraId(cameraId);
+    try {
+      await masterService.cameras.update(cameraId, {
+        ftp_directory: cfg.ftp_directory.trim() || undefined,
+      });
+      toast.success('Camera folder path saved');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to save folder path'));
+    } finally {
+      setSavingCameraId(null);
+    }
+  };
 
   const selectedCenter = centreOptions.find((c) => c.id === selectedCenterId);
 
   const centerSelectOptions = centreOptions.map((centre) => ({
     label: centre.name,
     value: centre.id,
-  }));
-
-  const lineSelectOptions = lineOptions.map((line) => ({
-    label: line.name,
-    value: line.id,
   }));
 
   return (
@@ -490,53 +568,90 @@ const CentreSetupForm: React.FC = () => {
                 </p>
               </div>
             </div>
-            <div className="flex flex-col gap-4">
-              {adminPcConfigs.length === 0 && (
-                <p className="text-[13px] text-gray-400">No admin PCs found. Add them in the Admin PC master.</p>
-              )}
-              {adminPcConfigs.map((cfg) => (
-                <div key={cfg.id} className="flex gap-4 items-end">
-                  <div className="flex-1 flex flex-col gap-2">
-                    <label className="text-[12.5px] font-medium text-gray-600">Select Admin PC</label>
-                    <input
-                      type="text"
-                      readOnly
-                      value={cfg.name}
-                      className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px] bg-neutral-50"
-                    />
+
+            {adminPcConfigs.length === 0 ? (
+              <div className="border border-dashed border-neutral-200 rounded-xl p-8 text-center bg-neutral-50/50">
+                <svg className="w-10 h-10 text-neutral-300 mx-auto mb-2.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" />
+                </svg>
+                <p className="text-[13px] font-medium text-gray-500">No admin PCs found</p>
+                <p className="text-[11.5px] text-gray-400 mt-0.5">Add them in the Admin PC master configuration first.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {adminPcConfigs.map((cfg) => (
+                  <div key={cfg.id} className="flex flex-col border border-neutral-200 rounded-xl bg-white shadow-sm hover:shadow-md hover:border-neutral-300 transition-all p-5">
+                    {/* Card Header: Terminal Icon & PC Name */}
+                    <div className="flex items-center justify-between pb-3 border-b border-neutral-100 mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-lg bg-neutral-50 flex items-center justify-center border border-neutral-200 text-[#1a1a1a]">
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" />
+                          </svg>
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="text-[14px] font-bold text-gray-800">{cfg.name}</span>
+                          <span className="text-[11px] text-gray-400 font-medium">Terminal Folder Paths</span>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-neutral-50 text-neutral-600 border border-neutral-200">
+                        Active
+                      </span>
+                    </div>
+
+                    {/* Paths Configuration */}
+                    <div className="flex flex-col gap-4 flex-1">
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[12px] font-semibold text-gray-600">IN-FILE Path</label>
+                        <div className="relative flex items-center">
+                          <span className="absolute left-3.5 text-gray-400">
+                            <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15a2.25 2.25 0 012.25 2.25v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
+                            </svg>
+                          </span>
+                          <input
+                            type="text"
+                            value={cfg.in_file_path}
+                            onChange={(e) => updatePcConfig(cfg.id, 'in_file_path', e.target.value)}
+                            placeholder="//192.168.10.10/Admin1/Line1/Infolder"
+                            className="pl-11 pr-4 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-medium text-gray-700 focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[12px] font-semibold text-gray-600">OUT-FILE Path</label>
+                        <div className="relative flex items-center">
+                          <span className="absolute left-3.5 text-gray-400">
+                            <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15a2.25 2.25 0 012.25 2.25v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" />
+                            </svg>
+                          </span>
+                          <input
+                            type="text"
+                            value={cfg.out_file_path}
+                            onChange={(e) => updatePcConfig(cfg.id, 'out_file_path', e.target.value)}
+                            placeholder="//192.168.10.10/Admin1/Line1/Outfolder"
+                            className="pl-11 pr-4 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-medium text-gray-700 focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="mt-5 pt-4 border-t border-neutral-100 flex justify-end">
+                      <button
+                        onClick={() => void savePcConfig(cfg.id)}
+                        disabled={savingPcId === cfg.id}
+                        className="px-6 py-2 bg-[#1a1a1a] text-white rounded-lg text-[13px] font-medium hover:bg-black transition-colors shadow-sm disabled:opacity-60 cursor-pointer"
+                      >
+                        {savingPcId === cfg.id ? 'Saving…' : 'Save PC Config'}
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex-[1.5] flex flex-col gap-2">
-                    <label className="text-[12.5px] font-medium text-gray-600">IN-FILE Path</label>
-                    <input
-                      type="text"
-                      value={cfg.in_file_path}
-                      onChange={(e) => updatePcConfig(cfg.id, 'in_file_path', e.target.value)}
-                      placeholder="//192.168.10.10/Admin1/Line1/Infolder"
-                      className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]"
-                    />
-                  </div>
-                  <div className="flex-[1.5] flex flex-col gap-2">
-                    <label className="text-[12.5px] font-medium text-gray-600">OUT-FILE Path</label>
-                    <input
-                      type="text"
-                      value={cfg.out_file_path}
-                      onChange={(e) => updatePcConfig(cfg.id, 'out_file_path', e.target.value)}
-                      placeholder="//192.168.10.10/Admin1/Line1/Outfolder"
-                      className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]"
-                    />
-                  </div>
-                  <div className="flex pb-1.5">
-                    <button
-                      onClick={() => void savePcConfig(cfg.id)}
-                      disabled={savingPcId === cfg.id}
-                      className="px-5 py-2.5 bg-[#1a1a1a] text-white rounded-lg text-[13px] font-medium hover:bg-black transition-colors shadow-sm disabled:opacity-60"
-                    >
-                      {savingPcId === cfg.id ? 'Saving…' : 'Save'}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -547,64 +662,57 @@ const CentreSetupForm: React.FC = () => {
               <div>
                 <h3 className="text-[16px] font-semibold text-gray-800">Line Details</h3>
                 <p className="text-[13px] text-gray-400 mt-0.5">
-                  Configure folder paths for inspection lines
+                  Configure IN/OUT folder paths for each inspection line
                 </p>
               </div>
-              <button
-                onClick={() => setLineRows([...lineRows, lineRows.length + 1])}
-                className="px-7 py-2 bg-[#1a1a1a] text-white rounded-lg text-[13.5px] font-medium hover:bg-black transition-colors shadow-sm"
-              >
-                Add
-              </button>
             </div>
-            <div className="flex flex-col gap-4">
-              {lineRows.map((rowId) => (
-                <div key={rowId} className="flex gap-4 items-end">
-                  <div className="flex-1 flex flex-col gap-2">
-                    <label className="text-[12.5px] font-medium text-gray-600">Select Line</label>
-                    <CustomSelect
-                      label={selectedCenterId ? 'Select Line' : 'Select centre first'}
-                      value={lineSelections[rowId] ?? ''}
-                      disabled={!selectedCenterId}
-                      onChange={(val) => setLineSelections((prev) => ({ ...prev, [rowId]: val }))}
-                      options={lineSelectOptions}
-                    />
-                  </div>
-                  <div className="flex-[1.5] flex flex-col gap-2">
-                    <label className="text-[12.5px] font-medium text-gray-600">IN-FILE Path</label>
-                    <input
-                      type="text"
-                      defaultValue="//192.168.10.10/Admin1/Line1/Infolder"
-                      className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]"
-                    />
-                  </div>
-                  <div className="flex-[1.5] flex flex-col gap-2">
-                    <label className="text-[12.5px] font-medium text-gray-600">OUT-FILE Path</label>
-                    <input
-                      type="text"
-                      defaultValue="//192.168.10.10/Admin1/Line1/Infolder"
-                      className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]"
-                    />
-                  </div>
-                  <div className="flex pb-1.5">
+
+            {lineConfigs.length === 0 ? (
+              <div className="border border-dashed border-neutral-200 rounded-xl p-8 text-center bg-neutral-50/50">
+                <p className="text-[13px] font-medium text-gray-500">
+                  {selectedCenterId ? 'No lines found for this centre' : 'Select a centre first'}
+                </p>
+                <p className="text-[11.5px] text-gray-400 mt-0.5">Add lines in the Line master configuration first.</p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {lineConfigs.map((line) => (
+                  <div key={line.id} className="flex flex-col md:flex-row md:items-end gap-4 p-4 border border-neutral-200 bg-neutral-50/50 rounded-xl hover:border-neutral-300 transition-all">
+                    <div className="flex flex-col gap-1 md:w-44 shrink-0">
+                      <span className="text-[14px] font-bold text-gray-800">{line.name}</span>
+                      <span className="text-[11.5px] font-medium text-gray-400">{line.code}</span>
+                    </div>
+                    <div className="flex-[1.5] flex flex-col gap-1.5">
+                      <label className="text-[12px] font-semibold text-gray-600">IN-FILE Path</label>
+                      <input
+                        type="text"
+                        value={line.in_file_path}
+                        onChange={(e) => updateLineConfig(line.id, 'in_file_path', e.target.value)}
+                        placeholder="//192.168.10.10/Admin1/Line1/Infolder"
+                        className="px-3.5 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-medium text-gray-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
+                      />
+                    </div>
+                    <div className="flex-[1.5] flex flex-col gap-1.5">
+                      <label className="text-[12px] font-semibold text-gray-600">OUT-FILE Path</label>
+                      <input
+                        type="text"
+                        value={line.out_file_path}
+                        onChange={(e) => updateLineConfig(line.id, 'out_file_path', e.target.value)}
+                        placeholder="//192.168.10.10/Admin1/Line1/Outfolder"
+                        className="px-3.5 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-medium text-gray-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
+                      />
+                    </div>
                     <button
-                      onClick={() => setLineRows(lineRows.filter((id) => id !== rowId))}
-                      disabled={lineRows.length === 1}
-                      className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-gray-400"
+                      onClick={() => void saveLineConfig(line.id)}
+                      disabled={savingLineId === line.id}
+                      className="px-6 py-2.5 bg-[#1a1a1a] text-white rounded-lg text-[13px] font-medium hover:bg-black transition-colors shadow-sm disabled:opacity-60 cursor-pointer shrink-0"
                     >
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                        />
-                      </svg>
+                      {savingLineId === line.id ? 'Saving…' : 'Save'}
                     </button>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -615,62 +723,47 @@ const CentreSetupForm: React.FC = () => {
               <div>
                 <h3 className="text-[16px] font-semibold text-gray-800">Camera Details</h3>
                 <p className="text-[13px] text-gray-400 mt-0.5">
-                  Configure folder paths for camera and ANPR feeds
+                  Configure the IN folder (FTP directory) for each camera / ANPR feed
                 </p>
               </div>
-              <button
-                onClick={() => setCameraRows([...cameraRows, cameraRows.length + 1])}
-                className="px-7 py-2 bg-[#1a1a1a] text-white rounded-lg text-[13.5px] font-medium hover:bg-black transition-colors shadow-sm"
-              >
-                Add
-              </button>
             </div>
-            <div className="flex flex-col gap-4">
-              {cameraRows.map((rowId) => (
-                <div key={rowId} className="flex gap-4 items-end">
-                  <div className="flex-1 flex flex-col gap-2">
-                    <label className="text-[12.5px] font-medium text-gray-600">Select Camera</label>
-                    <input
-                      type="text"
-                      defaultValue="ADMIN-PC-01"
-                      className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]"
-                    />
-                  </div>
-                  <div className="flex-[1.5] flex flex-col gap-2">
-                    <label className="text-[12.5px] font-medium text-gray-600">IN-FILE Path</label>
-                    <input
-                      type="text"
-                      defaultValue="//192.168.10.10/Admin1/Line1/Infolder"
-                      className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]"
-                    />
-                  </div>
-                  <div className="flex-[1.5] flex flex-col gap-2">
-                    <label className="text-[12.5px] font-medium text-gray-600">OUT-FILE Path</label>
-                    <input
-                      type="text"
-                      defaultValue="//192.168.10.10/Admin1/Line1/Infolder"
-                      className="w-full px-3.5 py-2.5 border border-neutral-200 rounded-lg text-[14px]"
-                    />
-                  </div>
-                  <div className="flex pb-1.5">
+
+            {cameraConfigs.length === 0 ? (
+              <div className="border border-dashed border-neutral-200 rounded-xl p-8 text-center bg-neutral-50/50">
+                <p className="text-[13px] font-medium text-gray-500">
+                  {selectedCenterId ? 'No cameras found for this centre' : 'Select a centre first'}
+                </p>
+                <p className="text-[11.5px] text-gray-400 mt-0.5">Add cameras in the Camera / ANPR master configuration first.</p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {cameraConfigs.map((cam) => (
+                  <div key={cam.id} className="flex flex-col md:flex-row md:items-end gap-4 p-4 border border-neutral-200 bg-neutral-50/50 rounded-xl hover:border-neutral-300 transition-all">
+                    <div className="flex flex-col gap-1 md:w-44 shrink-0">
+                      <span className="text-[14px] font-bold text-gray-800">{cam.name}</span>
+                      <span className="text-[11.5px] font-medium text-gray-400">{cam.code}</span>
+                    </div>
+                    <div className="flex-1 flex flex-col gap-1.5">
+                      <label className="text-[12px] font-semibold text-gray-600">IN-FILE Path (FTP directory)</label>
+                      <input
+                        type="text"
+                        value={cam.ftp_directory}
+                        onChange={(e) => updateCameraConfig(cam.id, e.target.value)}
+                        placeholder="//192.168.10.10/Admin1/Line1/Infolder"
+                        className="px-3.5 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-medium text-gray-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
+                      />
+                    </div>
                     <button
-                      onClick={() => setCameraRows(cameraRows.filter((id) => id !== rowId))}
-                      disabled={cameraRows.length === 1}
-                      className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-gray-400"
+                      onClick={() => void saveCameraConfig(cam.id)}
+                      disabled={savingCameraId === cam.id}
+                      className="px-6 py-2.5 bg-[#1a1a1a] text-white rounded-lg text-[13px] font-medium hover:bg-black transition-colors shadow-sm disabled:opacity-60 cursor-pointer shrink-0"
                     >
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                        />
-                      </svg>
+                      {savingCameraId === cam.id ? 'Saving…' : 'Save'}
                     </button>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
