@@ -33,12 +33,14 @@ const CentreSetupForm: React.FC = () => {
   const scopedCentreId = user?.center_id ?? '';
   const isSuperAdmin = user?.access_scope === 'global';
 
-  // Non-super-admins: auto-select their assigned centre.
+  // Default to the user's own assigned centre on load — for centre-scoped users
+  // AND super admins who have a centre. Super admins can still switch via the
+  // filter (this only sets the initial value, never overrides a manual pick).
   useEffect(() => {
-    if (!isSuperAdmin && scopedCentreId) {
-      setSelectedCenterId(scopedCentreId);
+    if (scopedCentreId) {
+      setSelectedCenterId((prev) => prev || scopedCentreId);
     }
-  }, [isSuperAdmin, scopedCentreId]);
+  }, [scopedCentreId]);
 
   const updateConfig = <K extends keyof ConfigurationFormState>(
     key: K,
@@ -201,7 +203,7 @@ const CentreSetupForm: React.FC = () => {
   }));
 
   return (
-    <div className="flex flex-col gap-8 w-full max-w-5xl">
+    <div className="flex flex-col gap-5 w-full max-w-5xl">
       {/* Centre Setup Card */}
       <div className="border border-neutral-200 rounded-xl p-6 bg-white shadow-sm">
         <div className="flex justify-between items-start mb-6 gap-4">
@@ -343,7 +345,7 @@ const CentreSetupForm: React.FC = () => {
       </div>
 
       {/* Cards section */}
-      <div className="flex flex-col gap-5 mt-2">
+      <div className="flex flex-col gap-5">
         {/* Admin PC Set-up */}
         <div className="border border-neutral-200 rounded-xl p-6 bg-white shadow-sm">
           <div className="flex justify-between items-start mb-6">

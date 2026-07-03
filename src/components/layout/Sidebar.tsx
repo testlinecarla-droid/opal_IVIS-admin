@@ -355,7 +355,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
               ? pathname === item.path : isUserManagement
                 ? (item.path === ROUTES.USERS_ROLES
                   ? pathname === ROUTES.USERS_ROLES : pathname.startsWith(ROUTES.USERS_MANAGEMENT) && pathname !== ROUTES.USERS_ROLES)
-                : isConfiguration ? activeTab === item.name
+                : isConfiguration ? true
                   : item.subItems ? isSubItemActive
                     : activeMenu === item.name;
 
