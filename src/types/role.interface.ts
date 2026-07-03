@@ -11,6 +11,9 @@ export interface ApiRole {
   permission_id: string;
   description?: string;
   access_scope: AccessScope;
+  is_center_admin: boolean;
+  center_id?: string | null;
+  center_name?: string | null;
   created_by?: string;
   created_at: string;
   updated_at: string;
@@ -22,6 +25,8 @@ export interface CreateRolePayload {
   permission_id: string;
   description?: string;
   access_scope?: AccessScope;
+  is_center_admin?: boolean;
+  center_id?: string | null;
   created_by?: string;
 }
 
@@ -30,6 +35,8 @@ export interface UpdateRolePayload {
   permission_id?: string;
   description?: string;
   access_scope?: AccessScope;
+  is_center_admin?: boolean;
+  center_id?: string | null;
   created_by?: string;
 }
 

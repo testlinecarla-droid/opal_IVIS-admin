@@ -24,6 +24,9 @@ export interface RoleListItem {
   permissionId: string;
   name: string;
   accessScope: AccessScope;
+  isCenterAdmin: boolean;
+  centerId: string | null;
+  centerName: string | null;
   created: string;
   permissions: string[];
   access: RoleAccessMatrix;
@@ -43,6 +46,9 @@ export interface UserFormData {
 export interface RoleFormData {
   role_name: string;
   access_scope: AccessScope;
+  is_center_admin: boolean;
+  /** Owning centre (only used by a Super Admin creating a centre-scoped role). */
+  center_id: string;
   access: RoleAccessMatrix;
 }
 
@@ -60,5 +66,7 @@ export const emptyUserForm = (): UserFormData => ({
 export const emptyRoleForm = (): RoleFormData => ({
   role_name: '',
   access_scope: 'centre',
+  is_center_admin: true,
+  center_id: '',
   access: createEmptyRoleAccessMatrix(),
 });

@@ -3,43 +3,86 @@
 import React from 'react';
 import type { AccessScope } from '@/types/role.interface';
 
-interface AccessScopeSelectorProps {
-  value: AccessScope;
-  onChange: (scope: AccessScope) => void;
+export interface RoleScopeValue {
+  access_scope: AccessScope;
+  is_center_admin: boolean;
 }
 
-const OPTIONS: { value: AccessScope; title: string; desc: string }[] = [
-  { value: 'centre', title: 'Centre Admin', desc: 'Access limited to one assigned centre' },
-  { value: 'global', title: 'Super Admin', desc: 'Access to all centres and modules' },
+interface AccessScopeSelectorProps {
+  value: RoleScopeValue;
+  onChange: (next: RoleScopeValue) => void;
+  /** Show the Super Admin (global) option. Hidden for centre-scoped actors. */
+  allowGlobal?: boolean;
+}
+
+type RoleType = 'super_admin' | 'centre_admin' | 'centre_user';
+
+const OPTIONS: {
+  type: RoleType;
+  title: string;
+  desc: string;
+  value: RoleScopeValue;
+}[] = [
+  {
+    type: 'super_admin',
+    title: 'Super Admin',
+    desc: 'All centres and modules',
+    value: { access_scope: 'global', is_center_admin: false },
+  },
+  {
+    type: 'centre_admin',
+    title: 'Centre Admin',
+    desc: 'Manages one assigned centre',
+    value: { access_scope: 'centre', is_center_admin: true },
+  },
+  {
+    type: 'centre_user',
+    title: 'Centre User',
+    desc: 'Operates within one centre',
+    value: { access_scope: 'centre', is_center_admin: false },
+  },
 ];
 
+function resolveType(value: RoleScopeValue): RoleType {
+  if (value.access_scope === 'global') return 'super_admin';
+  return value.is_center_admin ? 'centre_admin' : 'centre_user';
+}
+
 /**
- * Mutually-exclusive role data-access scope picker. A role is either a Super
- * Admin (global — all centres) or a Centre Admin (centre — single centre),
- * never both.
+ * Role type picker. Two orthogonal fields (access_scope + is_center_admin) are
+ * presented as their three meaningful combinations — Super Admin, Centre Admin,
+ * Centre User — so the choice is unambiguous and mutually exclusive.
  */
-export const AccessScopeSelector: React.FC<AccessScopeSelectorProps> = ({ value, onChange }) => (
-  <div>
-    <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Access Scope</label>
-    <div className="grid grid-cols-2 gap-2">
-      {OPTIONS.map((opt) => {
-        const active = value === opt.value;
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            onClick={() => onChange(opt.value)}
-            className={`flex flex-col items-start rounded-lg border px-3 py-2.5 text-left transition-all cursor-pointer ${
-              active
-                ? 'border-[#101828] bg-[#101828]/[0.04] ring-1 ring-[#101828]'
-                : 'border-slate-200 hover:border-slate-300'
-            }`}
-          >
-            <span className="text-[13px] font-semibold text-slate-800">{opt.title}</span>
-            <span className="text-[11.5px] leading-tight text-slate-500 mt-0.5">{opt.desc}</span>
-          </button>
-        );
-      })}
+export const AccessScopeSelector: React.FC<AccessScopeSelectorProps> = ({
+  value,
+  onChange,
+  allowGlobal = true,
+}) => {
+  const current = resolveType(value);
+  const options = allowGlobal ? OPTIONS : OPTIONS.filter((o) => o.type !== 'super_admin');
+  return (
+    <div>
+      <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Role Type</label>
+      <div className={`grid gap-2 ${allowGlobal ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        {options.map((opt) => {
+          const active = current === opt.type;
+          return (
+            <button
+              key={opt.type}
+              type="button"
+              onClick={() => onChange(opt.value)}
+              className={`flex flex-col items-start rounded-lg border px-3 py-2.5 text-left transition-all cursor-pointer ${
+                active
+                  ? 'border-[#101828] bg-[#101828]/[0.04] ring-1 ring-[#101828]'
+                  : 'border-slate-200 hover:border-slate-300'
+              }`}
+            >
+              <span className="text-[13px] font-semibold text-slate-800">{opt.title}</span>
+              <span className="text-[11.5px] leading-tight text-slate-500 mt-0.5">{opt.desc}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
-  </div>
-);
+  );
+};

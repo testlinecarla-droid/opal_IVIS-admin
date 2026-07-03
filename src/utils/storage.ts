@@ -37,6 +37,8 @@ export interface StoredAuthUser {
   role_access_id?: string;
   /** Role data-access scope: 'global' (all centres) | 'centre' (single centre). */
   access_scope?: AccessScope;
+  /** Whether the role is a Centre Admin (only meaningful for centre scope). */
+  is_center_admin?: boolean;
   center?: string;
   line?: string;
   center_id?: string;

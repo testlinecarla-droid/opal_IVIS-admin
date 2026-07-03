@@ -184,6 +184,39 @@ export function createEmptyRoleAccessMatrix(): RoleAccessMatrix {
   };
 }
 
+/**
+ * A fully-granted matrix: every action that is actually available (per
+ * `isActionAvailable`) is set to true; unavailable cells stay false. Used to
+ * pre-fill admin role types (Super Admin locked; Centre Admin editable).
+ */
+export function createFullRoleAccessMatrix(): RoleAccessMatrix {
+  const matrix = createEmptyRoleAccessMatrix();
+
+  const fillFlags = (modKey: string, subKey?: string): ModuleCrudFlags => ({
+    create: isActionAvailable(modKey, 'create', subKey),
+    edit:   isActionAvailable(modKey, 'edit', subKey),
+    view:   isActionAvailable(modKey, 'view', subKey),
+  });
+
+  for (const mod of FLAT_MODULES) {
+    matrix[mod] = fillFlags(mod);
+  }
+
+  for (const mod of SUBMODULE_MODULES) {
+    const current = matrix[mod] as ModuleWithSubmodules<string>;
+    const submodules: Record<string, ModuleCrudFlags> = {};
+    for (const sub of Object.keys(current.submodules)) {
+      submodules[sub] = fillFlags(mod, sub);
+    }
+    (matrix[mod] as ModuleWithSubmodules<string>) = {
+      ...fillFlags(mod),
+      submodules,
+    };
+  }
+
+  return matrix;
+}
+
 function hasAnyKey(keySet: Set<string>, keys: string[]): boolean {
   return keys.some((k) => keySet.has(k));
 }
