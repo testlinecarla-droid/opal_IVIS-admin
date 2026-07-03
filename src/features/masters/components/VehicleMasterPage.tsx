@@ -25,6 +25,8 @@ import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { CreateButton } from '@/components/ui/CreateButton';
+import { isValidVin } from '@/utils/validators';
+import { generateVehicleCodePreview } from '@/utils/vehicleCode';
 
 
 const emptyForm = (): VehicleFormState => ({
@@ -109,8 +111,13 @@ const VehicleMasterPage: React.FC = () => {
       return false;
     }
 
-    if (!formData.code.trim()) {
-      toast.error('Vehicle Code is required.');
+    if (!formData.vehicle_type.trim()) {
+      toast.error('Vehicle Type is required.');
+      return false;
+    }
+
+    if (!formData.charge_category_id) {
+      toast.error('Vehicle Category is required.');
       return false;
     }
 
@@ -120,18 +127,30 @@ const VehicleMasterPage: React.FC = () => {
       return false;
     }
 
-    if (vin.length !== 17 || !/^[A-Za-z0-9]{17}$/.test(vin)) {
-      toast.error('VIN No/Chasis No must be exactly 17 alphanumeric characters.');
+    if (!isValidVin(vin)) {
+      toast.error('VIN must be a valid 17-character VIN (letters and digits, no I, O, Q).');
       return false;
     }
 
-    const duplicate = vehicles.find(
+    const vinDuplicate = vehicles.find(
       (v) =>
         v.vin_no?.toLowerCase() === vin.toLowerCase() &&
         v.id !== selectedItem?.id
     );
-    if (duplicate) {
+    if (vinDuplicate) {
       toast.error('VIN No/Chasis No must be unique.');
+      return false;
+    }
+
+    // A vehicle is identified by its type + category (its generated code); block
+    // creating another with the same combination.
+    const category = categories.find((c) => c.id === formData.charge_category_id);
+    const code = generateVehicleCodePreview(formData.vehicle_type, category?.vehicle_weight);
+    const typeDuplicate = vehicles.find(
+      (v) => v.code?.toUpperCase() === code && v.id !== selectedItem?.id,
+    );
+    if (typeDuplicate) {
+      toast.error('A vehicle for this type and category already exists.');
       return false;
     }
 
@@ -145,10 +164,9 @@ const VehicleMasterPage: React.FC = () => {
     try {
       await masterService.vehicles.create({
         name: formData.name.trim(),
-        code: formData.code.trim(),
         vin_no: formData.vin_no.trim(),
-        vehicle_type: formData.vehicle_type || undefined,
-        charge_category_id: formData.charge_category_id || undefined,
+        vehicle_type: formData.vehicle_type,
+        charge_category_id: formData.charge_category_id,
         description: formData.description.trim() || undefined,
         status: formData.status,
       });
@@ -170,10 +188,9 @@ const VehicleMasterPage: React.FC = () => {
     try {
       await masterService.vehicles.update(selectedItem.id, {
         name: formData.name.trim(),
-        code: formData.code.trim(),
         vin_no: formData.vin_no.trim(),
-        vehicle_type: formData.vehicle_type || undefined,
-        charge_category_id: formData.charge_category_id || undefined,
+        vehicle_type: formData.vehicle_type,
+        charge_category_id: formData.charge_category_id,
         description: formData.description.trim() || undefined,
         status: formData.status,
       });
@@ -364,7 +381,13 @@ const VehicleMasterPage: React.FC = () => {
     [categories],
   );
 
-  const renderFormFields = () => (
+  const renderFormFields = () => {
+    const selectedCategory = categories.find((c) => c.id === formData.charge_category_id);
+    const previewCode = generateVehicleCodePreview(
+      formData.vehicle_type,
+      selectedCategory?.vehicle_weight,
+    );
+    return (
     <div className="space-y-5">
       {/* Vehicle Model */}
       <div>
@@ -382,19 +405,18 @@ const VehicleMasterPage: React.FC = () => {
         />
       </div>
 
-      {/* Vehicle Code */}
+      {/* Vehicle Code — auto-generated from Vehicle Type + Category (read-only) */}
       <div>
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
-          Vehicle Code <RequiredStar />
+          Vehicle Code
+          <span className="ml-1.5 text-[11.5px] font-normal text-slate-400">auto-generated</span>
         </label>
         <input
           type="text"
-          required
-          readOnly={isReadOnly}
-          placeholder="e.g. VT-SED-LIGHT"
-          value={formData.code}
-          onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+          readOnly
+          placeholder="Set Vehicle Type + Category below"
+          value={isReadOnly ? formData.code : previewCode}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] font-mono font-semibold text-[#101828] placeholder-[#98a2b3] bg-neutral-50 focus:outline-none shadow-sm"
         />
       </div>
 
@@ -416,9 +438,12 @@ const VehicleMasterPage: React.FC = () => {
 
       {/* Vehicle Type — free text (sourced from ANPR / ROP / appointment, not a fixed list) */}
       <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Vehicle Type</label>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Vehicle Type <RequiredStar />
+        </label>
         <input
           type="text"
+          required
           readOnly={isReadOnly}
           value={formData.vehicle_type}
           onChange={(e) => setFormData({ ...formData, vehicle_type: e.target.value })}
@@ -429,7 +454,9 @@ const VehicleMasterPage: React.FC = () => {
 
       {/* Vehicle Category (Charge Category master) */}
       <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Vehicle Category</label>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Vehicle Category <RequiredStar />
+        </label>
         <select
           disabled={isReadOnly}
           value={formData.charge_category_id}
@@ -478,7 +505,8 @@ const VehicleMasterPage: React.FC = () => {
         </div>
       )}
     </div>
-  );
+    );
+  };
 
   return (
     <div className="w-full flex flex-col relative">

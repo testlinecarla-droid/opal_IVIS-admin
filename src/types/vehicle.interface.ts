@@ -23,7 +23,8 @@ export interface ApiVehicle {
 export interface CreateVehiclePayload {
   vehicle_id?: number;
   name: string;
-  code: string;
+  /** Server-generated from vehicle_type + category weight; omitted by the client. */
+  code?: string;
   vin_no?: string;
   vehicle_type?: string;
   charge_category_id?: string;

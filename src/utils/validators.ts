@@ -75,3 +75,8 @@ export function formatIpv4Input(value: string): string {
 export function isValidIpv4(value: string): boolean {
   return IPV4_PATTERN.test(value.trim());
 }
+
+/** A valid 17-character VIN: letters + digits, excluding I, O, Q. */
+export function isValidVin(value: string): boolean {
+  return /^[A-HJ-NPR-Z0-9]{17}$/i.test(value.trim());
+}
