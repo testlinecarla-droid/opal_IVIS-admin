@@ -12,6 +12,7 @@ import type { ColumnDef } from '@/types/ui.interfaces';
 import { PermissionGate } from '@/components/PermissionGate';
 import { PERMISSIONS } from '@/constants/permissions';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
+import { CreateButton } from '@/components/ui/CreateButton';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
@@ -431,15 +432,7 @@ const CentreMasterPage: React.FC = () => {
         onRowClick={handleOpenView}
         rightElement={
           <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
-            <button
-              onClick={handleOpenAddModal}
-              className="inline-flex items-center gap-1.5 px-5 py-2 bg-[#171717] hover:bg-neutral-800 text-white font-semibold text-[13.5px] rounded-xl transition-all cursor-pointer shadow-sm shrink-0"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5H4.5" />
-              </svg>
-              <span>Add Center</span>
-            </button>
+            <CreateButton label="Add Center" onClick={handleOpenAddModal} />
           </PermissionGate>
         }
       />

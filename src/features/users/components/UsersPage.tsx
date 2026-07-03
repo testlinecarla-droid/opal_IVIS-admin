@@ -23,6 +23,8 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 // import { FilterDropdown } from '@/components/ui/FilterDropdown';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
+import { CreateButton } from '@/components/ui/CreateButton';
+import { AccessScopeSelector } from './AccessScopeSelector';
 
 import { UserFormFieldKey } from '@/enum/users.enum';
 import type { ColumnDef } from '@/types/ui.interfaces';
@@ -321,6 +323,20 @@ const UsersPage: React.FC = () => {
       enableHiding: false,
     },
     {
+      id: 'scope',
+      header: 'Scope',
+      cell: ({ row: role }) =>
+        role.accessScope === 'global' ? (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-violet-50 text-violet-700 border border-violet-200">
+            Super Admin
+          </span>
+        ) : (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+            Centre Admin
+          </span>
+        ),
+    },
+    {
       id: 'access',
       header: 'Access',
       cell: ({ row: role }) => {
@@ -378,6 +394,7 @@ const UsersPage: React.FC = () => {
                     setRoleToEdit(role);
                     setRoleFormData({
                       role_name: role.name,
+                      access_scope: role.accessScope,
                       access: role.access,
                     });
                     setFormError(null);
@@ -527,7 +544,8 @@ const UsersPage: React.FC = () => {
       setFormError('Please select a valid role');
       return;
     }
-    if (!formData.center) {
+    const isGlobalRole = selectedRole.accessScope === 'global';
+    if (!isGlobalRole && !formData.center) {
       setFieldErrors({ center: true });
       setFormError('Please select a centre');
       return;
@@ -545,7 +563,8 @@ const UsersPage: React.FC = () => {
 
     const selectedRole = rolesHook.roles.find((r) => r.name === formData.role);
     const roleId = selectedRole?.id;
-    if (!formData.center) {
+    const isGlobalRole = selectedRole?.accessScope === 'global';
+    if (!isGlobalRole && !formData.center) {
       setFieldErrors({ center: true });
       setFormError('Please select a centre');
       return;
@@ -653,6 +672,10 @@ const UsersPage: React.FC = () => {
   const isLoading = activeTab === 'users' ? usersHook.isLoading : rolesHook.isLoading;
   const isSubmitting = usersHook.isSubmitting || rolesHook.isSubmitting;
 
+  // A global-scope (Super Admin) role is not tied to a centre — hide the picker.
+  const isGlobalRoleSelected =
+    rolesHook.roles.find((r) => r.name === formData.role)?.accessScope === 'global';
+
   useEffect(() => {
     if (shouldShowApiErrorToast(displayError)) {
       toast.error(displayError);
@@ -663,29 +686,11 @@ const UsersPage: React.FC = () => {
 
   const primaryActionButton = activeTab === 'users' ? (
     canCreateUsers && (
-      <button
-        onClick={handleOpenAdd}
-        disabled={isSubmitting}
-        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#101828] hover:bg-neutral-800 text-white font-semibold text-[13.5px] rounded-xl transition-all cursor-pointer shadow-sm disabled:opacity-60 whitespace-nowrap shrink-0"
-      >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5H4.5" />
-        </svg>
-        <span>Create User</span>
-      </button>
+      <CreateButton label="Create User" onClick={handleOpenAdd} disabled={isSubmitting} />
     )
   ) : (
     canManageRoles && (
-      <button
-        onClick={handleOpenNewRole}
-        disabled={isSubmitting}
-        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#101828] hover:bg-neutral-800 text-white font-semibold text-[13.5px] rounded-xl transition-all cursor-pointer shadow-sm disabled:opacity-60 whitespace-nowrap shrink-0"
-      >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5H4.5" />
-        </svg>
-        <span>Create Role</span>
-      </button>
+      <CreateButton label="Create Role" onClick={handleOpenNewRole} disabled={isSubmitting} />
     )
   );
 
@@ -837,6 +842,17 @@ const UsersPage: React.FC = () => {
             />
           </div>
           <div>
+            <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">User Code <RequiredStar /></label>
+            <input
+              type="text"
+              required
+              value={formData.user_code}
+              onChange={(e) => setFormData({ ...formData, user_code: e.target.value })}
+              placeholder="e.g. IV-01"
+              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[14px] focus:outline-none focus:border-slate-400 placeholder:text-slate-400 text-slate-800"
+            />
+          </div>
+          <div>
             <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Email <RequiredStar /></label>
             <input
               type="email"
@@ -928,7 +944,13 @@ const UsersPage: React.FC = () => {
                 value={formData.role}
                 error={!!fieldErrors.role}
                 onChange={(val) => {
-                  setFormData({ ...formData, role: val });
+                  const isGlobal =
+                    rolesHook.roles.find((r) => r.name === val)?.accessScope === 'global';
+                  setFormData({
+                    ...formData,
+                    role: val,
+                    ...(isGlobal ? { center: '', lineIds: [] } : {}),
+                  });
                   clearUserFieldError('role');
                 }}
                 options={rolesHook.roleOptions.map((r: string) => ({ label: r, value: r }))}
@@ -945,36 +967,44 @@ const UsersPage: React.FC = () => {
             )}
           </div>
 
-          <div>
-            <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Centre <RequiredStar /></label>
-            <CustomSelect
-              label="Select centre"
-              value={formData.center}
-              error={!!fieldErrors.center}
-              onChange={(val) => {
-                setFormData({ ...formData, center: val, lineIds: [] });
-                clearUserFieldError('center');
-                clearUserFieldError('line');
-              }}
-              options={centreOptions.map((c) => ({ label: c.name, value: c.id }))}
-            />
-          </div>
+          {isGlobalRoleSelected ? (
+            <p className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5 text-[12.5px] text-slate-500">
+              Super Admin roles have access to all centres — no centre assignment needed.
+            </p>
+          ) : (
+            <>
+              <div>
+                <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Centre <RequiredStar /></label>
+                <CustomSelect
+                  label="Select centre"
+                  value={formData.center}
+                  error={!!fieldErrors.center}
+                  onChange={(val) => {
+                    setFormData({ ...formData, center: val, lineIds: [] });
+                    clearUserFieldError('center');
+                    clearUserFieldError('line');
+                  }}
+                  options={centreOptions.map((c) => ({ label: c.name, value: c.id }))}
+                />
+              </div>
 
-          <div>
-            <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
-              Line <span className="text-[12px] font-normal text-slate-400">(optional)</span>
-            </label>
-            <CustomMultiSelect
-              label={formData.center ? 'Select line(s)' : 'Select centre first'}
-              values={formData.lineIds}
-              error={!!fieldErrors.line}
-              onChange={(vals) => {
-                setFormData({ ...formData, lineIds: vals });
-                clearUserFieldError('line');
-              }}
-              options={lineOptions.map((l) => ({ label: l.name, value: l.id }))}
-            />
-          </div>
+              <div>
+                <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+                  Line <span className="text-[12px] font-normal text-slate-400">(optional)</span>
+                </label>
+                <CustomMultiSelect
+                  label={formData.center ? 'Select line(s)' : 'Select centre first'}
+                  values={formData.lineIds}
+                  error={!!fieldErrors.line}
+                  onChange={(vals) => {
+                    setFormData({ ...formData, lineIds: vals });
+                    clearUserFieldError('line');
+                  }}
+                  options={lineOptions.map((l) => ({ label: l.name, value: l.id }))}
+                />
+              </div>
+            </>
+          )}
 
           {/* Spacer to allow absolute dropdown menus to scroll and render fully */}
           <div className="h-44" />
@@ -1025,6 +1055,17 @@ const UsersPage: React.FC = () => {
               />
             </div>
             <div>
+              <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">User Code <RequiredStar /></label>
+              <input
+                type="text"
+                required
+                value={formData.user_code}
+                onChange={(e) => setFormData({ ...formData, user_code: e.target.value })}
+                placeholder="e.g. IV-01"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[14px] focus:outline-none focus:border-slate-400 placeholder:text-slate-400 text-slate-800"
+              />
+            </div>
+            <div>
               <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Email <RequiredStar /></label>
               <input
                 type="email"
@@ -1043,7 +1084,13 @@ const UsersPage: React.FC = () => {
                   value={formData.role}
                   error={!!fieldErrors.role}
                   onChange={(val) => {
-                    setFormData({ ...formData, role: val });
+                    const isGlobal =
+                      rolesHook.roles.find((r) => r.name === val)?.accessScope === 'global';
+                    setFormData({
+                      ...formData,
+                      role: val,
+                      ...(isGlobal ? { center: '', lineIds: [] } : {}),
+                    });
                     clearUserFieldError('role');
                   }}
                   options={rolesHook.roleOptions.map((r: string) => ({ label: r, value: r }))}
@@ -1059,36 +1106,44 @@ const UsersPage: React.FC = () => {
               )}
             </div>
 
-            <div>
-              <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Centre <RequiredStar /></label>
-              <CustomSelect
-                label="Select centre"
-                value={formData.center}
-                error={!!fieldErrors.center}
-                onChange={(val) => {
-                  setFormData({ ...formData, center: val, lineIds: [] });
-                  clearUserFieldError('center');
-                  clearUserFieldError('line');
-                }}
-                options={centreOptions.map((c) => ({ label: c.name, value: c.id }))}
-              />
-            </div>
+            {isGlobalRoleSelected ? (
+              <p className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5 text-[12.5px] text-slate-500">
+                Super Admin roles have access to all centres — no centre assignment needed.
+              </p>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Centre <RequiredStar /></label>
+                  <CustomSelect
+                    label="Select centre"
+                    value={formData.center}
+                    error={!!fieldErrors.center}
+                    onChange={(val) => {
+                      setFormData({ ...formData, center: val, lineIds: [] });
+                      clearUserFieldError('center');
+                      clearUserFieldError('line');
+                    }}
+                    options={centreOptions.map((c) => ({ label: c.name, value: c.id }))}
+                  />
+                </div>
 
-            <div>
-              <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
-                Line <span className="text-[12px] font-normal text-slate-400">(optional)</span>
-              </label>
-              <CustomMultiSelect
-                label={formData.center ? 'Select line(s)' : 'Select centre first'}
-                values={formData.lineIds}
-                error={!!fieldErrors.line}
-                onChange={(vals) => {
-                  setFormData({ ...formData, lineIds: vals });
-                  clearUserFieldError('line');
-                }}
-                options={lineOptions.map((l) => ({ label: l.name, value: l.id }))}
-              />
-            </div>
+                <div>
+                  <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+                    Line <span className="text-[12px] font-normal text-slate-400">(optional)</span>
+                  </label>
+                  <CustomMultiSelect
+                    label={formData.center ? 'Select line(s)' : 'Select centre first'}
+                    values={formData.lineIds}
+                    error={!!fieldErrors.line}
+                    onChange={(vals) => {
+                      setFormData({ ...formData, lineIds: vals });
+                      clearUserFieldError('line');
+                    }}
+                    options={lineOptions.map((l) => ({ label: l.name, value: l.id }))}
+                  />
+                </div>
+              </>
+            )}
 
             {/* Spacer to allow absolute dropdown menus to scroll and render fully */}
             <div className="h-44" />
@@ -1161,6 +1216,10 @@ const UsersPage: React.FC = () => {
               className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[14px] focus:outline-none focus:border-slate-400 placeholder:text-slate-400 text-slate-800"
             />
           </div>
+          <AccessScopeSelector
+            value={roleFormData.access_scope}
+            onChange={(access_scope) => setRoleFormData({ ...roleFormData, access_scope })}
+          />
           <div>
             <label className="block text-[13px] font-semibold text-[#344054] mb-1">Select Permission</label>
             <PermissionsGrid
@@ -1212,6 +1271,10 @@ const UsersPage: React.FC = () => {
               className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[14px] focus:outline-none focus:border-slate-400 placeholder:text-slate-400 text-slate-800"
             />
           </div>
+          <AccessScopeSelector
+            value={roleFormData.access_scope}
+            onChange={(access_scope) => setRoleFormData({ ...roleFormData, access_scope })}
+          />
           <div>
             <label className="block text-[13px] font-semibold text-[#344054] mb-1">Select Permission</label>
             <PermissionsGrid

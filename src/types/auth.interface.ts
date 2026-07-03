@@ -1,3 +1,5 @@
+import type { AccessScope } from './role.interface';
+
 export interface LoginPayload {
   email: string;
   password: string;
@@ -13,6 +15,8 @@ export interface AuthUser {
   role_id?: string;
   /** @deprecated Alias of role_id from auth API */
   role_access_id?: string;
+  /** Role data-access scope: 'global' (all centres) | 'centre' (single centre). */
+  access_scope?: AccessScope;
   center?: string;
   line?: string;
   center_id?: string;

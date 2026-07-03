@@ -2,6 +2,7 @@
  * localStorage helper utilities
  */
 import type { Permission } from '../constants/permissions';
+import type { AccessScope } from '../types/role.interface';
 import { clearTabSessionSync } from './sessionSync';
 
 export const AUTH_SESSION_UPDATED_EVENT = 'ivis-auth-session-updated';
@@ -34,6 +35,8 @@ export interface StoredAuthUser {
   role_id?: string;
   /** @deprecated Alias of role_id from auth API */
   role_access_id?: string;
+  /** Role data-access scope: 'global' (all centres) | 'centre' (single centre). */
+  access_scope?: AccessScope;
   center?: string;
   line?: string;
   center_id?: string;

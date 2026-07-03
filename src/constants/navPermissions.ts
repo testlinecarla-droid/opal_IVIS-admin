@@ -39,8 +39,6 @@ export const MENU_PERMISSIONS: Record<string, NavPermissionEntry> = {
   'Camera / ANPR': { permissions: [PERMISSIONS.ANPR_VIEW] },
   'Center Setup': { permissions: [PERMISSIONS.CONFIGURATION_VIEW] },
   Charges: { permissions: [PERMISSIONS.MASTERS_VIEW] },
-  'Manual Tests': { permissions: [PERMISSIONS.CONFIGURATION_VIEW] },
-  ANPR: { permissions: [PERMISSIONS.CONFIGURATION_VIEW] },
 };
 
 export const ROUTE_PERMISSIONS: Record<string, NavPermissionEntry> = {

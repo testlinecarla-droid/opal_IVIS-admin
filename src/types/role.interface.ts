@@ -1,12 +1,16 @@
 import type { RoleAccessMatrix } from '../constants/roleAccessMatrix';
 import type { ApiPermissionProfile } from './permission-profile.interface';
 
+/** Data-access scope of a role: all centres vs a single centre. */
+export type AccessScope = 'global' | 'centre';
+
 export interface ApiRole {
   id: string;
   role_id: number;
   role_name: string;
   permission_id: string;
   description?: string;
+  access_scope: AccessScope;
   created_by?: string;
   created_at: string;
   updated_at: string;
@@ -17,6 +21,7 @@ export interface CreateRolePayload {
   role_name: string;
   permission_id: string;
   description?: string;
+  access_scope?: AccessScope;
   created_by?: string;
 }
 
@@ -24,6 +29,7 @@ export interface UpdateRolePayload {
   role_name?: string;
   permission_id?: string;
   description?: string;
+  access_scope?: AccessScope;
   created_by?: string;
 }
 

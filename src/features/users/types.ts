@@ -1,5 +1,6 @@
 import type { RoleAccessMatrix } from '@/constants/roleAccessMatrix';
 import { createEmptyRoleAccessMatrix } from '@/constants/roleAccessMatrix';
+import type { AccessScope } from '@/types/role.interface';
 
 export interface UserListItem {
   id: string;
@@ -22,6 +23,7 @@ export interface RoleListItem {
   id: string;
   permissionId: string;
   name: string;
+  accessScope: AccessScope;
   created: string;
   permissions: string[];
   access: RoleAccessMatrix;
@@ -40,6 +42,7 @@ export interface UserFormData {
 
 export interface RoleFormData {
   role_name: string;
+  access_scope: AccessScope;
   access: RoleAccessMatrix;
 }
 
@@ -56,5 +59,6 @@ export const emptyUserForm = (): UserFormData => ({
 
 export const emptyRoleForm = (): RoleFormData => ({
   role_name: '',
+  access_scope: 'centre',
   access: createEmptyRoleAccessMatrix(),
 });

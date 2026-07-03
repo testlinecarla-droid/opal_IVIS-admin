@@ -31,6 +31,11 @@ export const ENDPOINTS = {
     BASE: '/masters/vehicles',
     BY_ID: (id: string) => `/masters/vehicles/${id}`,
   },
+  /** Per-centre system configuration (core.configuration) */
+  CONFIGURATION: {
+    BASE: '/configuration',
+    BY_CENTRE: (centreId: string) => `/configuration/${centreId}`,
+  },
   CENTRES: {
     BASE: '/masters/centres',
     BY_ID: (id: string) => `/masters/centres/${id}`,

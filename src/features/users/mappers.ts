@@ -1,5 +1,5 @@
 import type { ApiUser, CreateUserPayload, UpdateUserPayload } from '@/types/user.interface';
-import type { ApiRole } from '@/types/role.interface';
+import type { ApiRole, CreateRolePayload, UpdateRolePayload } from '@/types/role.interface';
 import { formatDateOnly } from '@/utils/format';
 import type { UserFormData, UserListItem, RoleListItem, RoleFormData } from './types';
 import {
@@ -52,6 +52,7 @@ export function toRoleListItem(role: ApiRole): RoleListItem {
     id: role.id,
     permissionId: role.permission_id,
     name: role.role_name,
+    accessScope: role.access_scope ?? 'centre',
     created,
     permissions,
     access,
@@ -75,16 +76,18 @@ export function toUpdatePermissionProfilePayload(form: RoleFormData): UpdatePerm
 export function toCreateRolePayload(
   form: RoleFormData,
   permissionId: string,
-): { role_name: string; permission_id: string } {
+): CreateRolePayload {
   return {
     role_name: form.role_name.trim(),
     permission_id: permissionId,
+    access_scope: form.access_scope,
   };
 }
 
-export function toUpdateRolePayload(form: RoleFormData): { role_name: string } {
+export function toUpdateRolePayload(form: RoleFormData): UpdateRolePayload {
   return {
     role_name: form.role_name.trim(),
+    access_scope: form.access_scope,
   };
 }
 

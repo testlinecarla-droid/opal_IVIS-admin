@@ -73,7 +73,7 @@ const routeToSubtitle: Record<string, string> = {
   [ROUTES.MASTER_CHARGES]: 'Manage vehicle inspection categories, center charges, and validation periods',
   [ROUTES.USERS_MANAGEMENT]: 'Manage system administrators, receptionists, and technical staff',
   [ROUTES.USERS_ROLES]: 'Manage access control, permissions, and roles',
-  [ROUTES.CONFIGURATION]: 'Global application configurations, API keys, and settings',
+  [ROUTES.CONFIGURATION]: 'System-wide settings and module configuration',
   [ROUTES.FILE_PROCESSING]: 'Import, validate, and process external data files and ANPR logs',
 };
 

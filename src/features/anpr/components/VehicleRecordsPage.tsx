@@ -24,6 +24,7 @@ import { DataTable } from '@/components/ui/DataTable';
 import { PlateBadge } from '@/components/ui/PlateBadge';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
+import { CreateButton } from '@/components/ui/CreateButton';
 
 const fieldClass =
   'w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400';
@@ -651,16 +652,7 @@ const VehicleRecordsPage: React.FC = () => {
         }
         rightElement={
           activeTab === 'ANPR capture' ? (
-            <button
-              type="button"
-              onClick={openCreateDrawer}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#101828] hover:bg-neutral-800 text-white font-semibold text-[13.5px] rounded-xl transition-all cursor-pointer shadow-sm disabled:opacity-60 whitespace-nowrap shrink-0"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5H4.5" />
-              </svg>
-              <span>New ANPR Capture</span>
-            </button>
+            <CreateButton label="New ANPR Capture" onClick={openCreateDrawer} />
           ) : undefined
         }
       />
