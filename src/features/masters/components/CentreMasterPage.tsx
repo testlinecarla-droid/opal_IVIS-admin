@@ -16,6 +16,7 @@ import { CreateButton } from '@/components/ui/CreateButton';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { nextCentreCodePreview } from '@/utils/centreCode';
 
 type DrawerMode = 'create' | 'edit' | 'view' | null;
 
@@ -105,14 +106,31 @@ const CentreMasterPage: React.FC = () => {
     setDrawerMode('view');
   };
 
+  const validateForm = (): boolean => {
+    const name = formData.name.trim();
+    if (!name) {
+      toast.error('Name is required.');
+      return false;
+    }
+    // Duplicate centre names are not allowed (case-insensitive).
+    const duplicate = centres.find(
+      (c) => c.name.trim().toLowerCase() === name.toLowerCase() && c.id !== selectedItem?.id,
+    );
+    if (duplicate) {
+      toast.error('A centre with this name already exists.');
+      return false;
+    }
+    return true;
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validateForm()) return;
     setIsSubmitting(true);
 
     try {
       await masterService.centres.create({
         name: formData.name.trim(),
-        code: formData.code.trim(),
         description: formData.description.trim() || undefined,
         status: formData.status,
         auto_submit: formData.auto_submit,
@@ -130,12 +148,12 @@ const CentreMasterPage: React.FC = () => {
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
+    if (!validateForm()) return;
     setIsSubmitting(true);
 
     try {
       await masterService.centres.update(selectedItem.id, {
         name: formData.name.trim(),
-        code: formData.code.trim(),
         description: formData.description.trim() || undefined,
         status: formData.status,
         auto_submit: formData.auto_submit,
@@ -341,15 +359,15 @@ const CentreMasterPage: React.FC = () => {
         />
       </div>
       <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code <RequiredStar /></label>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Code
+          <span className="ml-1.5 text-[11.5px] font-normal text-slate-400">auto-generated</span>
+        </label>
         <input
           type="text"
-          required
-          readOnly={isReadOnly}
-          placeholder="Enter code"
-          value={formData.code}
-          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+          readOnly
+          value={drawerMode === 'create' ? nextCentreCodePreview(centres) : formData.code}
+          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] font-mono font-semibold text-[#101828] bg-neutral-50 focus:outline-none shadow-sm"
         />
       </div>
 

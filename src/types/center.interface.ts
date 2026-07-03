@@ -13,7 +13,8 @@ export interface ApiCentre {
 
 export interface CreateCentrePayload {
   name: string;
-  code: string;
+  /** Server-generated (CM + sequence); omitted by the client. */
+  code?: string;
   description?: string;
   status?: 'Active' | 'Inactive';
   auto_submit?: boolean;
