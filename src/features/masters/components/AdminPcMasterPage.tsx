@@ -1,12 +1,14 @@
 import { toast } from 'sonner';
 import { formatDateOnly } from '@/utils/format';
 import { Pencil, Trash2, UserX } from 'lucide-react';
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 
 import { DrawerMode } from '@/enum/common.enum';
 import type { ApiLine } from '@/types/line.interface';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import type { ApiAdminPc } from '@/types/admin-pc.interface';
+import type { ApiCentre } from '@/types/center.interface';
+import { getUser } from '@/utils/storage';
 
 import { PERMISSIONS } from '@/constants/permissions';
 import { getApiErrorMessage } from '@/lib/apiResponse';
@@ -20,9 +22,9 @@ import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { CreateButton } from '@/components/ui/CreateButton';
 import { PermissionGate } from '@/components/PermissionGate';
+import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 
 
@@ -114,11 +116,94 @@ function CustomMultiSelect({ label, options, value, onChange, disabled }: {
   );
 }
 
+function CustomSingleSelect({ label, options, value, onChange, disabled }: {
+  label: string;
+  options: { label: string, value: string }[];
+  value: string;
+  onChange: (val: string) => void;
+  disabled?: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const selectedOption = options.find(opt => opt.value === value);
+  const displayText = selectedOption ? selectedOption.label : label;
+
+  const handleSelect = (val: string) => {
+    onChange(val);
+    setIsOpen(false);
+  };
+
+  return (
+    <div className="relative w-full text-left" ref={ref}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center justify-between w-full bg-white border border-[#d0d5dd] text-[#101828] text-sm font-normal rounded-xl px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed"
+      >
+        <span className="truncate">{displayText}</span>
+        <svg className="w-4 h-4 ml-2 text-gray-500 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      {isOpen && !disabled && (
+        <div className="absolute left-0 mt-1.5 w-full bg-white border border-neutral-200 rounded-xl shadow-lg py-1.5 z-50 animate-fadeInMenu text-left max-h-60 overflow-y-auto">
+          {options.length === 0 ? (
+            <div className="px-4 py-2.5 text-sm font-semibold text-neutral-400 text-center">No data</div>
+          ) : (
+            options.map(opt => {
+              const isSelected = value === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleSelect(opt.value);
+                  }}
+                  className={cn(
+                    "flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left first:rounded-t-xl last:rounded-b-xl",
+                    isSelected ? "bg-neutral-100 text-[#101828]" : "text-[#344054] hover:bg-neutral-50"
+                  )}
+                >
+                  <span>{opt.label}</span>
+                  {isSelected && (
+                    <svg className="w-4 h-4 text-gray-700" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  )}
+                </button>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const AdminPcMasterPage: React.FC = () => {
   const [pcs, setPcs] = useState<ApiAdminPc[]>([]);
   const [lines, setLines] = useState<ApiLine[]>([]);
+  const [centres, setCentres] = useState<ApiCentre[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const user = useMemo(() => getUser(), []);
+  const isGlobalActor = useMemo(() => user?.access_scope === 'global', [user]);
 
   // Drawer & Modal States
   const [drawerMode, setDrawerMode] = useState<DrawerMode | null>(null);
@@ -135,12 +220,54 @@ const AdminPcMasterPage: React.FC = () => {
     ip_address: '',
     line_id: [] as string[],
     description: '',
+    center_id: '',
     status: 'Active' as 'Active' | 'Inactive',
   });
 
+  // Get all line IDs that are already assigned to other active PCs
+  const assignedLineIds = useMemo(() => {
+    const ids = new Set<string>();
+    pcs.forEach((pc) => {
+      // Ignore current PC being edited
+      if (selectedItem && pc.id === selectedItem.id) {
+        return;
+      }
+      if (pc.status === 'Active' && pc.lines) {
+        pc.lines.forEach((l) => ids.add(l.id));
+      }
+    });
+    return ids;
+  }, [pcs, selectedItem]);
+
+  const selectedCenterId = isGlobalActor ? formData.center_id : (user?.center_id || '');
+
+  // Filter lines to exclude already assigned ones and only show selected center's lines
+  const availableLineOptions = useMemo(() => {
+    return lines
+      .filter((l) => !assignedLineIds.has(l.id))
+      .filter((l) => !selectedCenterId || l.centre_id === selectedCenterId)
+      .map((l) => ({
+        label: l.centre?.name ? `${l.name} (${l.centre.name})` : l.name,
+        value: l.id,
+      }));
+  }, [lines, assignedLineIds, selectedCenterId]);
+
+  const fetchCentres = async () => {
+    try {
+      const response = await masterService.centres.getAll({ nonPaginated: true });
+      setCentres(response.data.filter((c) => c.status === 'Active'));
+    } catch {
+      setCentres([]);
+    }
+  };
+
   const fetchLines = async () => {
     try {
-      const response = await masterService.lines.getAll({ nonPaginated: true });
+      const params: any = { nonPaginated: true };
+      if (!isGlobalActor && user?.center_id) {
+        params.centre_id = user.center_id;
+      }
+      const response = await masterService.lines.getAll(params);
       setLines(response.data.filter((l) => l.status === 'Active'));
     } catch {
       setLines([]);
@@ -150,9 +277,11 @@ const AdminPcMasterPage: React.FC = () => {
   const fetchPcs = async () => {
     setIsLoading(true);
     try {
-      const result = await masterService.pcs.getAll({
-        limit: 1000,
-      });
+      const params: any = { limit: 1000 };
+      if (!isGlobalActor && user?.center_id) {
+        params.center_id = user.center_id;
+      }
+      const result = await masterService.pcs.getAll(params);
       setPcs(result.data);
     } catch (err) {
       toastLoadApiError(err, 'Failed to retrieve Admin PC records.');
@@ -161,7 +290,20 @@ const AdminPcMasterPage: React.FC = () => {
     }
   };
 
-  useEffect(() => { void fetchLines(); fetchPcs() }, []);
+  useEffect(() => {
+    void fetchLines();
+    void fetchPcs();
+    void fetchCentres();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleCenterChange = (centerId: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      center_id: centerId,
+      line_id: [],
+    }));
+  };
 
   const resetForm = () => {
     setFormData({
@@ -170,6 +312,7 @@ const AdminPcMasterPage: React.FC = () => {
       ip_address: '',
       line_id: [],
       description: '',
+      center_id: user?.center_id || '',
       status: 'Active',
     });
   };
@@ -193,6 +336,7 @@ const AdminPcMasterPage: React.FC = () => {
       ip_address: item.ip_address,
       line_id: item.line_ids ?? [],
       description: item.description || '',
+      center_id: item.center_id || '',
       status: item.status,
     });
     setDrawerMode(DrawerMode.EDIT);
@@ -206,6 +350,7 @@ const AdminPcMasterPage: React.FC = () => {
       ip_address: item.ip_address,
       line_id: item.line_ids ?? [],
       description: item.description || '',
+      center_id: item.center_id || '',
       status: item.status,
     });
     setDrawerMode(DrawerMode.VIEW);
@@ -213,6 +358,10 @@ const AdminPcMasterPage: React.FC = () => {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isGlobalActor && !formData.center_id) {
+      toast.error('Please select a center.');
+      return;
+    }
     if (!formData.line_id || formData.line_id.length === 0) {
       toast.error('Please assign at least one line.');
       return;
@@ -226,10 +375,10 @@ const AdminPcMasterPage: React.FC = () => {
     try {
       await masterService.pcs.create({
         name: formData.name.trim(),
-        code: formData.code.trim(),
         ip_address: ipAddress,
         line_ids: formData.line_id,
         description: formData.description.trim() || undefined,
+        center_id: isGlobalActor ? formData.center_id : (user?.center_id || undefined),
         status: formData.status,
       });
       closeDrawer();
@@ -245,6 +394,10 @@ const AdminPcMasterPage: React.FC = () => {
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
+    if (isGlobalActor && !formData.center_id) {
+      toast.error('Please select a center.');
+      return;
+    }
     if (!formData.line_id || formData.line_id.length === 0) {
       toast.error('Please assign at least one line.');
       return;
@@ -258,10 +411,10 @@ const AdminPcMasterPage: React.FC = () => {
     try {
       await masterService.pcs.update(selectedItem.id, {
         name: formData.name.trim(),
-        code: formData.code.trim(),
         ip_address: ipAddress,
         line_ids: formData.line_id,
         description: formData.description.trim() || undefined,
+        center_id: isGlobalActor ? formData.center_id : (user?.center_id || undefined),
         status: formData.status,
       });
       closeDrawer();
@@ -319,100 +472,120 @@ const AdminPcMasterPage: React.FC = () => {
     }
   };
 
-  const formatDate = (dateStr: string) => {
+  const formatDate = useCallback((dateStr: string) => {
     if (!dateStr) return '—';
     try {
       return formatDateOnly(dateStr);
     } catch {
       return dateStr;
     }
-  };
+  }, []);
 
-  const columns = useMemo<ColumnDef<ApiAdminPc>[]>(() => [
-    {
-      id: 'name',
-      header: 'Name',
-      accessorKey: 'name',
-      cell: ({ value }) => <span className="font-semibold text-gray-900 text-[13.5px]">{value}</span>,
-      enableSorting: true,
-      enableHiding: false,
-    },
-    {
-      id: 'code',
-      header: 'Code',
-      accessorKey: 'code',
-      cell: ({ value }) => <span className="text-gray-600 font-medium font-mono">{value}</span>,
-      enableSorting: true,
-    },
-    {
-      id: 'ip_address',
-      header: 'IP Address',
-      accessorKey: 'ip_address',
-      cell: ({ value }) => <span className="text-gray-600 font-medium font-mono">{value}</span>,
-      enableSorting: true,
-    },
-    {
-      id: 'line',
-      header: 'Line',
-      cell: ({ row }) => (
-        <span className="text-gray-600 font-semibold">
-          {row.lines && row.lines.length > 0
-            ? row.lines.map((l) => l.name).join(', ')
-            : '—'}
-        </span>
-      ),
-      enableSorting: false,
-    },
-    {
-      id: 'status',
-      header: 'Status',
-      accessorKey: 'status',
-      cell: ({ value }) => <StatusBadge status={value} />,
-      enableSorting: true,
-    },
-    {
-      id: 'created_at',
-      header: 'Created',
-      accessorKey: 'created_at',
-      cell: ({ value }) => (
-        <span className="text-gray-600 font-medium">
-          {formatDate(value)}
-        </span>
-      ),
-      enableSorting: true,
-    },
-    {
-      id: 'actions',
-      header: 'Actions',
-      enableSorting: false,
-      enableHiding: false,
-      cell: ({ row: item }) => (
-        <RowActions
-          actions={[
-            {
-              id: 'edit',
-              label: 'Edit Record',
-              icon: <Pencil className="w-4 h-4 text-slate-500" />,
-              onClick: () => handleOpenEdit(item),
-            },
-            {
-              id: 'inactive',
-              label: 'Inactive',
-              icon: <UserX className="w-4 h-4 text-slate-500" />,
-              onClick: () => openInactiveModal(item),
-            },
-            {
-              id: 'delete',
-              label: 'Delete',
-              icon: <Trash2 className="w-4 h-4 text-rose-500" />,
-              onClick: () => openDeleteModal(item.id),
-              variant: 'danger' as const,
-            },
-          ]}
-        />
-      ),
-    },
-  ], []);
+  const columns = useMemo<ColumnDef<ApiAdminPc>[]>(() => {
+    const cols: ColumnDef<ApiAdminPc>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        accessorKey: 'name',
+        cell: ({ value }) => <span className="font-semibold text-gray-900 text-[13.5px]">{value}</span>,
+        enableSorting: true,
+        enableHiding: false,
+      },
+      {
+        id: 'code',
+        header: 'Code',
+        accessorKey: 'code',
+        cell: ({ value }) => <span className="text-gray-600 font-medium font-mono">{value}</span>,
+        enableSorting: true,
+      },
+    ];
+
+    if (isGlobalActor) {
+      cols.push({
+        id: 'centre',
+        header: 'Center',
+        cell: ({ row }) => (
+          <span className="text-gray-600 font-semibold">
+            {row.centre?.name || '—'}
+          </span>
+        ),
+        enableSorting: false,
+      });
+    }
+
+    cols.push(
+      {
+        id: 'ip_address',
+        header: 'IP Address',
+        accessorKey: 'ip_address',
+        cell: ({ value }) => <span className="text-gray-600 font-medium font-mono">{value}</span>,
+        enableSorting: true,
+      },
+      {
+        id: 'line',
+        header: 'Line',
+        cell: ({ row }) => (
+          <span className="text-gray-600 font-semibold">
+            {row.lines && row.lines.length > 0
+              ? row.lines.map((l) => l.name).join(', ')
+              : '—'}
+          </span>
+        ),
+        enableSorting: false,
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        accessorKey: 'status',
+        cell: ({ value }) => <StatusBadge status={value} />,
+        enableSorting: true,
+      },
+      {
+        id: 'created_at',
+        header: 'Created',
+        accessorKey: 'created_at',
+        cell: ({ value }) => (
+          <span className="text-gray-600 font-medium">
+            {formatDate(value)}
+          </span>
+        ),
+        enableSorting: true,
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        enableSorting: false,
+        enableHiding: false,
+        cell: ({ row: item }) => (
+          <RowActions
+            actions={[
+              {
+                id: 'edit',
+                label: 'Edit Record',
+                icon: <Pencil className="w-4 h-4 text-slate-500" />,
+                onClick: () => handleOpenEdit(item),
+              },
+              {
+                id: 'inactive',
+                label: 'Inactive',
+                icon: <UserX className="w-4 h-4 text-slate-500" />,
+                onClick: () => openInactiveModal(item),
+              },
+              {
+                id: 'delete',
+                label: 'Delete',
+                icon: <Trash2 className="w-4 h-4 text-rose-500" />,
+                onClick: () => openDeleteModal(item.id),
+                variant: 'danger' as const,
+              },
+            ]}
+          />
+        ),
+      }
+    );
+
+    return cols;
+  }, [isGlobalActor, formatDate]);
 
   const isReadOnly = drawerMode === 'view';
   const drawerOpen = drawerMode !== null;
@@ -466,18 +639,18 @@ const AdminPcMasterPage: React.FC = () => {
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
         />
       </div>
-      <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code <RequiredStar /></label>
-        <input
-          type="text"
-          required
-          readOnly={isReadOnly}
-          placeholder="Enter code"
-          value={formData.code}
-          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
-        />
-      </div>
+
+      {(drawerMode === 'edit' || drawerMode === 'view') && (
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code</label>
+          <input
+            type="text"
+            readOnly
+            value={formData.code}
+            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50 focus:outline-none cursor-not-allowed shadow-sm"
+          />
+        </div>
+      )}
 
       <div>
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">IP Address <RequiredStar /></label>
@@ -496,6 +669,33 @@ const AdminPcMasterPage: React.FC = () => {
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] font-mono text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
         />
       </div>
+
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Center <RequiredStar /></label>
+        {isReadOnly || !isGlobalActor ? (
+          <CustomSingleSelect
+            label="Select Center"
+            value={formData.center_id || user?.center_id || ''}
+            onChange={() => {}}
+            disabled={true}
+            options={centres.map((c) => ({
+              label: c.name,
+              value: c.id,
+            }))}
+          />
+        ) : (
+          <CustomSingleSelect
+            label="Select Center"
+            value={formData.center_id}
+            onChange={(val) => handleCenterChange(val)}
+            options={centres.map((c) => ({
+              label: c.name,
+              value: c.id,
+            }))}
+          />
+        )}
+      </div>
+
       <div>
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line <RequiredStar /></label>
         {isReadOnly ? (
@@ -527,10 +727,7 @@ const AdminPcMasterPage: React.FC = () => {
               label="Select Line(s)"
               value={formData.line_id as string[]}
               onChange={(val) => setFormData({ ...formData, line_id: val })}
-              options={lines.map((l) => ({
-                label: l.centre?.name ? `${l.name} (${l.centre.name})` : l.name,
-                value: l.id,
-              }))}
+              options={availableLineOptions}
             />
             {Array.isArray(formData.line_id) && formData.line_id.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">

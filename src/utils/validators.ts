@@ -1,6 +1,4 @@
-/**
- * Validation utilities
- */
+const IPV4_PATTERN = /^(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)){3}$/;
 
 export const isEmail = (value: string): boolean => {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -24,8 +22,6 @@ export const isStrongPassword = (value: string): boolean => {
   );
 };
 
-const IPV4_PATTERN =
-  /^(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)){3}$/;
 
 /** Restricts input to IPv4-style digits and dots while typing. */
 export function formatIpv4Input(value: string): string {

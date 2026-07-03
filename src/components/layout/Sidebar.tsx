@@ -2,7 +2,7 @@
 
 import { toast } from 'sonner';
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 import opalLogo from '@/assets/images/opal_logo.svg';
 
@@ -97,8 +97,6 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
   const isTransactions = pathname.startsWith('/transactions');
   const isMasterManagement = pathname.startsWith('/master-management');
   const isUserManagement = pathname.startsWith(ROUTES.USERS_MANAGEMENT);
-  const searchParams = useSearchParams();
-  const activeTab = searchParams?.get('tab') || 'Configuration';
 
   const masterMenuItems: MenuItem[] = [
     {
@@ -109,7 +107,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
       path: ROUTES.MASTER_VEHICLES
     },
     {
-      name: 'Test',
+      name: 'Visual Test',
       icon: (
         <svg className="w-5 h-5 flex-none" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9l2 2 4-4" />

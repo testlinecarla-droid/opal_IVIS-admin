@@ -1,3 +1,5 @@
+import type { ApiCentre } from './center.interface';
+
 export interface ApiAdminPc {
   id: string;
   admin_pc_id: number;
@@ -15,6 +17,8 @@ export interface ApiAdminPc {
     centre?: { id: string; name: string; code: string };
   }>;
   description?: string;
+  center_id?: string;
+  centre?: ApiCentre;
   status: 'Active' | 'Inactive';
   created_by?: string;
   created_at: string;
@@ -23,12 +27,13 @@ export interface ApiAdminPc {
 
 export interface CreateAdminPcPayload {
   name: string;
-  code: string;
+  code?: string;
   ip_address: string;
   in_file_path?: string;
   out_file_path?: string;
   line_ids: string[];
   description?: string;
+  center_id?: string;
   status?: 'Active' | 'Inactive';
 }
 
@@ -40,6 +45,7 @@ export interface UpdateAdminPcPayload {
   out_file_path?: string;
   line_ids?: string[];
   description?: string;
+  center_id?: string;
   status?: 'Active' | 'Inactive';
 }
 
@@ -50,4 +56,5 @@ export interface AdminPcListParams {
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC';
   line_id?: string;
+  center_id?: string;
 }
