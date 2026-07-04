@@ -9,13 +9,14 @@ import { DrawerMode } from '@/enum/common.enum';
 import type { ApiLine } from '@/types/line.interface';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import type { ApiCamera } from '@/types/camera.interface';
+import type { ApiCentre } from '@/types/center.interface';
+import { getUser } from '@/utils/storage';
 
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { CustomSelect } from '@/components/ui/CustomSelect';
-
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { toastLoadApiError } from '@/utils/apiErrorToast';
 import { masterService } from '@/features/masters/api/masters.api';
@@ -23,12 +24,94 @@ import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { CreateButton } from '@/components/ui/CreateButton';
 import { PermissionGate } from '@/components/PermissionGate';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { useRef } from 'react';
+
+function CustomMultiSelect({ label, options, value, onChange, disabled }: {
+  label: string;
+  options: { label: string, value: string }[];
+  value: string[];
+  onChange: (val: string[]) => void;
+  disabled?: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const selectedOptions = options.filter(opt => value.includes(opt.value));
+  const displayText = selectedOptions.length > 0
+    ? selectedOptions.map(opt => opt.label).join(', ')
+    : label;
+
+  const handleToggle = (val: string) => {
+    if (value.includes(val)) {
+      onChange(value.filter(v => v !== val));
+    } else {
+      onChange([...value, val]);
+    }
+  };
+
+  return (
+    <div className="relative w-full text-left" ref={ref}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center justify-between w-full bg-white border border-[#d0d5dd] text-[#101828] text-sm font-normal rounded-xl px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed"
+      >
+        <span className="truncate">{displayText}</span>
+        <svg className="w-4 h-4 ml-2 text-gray-500 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      {isOpen && !disabled && (
+        <div className="absolute left-0 mt-1.5 w-full bg-white border border-neutral-200 rounded-xl shadow-lg py-1.5 z-50 animate-fadeInMenu text-left max-h-60 overflow-y-auto">
+          {options.length === 0 ? (
+            <div className="px-3.5 py-2 text-sm text-gray-500 italic">No options available</div>
+          ) : (
+            options.map((opt) => {
+              const checked = value.includes(opt.value);
+              return (
+                <div
+                  key={opt.value}
+                  onClick={() => handleToggle(opt.value)}
+                  className="flex items-center gap-3 px-3.5 py-2 hover:bg-neutral-50 cursor-pointer transition-all"
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    readOnly
+                    className="w-4 h-4 rounded text-black border-neutral-300 focus:ring-0 cursor-pointer"
+                  />
+                  <span className="text-sm font-medium text-neutral-700 select-none">{opt.label}</span>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const CameraMasterPage: React.FC = () => {
   const [cameras, setCameras] = useState<ApiCamera[]>([]);
   const [lines, setLines] = useState<ApiLine[]>([]);
+  const [centres, setCentres] = useState<ApiCentre[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const user = useMemo(() => getUser(), []);
+  const isGlobalActor = useMemo(() => user?.access_scope === 'global', [user]);
 
   const [drawerMode, setDrawerMode] = useState<DrawerMode | null>(null);
   const [selectedItem, setSelectedItem] = useState<ApiCamera | null>(null);
@@ -41,7 +124,7 @@ const CameraMasterPage: React.FC = () => {
   const [formData, setFormData] = useState({
     camera_name: '',
     code: '',
-    line_id: '',
+    line_ids: [] as string[],
     ip_address: '',
     port: 80,
     username: '',
@@ -50,18 +133,48 @@ const CameraMasterPage: React.FC = () => {
     ftp_directory: '',
     description: '',
     status: 'Active' as 'Active' | 'Inactive',
+    center_id: '',
   });
+
+  // Get all line IDs that are already assigned to other active cameras
+  const assignedLineIds = useMemo(() => {
+    const ids = new Set<string>();
+    cameras.forEach((camera) => {
+      // Ignore current camera being edited
+      if (selectedItem && camera.id === selectedItem.id) {
+        return;
+      }
+      if (camera.status === 'Active' && camera.lines) {
+        camera.lines.forEach((l) => ids.add(l.id));
+      } else if (camera.status === 'Active' && camera.line_id) {
+        ids.add(camera.line_id);
+      }
+    });
+    return ids;
+  }, [cameras, selectedItem]);
+
+  // Filter lines to exclude already assigned ones and only show lines from the selected centre
+  const availableLineOptions = useMemo(() => {
+    return lines
+      .filter((l) => l.status === 'Active' && l.centre_id === formData.center_id && !assignedLineIds.has(l.id))
+      .map((l) => ({
+        label: l.centre?.name ? `${l.name} (${l.centre.name})` : l.name,
+        value: l.id,
+      }));
+  }, [lines, assignedLineIds, formData.center_id]);
 
   const INTEGRATION_METHOD_OPTIONS = [
     { label: 'FTP', value: 'ftp' },
     { label: 'HTTP', value: 'http' },
   ];
 
-  const activeLines = lines.filter((line) => line.status === 'Active');
-  const lineSelectOptions = activeLines.map((line) => ({
-    label: line.centre?.name ? `${line.name} (${line.centre.name})` : line.name,
-    value: line.id,
-  }));
+  const handleCenterChange = (centerId: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      center_id: centerId,
+      line_ids: [],
+    }));
+  };
 
   const fetchLines = async () => {
     try {
@@ -69,6 +182,15 @@ const CameraMasterPage: React.FC = () => {
       setLines(response.data);
     } catch {
       setLines([]);
+    }
+  };
+
+  const fetchCentres = async () => {
+    try {
+      const response = await masterService.centres.getAll({ nonPaginated: true });
+      setCentres(response.data);
+    } catch {
+      setCentres([]);
     }
   };
 
@@ -84,13 +206,17 @@ const CameraMasterPage: React.FC = () => {
     }
   };
 
-  useEffect(() => { fetchLines(); fetchCameras() }, []);
+  useEffect(() => {
+    fetchLines();
+    fetchCameras();
+    fetchCentres();
+  }, []);
 
   const resetForm = () => {
     setFormData({
       camera_name: '',
       code: '',
-      line_id: '',
+      line_ids: [],
       ip_address: '',
       port: 80,
       username: '',
@@ -99,6 +225,7 @@ const CameraMasterPage: React.FC = () => {
       ftp_directory: '',
       description: '',
       status: 'Active',
+      center_id: isGlobalActor ? '' : (user?.center_id || ''),
     });
   };
 
@@ -115,10 +242,11 @@ const CameraMasterPage: React.FC = () => {
 
   const handleOpenEdit = (item: ApiCamera) => {
     setSelectedItem(item);
+    const itemCenterId = item.lines?.[0]?.centre?.id || item.line?.centre_id || '';
     setFormData({
       camera_name: item.camera_name,
       code: item.code,
-      line_id: item.line_id,
+      line_ids: item.line_ids || (item.line_id ? [item.line_id] : []),
       ip_address: item.ip_address,
       port: item.port,
       username: item.username ?? '',
@@ -127,16 +255,18 @@ const CameraMasterPage: React.FC = () => {
       ftp_directory: item.ftp_directory || '',
       description: item.description || '',
       status: item.status,
+      center_id: itemCenterId,
     });
     setDrawerMode(DrawerMode.EDIT);
   };
 
   const handleOpenView = (item: ApiCamera) => {
     setSelectedItem(item);
+    const itemCenterId = item.lines?.[0]?.centre?.id || item.line?.centre_id || '';
     setFormData({
       camera_name: item.camera_name,
       code: item.code,
-      line_id: item.line_id,
+      line_ids: item.line_ids || (item.line_id ? [item.line_id] : []),
       ip_address: item.ip_address,
       port: item.port,
       username: item.username ?? '',
@@ -145,13 +275,21 @@ const CameraMasterPage: React.FC = () => {
       ftp_directory: item.ftp_directory || '',
       description: item.description || '',
       status: item.status,
+      center_id: itemCenterId,
     });
     setDrawerMode(DrawerMode.VIEW);
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.line_id) { toast.error('Please select a line.'); return; }
+    if (isGlobalActor && !formData.center_id) {
+      toast.error('Please select a center.');
+      return;
+    }
+    if (!formData.line_ids || formData.line_ids.length === 0) {
+      toast.error('Please assign at least one line.');
+      return;
+    }
     if (formData.integration_method === 'ftp' && !formData.ftp_directory.trim()) {
       toast.error('FTP Directory is required when integration method is FTP.');
       return;
@@ -161,7 +299,7 @@ const CameraMasterPage: React.FC = () => {
       await masterService.cameras.create({
         camera_name: formData.camera_name.trim(),
         code: formData.code.trim(),
-        line_id: formData.line_id,
+        line_ids: formData.line_ids,
         ip_address: formData.ip_address.trim(),
         port: Number(formData.port),
         username: formData.username.trim(),
@@ -184,7 +322,14 @@ const CameraMasterPage: React.FC = () => {
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
-    if (!formData.line_id) { toast.error('Please select a line.'); return; }
+    if (isGlobalActor && !formData.center_id) {
+      toast.error('Please select a center.');
+      return;
+    }
+    if (!formData.line_ids || formData.line_ids.length === 0) {
+      toast.error('Please assign at least one line.');
+      return;
+    }
     if (formData.integration_method === 'ftp' && !formData.ftp_directory.trim()) {
       toast.error('FTP Directory is required when integration method is FTP.');
       return;
@@ -194,7 +339,7 @@ const CameraMasterPage: React.FC = () => {
       await masterService.cameras.update(selectedItem.id, {
         camera_name: formData.camera_name.trim(),
         code: formData.code.trim(),
-        line_id: formData.line_id,
+        line_ids: formData.line_ids,
         ip_address: formData.ip_address.trim(),
         port: Number(formData.port),
         username: formData.username.trim(),
@@ -289,10 +434,12 @@ const CameraMasterPage: React.FC = () => {
     },
     {
       id: 'line',
-      header: 'Line',
+      header: 'Line(s)',
       cell: ({ row }) => (
         <span className="text-gray-600 font-semibold">
-          {row.line?.name
+          {row.lines && row.lines.length > 0
+            ? row.lines.map((l) => l.name).join(', ')
+            : row.line?.name
             ? `${row.line.name}${row.line.centre?.name ? ` (${row.line.centre.name})` : ''}`
             : '—'}
         </span>
@@ -419,24 +566,62 @@ const CameraMasterPage: React.FC = () => {
       </div>
 
       <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line <RequiredStar /></label>
-        {isReadOnly ? (
-          <input
-            type="text"
-            readOnly
-            value={
-              selectedItem?.line?.name
-                ? `${selectedItem.line.name}${selectedItem.line.centre?.name ? ` (${selectedItem.line.centre.name})` : ''}`
-                : formData.line_id
-            }
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Center <RequiredStar /></label>
+        {isReadOnly || !isGlobalActor ? (
+          <CustomSelect
+            label="Select Center"
+            value={formData.center_id || user?.center_id || ''}
+            onChange={() => {}}
+            disabled={true}
+            options={centres.map((c) => ({
+              label: c.name,
+              value: c.id,
+            }))}
           />
         ) : (
           <CustomSelect
-            label="Select Line"
-            value={formData.line_id}
-            onChange={(val) => setFormData({ ...formData, line_id: val })}
-            options={lineSelectOptions}
+            label="Select Center"
+            value={formData.center_id}
+            onChange={(val) => handleCenterChange(val)}
+            options={centres.map((c) => ({
+              label: c.name,
+              value: c.id,
+            }))}
+          />
+        )}
+      </div>
+
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Line(s) <RequiredStar /></label>
+        {isReadOnly ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
+            {Array.isArray(formData.line_ids) && formData.line_ids.length > 0 ? (
+              formData.line_ids.map((id) => {
+                const line = lines.find((l) => l.id === id);
+                const label = line
+                  ? line.centre?.name
+                    ? `${line.name} (${line.centre.name})`
+                    : line.name
+                  : id;
+                return (
+                  <div
+                    key={id}
+                    className="flex items-center justify-between px-3.5 py-2 border border-neutral-200 bg-neutral-50 rounded-xl text-[13px] font-medium text-neutral-600 shadow-sm"
+                  >
+                    <span className="truncate">{label}</span>
+                  </div>
+                );
+              })
+            ) : (
+              <span className="text-gray-500 italic text-[13px]">No lines assigned</span>
+            )}
+          </div>
+        ) : (
+          <CustomMultiSelect
+            label="Select Line(s)"
+            value={formData.line_ids}
+            onChange={(val) => setFormData({ ...formData, line_ids: val })}
+            options={availableLineOptions}
           />
         )}
       </div>

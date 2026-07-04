@@ -5,8 +5,10 @@ export interface ApiCamera {
   camera_id: number;
   camera_name: string;
   code: string;
-  line_id: string;
+  line_id?: string;
+  line_ids?: string[];
   line?: ApiLine;
+  lines?: ApiLine[];
   ip_address: string;
   port: number;
   username?: string;
@@ -26,7 +28,8 @@ export interface ApiCamera {
 export interface CreateCameraPayload {
   camera_name: string;
   code: string;
-  line_id: string;
+  line_id?: string;
+  line_ids?: string[];
   ip_address: string;
   port: number;
   username?: string;
@@ -41,6 +44,7 @@ export interface UpdateCameraPayload {
   camera_name?: string;
   code?: string;
   line_id?: string;
+  line_ids?: string[];
   ip_address?: string;
   port?: number;
   username?: string;
