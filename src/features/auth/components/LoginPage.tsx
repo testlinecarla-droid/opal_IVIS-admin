@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { ROUTES } from '@/constants/routes';
@@ -10,12 +10,43 @@ import { redirectAfterLogin } from '@/utils/authRedirect';
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { isEmail, isRequired } from '@/utils/validators';
 import { staticAssetUrl } from '@/utils/staticAsset';
+import OnboardingSyncView, {
+  type OnboardingSyncPhase,
+} from '@/features/auth/components/OnboardingSyncView';
+import type { LoginPayload, OnboardingCentreInfo } from '@/types/auth.interface';
 
 import opalImg from '@/assets/images/opal_img.svg';
 import loginRightBg from '@/assets/images/login_right_background.svg';
 
 const OPAL_LOGO_URL = staticAssetUrl(opalImg);
 const LOGIN_BG_URL = staticAssetUrl(loginRightBg);
+
+const RETRY_INTERVAL_MS = 2000;
+const RETRY_TIMEOUT_MS = 2 * 60 * 1000;
+
+function getHttpStatus(err: unknown): number | undefined {
+  return err && typeof err === 'object' && 'response' in err
+    ? (err as { response?: { status?: number } }).response?.status
+    : undefined;
+}
+
+function resolveLoginErrorMessage(err: unknown): string {
+  return getHttpStatus(err) === 401
+    ? 'Invalid email or password'
+    : getApiErrorMessage(err, 'An error occurred. Please try again.');
+}
+
+// 401/403 are definitive — retrying won't change the outcome. Everything
+// else (network blips, 503 CENTRAL_DB_UNAVAILABLE, a transient 500 from a
+// crashed sync) is treated as transient: keep the loading state alive and
+// retry quietly rather than flashing an error at the user mid-setup.
+function isTerminalLoginError(err: unknown): boolean {
+  const status = getHttpStatus(err);
+  return status === 401 || status === 403;
+}
+
+const TIMEOUT_MESSAGE =
+  "This is taking longer than expected. Please contact your administrator if this continues.";
 
 const LoginPage: React.FC = () => {
   const { refreshSession } = useAuth();
@@ -28,6 +59,92 @@ const LoginPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  // Onboarding Sync handshake state
+  const [syncPhase, setSyncPhase] = useState<OnboardingSyncPhase | null>(null);
+  const [onboardingCentre, setOnboardingCentre] = useState<OnboardingCentreInfo | undefined>(undefined);
+  const [syncError, setSyncError] = useState('');
+  const [syncResolved, setSyncResolved] = useState(false);
+  const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastPayloadRef = useRef<LoginPayload | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current);
+    };
+  }, []);
+
+  const clearRetryTimer = () => {
+    if (retryTimeoutRef.current) {
+      clearTimeout(retryTimeoutRef.current);
+      retryTimeoutRef.current = null;
+    }
+  };
+
+  const finishSuccess = useCallback(() => {
+    refreshSession();
+    toast.success('Successfully signed in.');
+    setSyncPhase(null);
+    redirectAfterLogin();
+  }, [refreshSession]);
+
+  const failWithTimeout = useCallback(() => {
+    setSyncPhase('error');
+    setSyncError(TIMEOUT_MESSAGE);
+  }, []);
+
+  const pollOnboardingRef = useRef<((payload: LoginPayload, startedAt: number) => void) | null>(null);
+
+  const pollOnboarding = useCallback(
+    (payload: LoginPayload, startedAt: number) => {
+      retryTimeoutRef.current = setTimeout(async () => {
+        const timedOut = Date.now() - startedAt >= RETRY_TIMEOUT_MS;
+
+        try {
+          const result = await authService.login(payload, true);
+
+          if (result.status === 'SUCCESS') {
+            setSyncError('');
+            setSyncResolved(true);
+            return;
+          }
+
+          if (result.status === 'CONFIRMATION_REQUIRED') {
+            if (payload.confirmOnboarding) {
+              // Already confirmed once (e.g. a stale/interrupted sync got
+              // reclaimed server-side) — resume automatically, don't ask again.
+              if (timedOut) return failWithTimeout();
+              pollOnboardingRef.current?.(payload, startedAt);
+              return;
+            }
+            setOnboardingCentre(result.centre);
+            setSyncPhase('confirm');
+            return;
+          }
+
+          // ONBOARDING_IN_PROGRESS — keep waiting.
+          setSyncError('');
+          if (timedOut) return failWithTimeout();
+          pollOnboardingRef.current?.(payload, startedAt);
+        } catch (err) {
+          if (isTerminalLoginError(err)) {
+            setSyncPhase('error');
+            setSyncError(resolveLoginErrorMessage(err));
+            return;
+          }
+          // Transient error mid-sync — keep the loading state alive and
+          // retry quietly instead of interrupting with an error.
+          if (timedOut) return failWithTimeout();
+          pollOnboardingRef.current?.(payload, startedAt);
+        }
+      }, RETRY_INTERVAL_MS);
+    },
+    [failWithTimeout],
+  );
+
+  useEffect(() => {
+    pollOnboardingRef.current = pollOnboarding;
+  }, [pollOnboarding]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,27 +171,88 @@ const LoginPage: React.FC = () => {
 
     setIsLoading(true);
 
+    const payload: LoginPayload = { email: email.trim(), password };
+
     try {
-      await authService.login({ email: email.trim(), password });
-      refreshSession();
-      toast.success('Successfully signed in.');
-      setIsLoading(false);
-      redirectAfterLogin();
-      return;
+      const result = await authService.login(payload);
+
+      if (result.status === 'SUCCESS') {
+        finishSuccess();
+        return;
+      }
+
+      if (result.status === 'CONFIRMATION_REQUIRED') {
+        lastPayloadRef.current = payload;
+        setOnboardingCentre(result.centre);
+        setSyncResolved(false);
+        setSyncPhase('confirm');
+        return;
+      }
+
+      // ONBOARDING_IN_PROGRESS — another request already confirmed the sync.
+      lastPayloadRef.current = payload;
+      setOnboardingCentre(undefined);
+      setSyncResolved(false);
+      setSyncPhase('syncing');
+      pollOnboarding(payload, Date.now());
     } catch (err: unknown) {
-      const status =
-        err &&
-        typeof err === 'object' &&
-        'response' in err &&
-        (err as { response?: { status?: number } }).response?.status;
-      const msg = status === 401
-        ? 'Invalid email or password'
-        : getApiErrorMessage(err, 'An error occurred. Please try again.');
+      const msg = resolveLoginErrorMessage(err);
       setLoginError(msg);
       toast.error(msg);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleConfirmOnboarding = async () => {
+    const payload: LoginPayload = { email: email.trim(), password, confirmOnboarding: true };
+    lastPayloadRef.current = payload;
+    setSyncError('');
+    setSyncResolved(false);
+    setSyncPhase('syncing');
+
+    try {
+      const result = await authService.login(payload, true);
+      if (result.status === 'SUCCESS') {
+        setSyncResolved(true);
+      } else if (result.status === 'CONFIRMATION_REQUIRED') {
+        setOnboardingCentre(result.centre);
+        setSyncPhase('confirm');
+      } else {
+        pollOnboarding(payload, Date.now());
+      }
+    } catch (err) {
+      if (isTerminalLoginError(err)) {
+        setSyncPhase('error');
+        setSyncError(resolveLoginErrorMessage(err));
+        return;
+      }
+      // Transient failure on the confirm call itself — keep the loading
+      // state alive and retry quietly rather than failing outright.
+      pollOnboarding(payload, Date.now());
+    }
+  };
+
+  const handleRetrySync = () => {
+    const payload = lastPayloadRef.current;
+    if (!payload) {
+      setSyncPhase(null);
+      return;
+    }
+    setSyncError('');
+    setSyncResolved(false);
+    setSyncPhase('syncing');
+    pollOnboarding(payload, Date.now());
+  };
+
+  const handleCancelSync = () => {
+    clearRetryTimer();
+    setSyncPhase(null);
+    setSyncResolved(false);
+    setSyncError('');
+    setOnboardingCentre(undefined);
+    setPassword('');
+    lastPayloadRef.current = null;
   };
 
   return (
@@ -214,6 +392,18 @@ const LoginPage: React.FC = () => {
           </form>
         </div>
       </div>
+
+      <OnboardingSyncView
+        isOpen={syncPhase !== null}
+        phase={syncPhase ?? 'confirm'}
+        centre={onboardingCentre}
+        errorMessage={syncError}
+        syncResolved={syncResolved}
+        onConfirm={handleConfirmOnboarding}
+        onRetry={handleRetrySync}
+        onCancel={handleCancelSync}
+        onSyncedAnimationComplete={finishSuccess}
+      />
     </div>
   );
 };

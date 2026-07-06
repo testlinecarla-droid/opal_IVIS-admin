@@ -10,12 +10,14 @@ import type {
   LoginPayload,
   AuthUser,
   LoginResponse,
+  LoginResult,
 } from '@/types/auth.interface';
 
 export type {
   LoginPayload,
   AuthUser,
   LoginResponse,
+  LoginResult,
 };
 
 async function refreshSession(): Promise<LoginResponse> {
@@ -31,14 +33,16 @@ export const authService = {
   /** POST /auth/refresh — restores user + permissions (authz) on app load */
   restoreSession: () => refreshSession(),
 
-  login: async (payload: LoginPayload): Promise<LoginResponse> => {
-    const response = await axiosInstance.post<ApiEnvelope<LoginResponse>>(
+  login: async (payload: LoginPayload, skipEventDispatch?: boolean): Promise<LoginResult> => {
+    const response = await axiosInstance.post<ApiEnvelope<LoginResult>>(
       ENDPOINTS.AUTH.LOGIN,
       payload
     );
     const data = unwrapData(response);
-    applyAuthSession(data);
-    markTabSessionSynced();
+    if (data.status === 'SUCCESS') {
+      applyAuthSession(data, skipEventDispatch);
+      markTabSessionSynced();
+    }
     return data;
   },
 

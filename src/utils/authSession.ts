@@ -13,7 +13,7 @@ import {
 
 export { AUTH_SESSION_UPDATED_EVENT } from './storage';
 
-export function applyAuthSession(data: LoginResponse): void {
+export function applyAuthSession(data: LoginResponse, skipEventDispatch = false): void {
   setToken(data.accessToken);
   setRefreshToken(data.refreshToken);
   if (data.expiresAt) {
@@ -30,5 +30,7 @@ export function applyAuthSession(data: LoginResponse): void {
       : resolvePermissionsForRole(data.user.role);
 
   setPermissions(permissions);
-  window.dispatchEvent(new Event(AUTH_SESSION_UPDATED_EVENT));
+  if (!skipEventDispatch) {
+    window.dispatchEvent(new Event(AUTH_SESSION_UPDATED_EVENT));
+  }
 }
