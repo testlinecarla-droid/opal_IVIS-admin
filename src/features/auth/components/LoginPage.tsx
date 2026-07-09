@@ -84,7 +84,10 @@ const LoginPage: React.FC = () => {
   const finishSuccess = useCallback(() => {
     refreshSession();
     toast.success('Successfully signed in.');
-    setSyncPhase(null);
+    // Don't clear syncPhase here — redirectAfterLogin() does a full page
+    // navigation that tears down this whole tree anyway. Hiding the overlay
+    // first would flash the bare login form for a frame before the browser
+    // actually leaves the page.
     redirectAfterLogin();
   }, [refreshSession]);
 
