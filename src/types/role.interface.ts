@@ -4,6 +4,11 @@ import type { ApiPermissionProfile } from './permission-profile.interface';
 /** Data-access scope of a role: all centres vs a single centre. */
 export type AccessScope = 'global' | 'centre';
 
+export interface RoleCentreOption {
+  id: string;
+  name: string;
+}
+
 export interface ApiRole {
   id: string;
   role_id: number;
@@ -12,8 +17,9 @@ export interface ApiRole {
   description?: string;
   access_scope: AccessScope;
   is_center_admin: boolean;
-  center_id?: string | null;
-  center_name?: string | null;
+  /** Centres this role is linked to (role↔centre is many-to-many). Empty → global role.
+   *  For a centre-scoped viewer, redacted to at most their own centre by the backend. */
+  centres: RoleCentreOption[];
   created_by?: string;
   created_at: string;
   updated_at: string;
@@ -26,7 +32,7 @@ export interface CreateRolePayload {
   description?: string;
   access_scope?: AccessScope;
   is_center_admin?: boolean;
-  center_id?: string | null;
+  center_ids?: string[];
   created_by?: string;
 }
 
@@ -36,7 +42,7 @@ export interface UpdateRolePayload {
   description?: string;
   access_scope?: AccessScope;
   is_center_admin?: boolean;
-  center_id?: string | null;
+  center_ids?: string[];
   created_by?: string;
 }
 

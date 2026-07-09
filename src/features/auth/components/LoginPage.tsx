@@ -204,8 +204,13 @@ const LoginPage: React.FC = () => {
     }
   };
 
-  const handleConfirmOnboarding = async () => {
-    const payload: LoginPayload = { email: email.trim(), password, confirmOnboarding: true };
+  const handleConfirmOnboarding = async (selectedSuperAdminIds: string[]) => {
+    const payload: LoginPayload = {
+      email: email.trim(),
+      password,
+      confirmOnboarding: true,
+      selectedSuperAdminIds,
+    };
     lastPayloadRef.current = payload;
     setSyncError('');
     setSyncResolved(false);

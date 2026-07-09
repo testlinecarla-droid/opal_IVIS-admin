@@ -54,8 +54,7 @@ export function toRoleListItem(role: ApiRole): RoleListItem {
     name: role.role_name,
     accessScope: role.access_scope ?? 'centre',
     isCenterAdmin: role.is_center_admin ?? false,
-    centerId: role.center_id ?? null,
-    centerName: role.center_name ?? null,
+    centres: role.centres ?? [],
     created,
     permissions,
     access,
@@ -87,7 +86,7 @@ export function toCreateRolePayload(
     is_center_admin: form.access_scope === 'centre' ? form.is_center_admin : false,
     // Only meaningful for a Super Admin creating a centre role; backend forces
     // the centre for centre-scoped actors and ignores it for global roles.
-    center_id: form.access_scope === 'centre' ? (form.center_id || undefined) : undefined,
+    center_ids: form.access_scope === 'centre' ? form.center_ids : undefined,
   };
 }
 
@@ -96,9 +95,9 @@ export function toUpdateRolePayload(form: RoleFormData): UpdateRolePayload {
     role_name: form.role_name.trim(),
     access_scope: form.access_scope,
     is_center_admin: form.access_scope === 'centre' ? form.is_center_admin : false,
-    // Global role → null centre; centre role → the picked centre. Backend ignores
-    // this for centre-scoped actors (locked to their own centre).
-    center_id: form.access_scope === 'centre' ? (form.center_id || null) : null,
+    // Global role → no centres; centre role → the picked centres. Backend
+    // ignores this for centre-scoped actors (locked to their own centre).
+    center_ids: form.access_scope === 'centre' ? form.center_ids : [],
   };
 }
 

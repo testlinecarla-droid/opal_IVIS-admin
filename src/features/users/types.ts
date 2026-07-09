@@ -25,8 +25,8 @@ export interface RoleListItem {
   name: string;
   accessScope: AccessScope;
   isCenterAdmin: boolean;
-  centerId: string | null;
-  centerName: string | null;
+  /** Centres this role is linked to (role↔centre is many-to-many). Empty → global role. */
+  centres: { id: string; name: string }[];
   created: string;
   permissions: string[];
   access: RoleAccessMatrix;
@@ -47,8 +47,9 @@ export interface RoleFormData {
   role_name: string;
   access_scope: AccessScope;
   is_center_admin: boolean;
-  /** Owning centre (only used by a Super Admin creating a centre-scoped role). */
-  center_id: string;
+  /** Linked centres (only used/shown for a Super Admin creating a centre-scoped role;
+   *  a Centre Admin is implicitly scoped to their own single centre). */
+  center_ids: string[];
   access: RoleAccessMatrix;
 }
 
@@ -67,6 +68,6 @@ export const emptyRoleForm = (): RoleFormData => ({
   role_name: '',
   access_scope: 'centre',
   is_center_admin: true,
-  center_id: '',
+  center_ids: [],
   access: createEmptyRoleAccessMatrix(),
 });

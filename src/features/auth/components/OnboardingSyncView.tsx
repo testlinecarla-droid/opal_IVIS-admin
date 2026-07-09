@@ -19,7 +19,7 @@ interface OnboardingSyncViewProps {
   errorMessage?: string;
   /** Set true once the real API call has actually resolved successfully. */
   syncResolved?: boolean;
-  onConfirm: () => void;
+  onConfirm: (selectedSuperAdminIds: string[]) => void;
   onRetry: () => void;
   onCancel: () => void;
   /** Fires once the success screen has been shown and faded out. */
@@ -186,6 +186,7 @@ export const OnboardingSyncView: React.FC<OnboardingSyncViewProps> = ({
   const [doneAll, setDoneAll] = useState(false);
   const [displaySyncResolved, setDisplaySyncResolved] = useState(false);
   const [fadingOut, setFadingOut] = useState(false);
+  const [selectedSuperAdminIds, setSelectedSuperAdminIds] = useState<string[]>([]);
   const syncStartRef = useRef<number | null>(null);
   const completedRef = useRef(false);
 
@@ -202,6 +203,19 @@ export const OnboardingSyncView: React.FC<OnboardingSyncViewProps> = ({
     setDisplaySyncResolved(false);
     setFadingOut(false);
   }, [isOpen, phase]);
+
+  // Selection is per centre — reset it whenever the confirm screen is shown
+  // for a (potentially different) centre rather than carrying over a stale
+  // pick from a prior attempt.
+  useEffect(() => {
+    if (phase === 'confirm') setSelectedSuperAdminIds([]);
+  }, [phase, centre?.id]);
+
+  const toggleSuperAdmin = (id: string) => {
+    setSelectedSuperAdminIds((prev) =>
+      prev.includes(id) ? prev.filter((existing) => existing !== id) : [...prev, id],
+    );
+  };
 
   // Natural pacing: one step every STEP_INTERVAL_MS, holding on the last
   // step until the real result actually comes in.
@@ -296,6 +310,55 @@ export const OnboardingSyncView: React.FC<OnboardingSyncViewProps> = ({
                 Code: <span className="font-semibold text-[#064E3B]">{centre?.code}</span>
               </div>
             </div>
+
+            {centre?.centreAdminRoleExists === false && (
+              <div className="mb-4 w-full rounded-2xl border border-[#FFFAEB] bg-[#FEF0C7] p-4 text-left">
+                <div className="text-xs font-semibold leading-relaxed text-[#B54708]">
+                  No centre-admin role is configured for this centre yet. Any Super Admin
+                  selected below won&apos;t be granted access until one is set up centrally.
+                </div>
+              </div>
+            )}
+
+            {centre?.availableSuperAdmins && centre.availableSuperAdmins.length > 0 && (
+                <div className="mb-8 w-full text-left">
+                  <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                    Grant Super Admin access (optional)
+                  </div>
+                  <div className="max-h-40 overflow-y-auto rounded-2xl border border-[#E2E8F0] p-1.5">
+                    {centre.availableSuperAdmins.map((admin) => {
+                      const isSelected = selectedSuperAdminIds.includes(admin.id);
+                      return (
+                        <label
+                          key={admin.id}
+                          className="-mx-1 flex cursor-pointer items-center gap-3.5 rounded-xl px-3 py-2 transition-all hover:bg-slate-50"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleSuperAdmin(admin.id)}
+                            className="sr-only"
+                          />
+                          <div
+                            className={cn(
+                              'flex h-4.5 w-4.5 flex-none items-center justify-center rounded-[5px] border border-[#CBD5E1] bg-white transition-all',
+                              isSelected && 'border-[#1A1A1A] bg-[#1A1A1A]',
+                            )}
+                          >
+                            {isSelected && (
+                              <CheckIcon className="h-2.5 w-2.5 text-white" strokeWidth={3.5} />
+                            )}
+                          </div>
+                          <span className="truncate text-[13px] font-medium text-[#334155]">
+                            {admin.user_name} <span className="text-[#94A3B8]">({admin.email})</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+            )}
+
             <div className="mt-8 flex items-center justify-center gap-3">
               <button
                 type="button"
@@ -306,7 +369,7 @@ export const OnboardingSyncView: React.FC<OnboardingSyncViewProps> = ({
               </button>
               <button
                 type="button"
-                onClick={onConfirm}
+                onClick={() => onConfirm(selectedSuperAdminIds)}
                 className="w-45 rounded-xl bg-[#1A1A1A] px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_4px_12px_rgba(0,0,0,0.05)] transition-all hover:bg-[#2E2E2E] active:scale-[0.98]"
               >
                 Confirm &amp; Set Up

@@ -350,12 +350,25 @@ const UsersPage: React.FC = () => {
     {
       id: 'centre',
       header: 'Centre',
-      cell: ({ row: role }) =>
-        role.centerName ? (
-          <span className="text-[13px] text-slate-700">{role.centerName}</span>
-        ) : (
-          <span className="text-[12px] font-medium text-slate-400">Global</span>
-        ),
+      cell: ({ row: role }) => {
+        if (role.centres.length === 0) {
+          return <span className="text-[12px] font-medium text-slate-400">Global</span>;
+        }
+        const visible = role.centres.slice(0, 2);
+        const remaining = role.centres.length - visible.length;
+        return (
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="text-[13px] text-slate-700">
+              {visible.map((c) => c.name).join(', ')}
+            </span>
+            {remaining > 0 && (
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-neutral-100 text-neutral-700 border border-neutral-200/80">
+                +{remaining}
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       id: 'access',
@@ -408,7 +421,7 @@ const UsersPage: React.FC = () => {
                       role_name: role.name,
                       access_scope: role.accessScope,
                       is_center_admin: role.isCenterAdmin,
-                      center_id: role.centerId ?? '',
+                      center_ids: role.centres.map((c) => c.id),
                       // Super Admin is always full access (locked grid).
                       access:
                         role.accessScope === 'global'
@@ -694,8 +707,8 @@ const UsersPage: React.FC = () => {
       return;
     }
     // A Super Admin creating a centre-scoped role must pick the owning centre.
-    if (isGlobalActor && roleFormData.access_scope === 'centre' && !roleFormData.center_id) {
-      setFormError('Please select a centre for this role');
+    if (isGlobalActor && roleFormData.access_scope === 'centre' && roleFormData.center_ids.length === 0) {
+      setFormError('Please select at least one centre for this role');
       return;
     }
     const ok = await rolesHook.createRole(roleFormData);
@@ -707,8 +720,8 @@ const UsersPage: React.FC = () => {
     if (!roleToEdit) return;
     setFormError(null);
     // A Super Admin editing a centre-scoped role must pick the owning centre.
-    if (isGlobalActor && roleFormData.access_scope === 'centre' && !roleFormData.center_id) {
-      setFormError('Please select a centre for this role');
+    if (isGlobalActor && roleFormData.access_scope === 'centre' && roleFormData.center_ids.length === 0) {
+      setFormError('Please select at least one centre for this role');
       return;
     }
     const ok = await rolesHook.updateRole(
@@ -1296,10 +1309,10 @@ const UsersPage: React.FC = () => {
           {isGlobalActor && roleFormData.access_scope === 'centre' && (
             <div>
               <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Centre <RequiredStar /></label>
-              <CustomSelect
-                label="Select centre"
-                value={roleFormData.center_id}
-                onChange={(val) => setRoleFormData({ ...roleFormData, center_id: val })}
+              <CustomMultiSelect
+                label="Select centre(s)"
+                values={roleFormData.center_ids}
+                onChange={(vals) => setRoleFormData({ ...roleFormData, center_ids: vals })}
                 options={centreOptions.map((c) => ({ label: c.name, value: c.id }))}
               />
             </div>
@@ -1371,10 +1384,10 @@ const UsersPage: React.FC = () => {
           {isGlobalActor && roleFormData.access_scope === 'centre' && (
             <div>
               <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Centre <RequiredStar /></label>
-              <CustomSelect
-                label="Select centre"
-                value={roleFormData.center_id}
-                onChange={(val) => setRoleFormData({ ...roleFormData, center_id: val })}
+              <CustomMultiSelect
+                label="Select centre(s)"
+                values={roleFormData.center_ids}
+                onChange={(vals) => setRoleFormData({ ...roleFormData, center_ids: vals })}
                 options={centreOptions.map((c) => ({ label: c.name, value: c.id }))}
               />
             </div>
