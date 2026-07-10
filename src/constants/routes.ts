@@ -6,6 +6,7 @@ export const ROUTES = {
   HOME: '/',
   LOGIN: '/login',
   FORGOT_PASSWORD: '/forgot-password',
+  IMPERSONATE_SESSION: '/impersonate-session',
   DASHBOARD: '/dashboard',
   DASHBOARD_ADMIN: '/dashboard/admin',
   APPOINTMENTS: '/appointments',

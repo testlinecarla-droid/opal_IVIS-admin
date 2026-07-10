@@ -10,6 +10,7 @@ export const ENDPOINTS = {
     REFRESH: '/auth/refresh',
     FORGOT_PASSWORD: '/auth/forgot-password',
     RESET_PASSWORD: '/auth/reset-password',
+    IMPERSONATE: (userId: string) => `/auth/impersonate/${userId}`,
   },
   USERS: {
     BASE: '/users',
@@ -35,6 +36,11 @@ export const ENDPOINTS = {
   CONFIGURATION: {
     BASE: '/configuration',
     BY_CENTRE: (centreId: string) => `/configuration/${centreId}`,
+  },
+  /** Database Sync (ongoing, bidirectional) */
+  SYNC: {
+    TRIGGER: '/sync/trigger',
+    STATUS: '/sync/status',
   },
   CENTRES: {
     BASE: '/masters/centres',

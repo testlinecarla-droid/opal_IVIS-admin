@@ -1,7 +1,7 @@
 "use client";
 
 import { toast } from 'sonner';
-import { Pencil, Trash2, UserX } from 'lucide-react';
+import { Pencil, Trash2, UserX, LogIn } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 
 import { ROUTES } from '@/constants/routes';
@@ -25,6 +25,11 @@ import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { CreateButton } from '@/components/ui/CreateButton';
 import { useAuth } from '@/features/auth/components/AuthProvider';
+import { authService } from '@/features/auth/api/auth.api';
+import {
+  IMPERSONATION_READY_MESSAGE,
+  IMPERSONATION_TOKENS_MESSAGE,
+} from '@/features/auth/components/ImpersonateSessionPage';
 import { AccessScopeSelector, type RoleScopeValue } from './AccessScopeSelector';
 import { createFullRoleAccessMatrix } from '@/constants/roleAccessMatrix';
 
@@ -202,6 +207,7 @@ const UsersPage: React.FC = () => {
     canCreateUsers,
     canEditUsers,
     canDeleteUsers,
+    canImpersonateUsers,
     canManageRoles,
     canDeleteRoles,
   } = usePermissions();
@@ -285,6 +291,16 @@ const UsersPage: React.FC = () => {
                   label: 'Edit User',
                   icon: <Pencil className="w-4 h-4 text-slate-500" />,
                   onClick: () => handleOpenEdit(row),
+                },
+              ]
+              : []),
+            ...(isGlobalActor && canImpersonateUsers && row.roleAccessScope === 'centre' && row.roleIsCenterAdmin
+              ? [
+                {
+                  id: 'login-as',
+                  label: 'Login as',
+                  icon: <LogIn className="w-4 h-4 text-slate-500" />,
+                  onClick: () => void handleImpersonate(row),
                 },
               ]
               : []),
@@ -621,6 +637,43 @@ const UsersPage: React.FC = () => {
   const handleDelete = (id: string) => {
     setUserToDelete(id);
     setShowDeleteModal(true);
+  };
+
+  const handleImpersonate = async (targetUser: UserListItem) => {
+    // window.open must be called synchronously (before any await) or browsers
+    // treat it as not user-initiated and block it as a popup.
+    const newTab = window.open(ROUTES.IMPERSONATE_SESSION, '_blank');
+    if (!newTab) {
+      toast.error('Please allow pop-ups for this site to use "Login as".');
+      return;
+    }
+
+    try {
+      const data = await authService.impersonate(targetUser.id);
+
+      await new Promise<void>((resolve, reject) => {
+        const onMessage = (event: MessageEvent) => {
+          if (event.origin !== window.location.origin || event.source !== newTab) {
+            return;
+          }
+          if (event.data?.type !== IMPERSONATION_READY_MESSAGE) {
+            return;
+          }
+          window.removeEventListener('message', onMessage);
+          window.clearTimeout(timeout);
+          newTab.postMessage({ type: IMPERSONATION_TOKENS_MESSAGE, data }, window.location.origin);
+          resolve();
+        };
+        const timeout = window.setTimeout(() => {
+          window.removeEventListener('message', onMessage);
+          reject(new Error('Timed out waiting for the new tab to open.'));
+        }, 10000);
+        window.addEventListener('message', onMessage);
+      });
+    } catch (err) {
+      newTab.close();
+      toast.error(getApiErrorMessage(err, 'Failed to log in as this user.'));
+    }
   };
 
   const handleSuspend = (user: UserListItem) => {

@@ -11,6 +11,8 @@ import { useAuth } from '@/features/auth/components/AuthProvider';
 import { masterService } from '@/features/masters/api/masters.api';
 import { configurationService } from '@/features/configuration/api/configuration.api';
 import { emptyConfigurationForm, type ConfigurationFormState } from '@/features/configuration/types';
+import { syncService } from '@/features/sync/api/sync.api';
+import type { ApiSyncStatus } from '@/features/sync/types';
 
 const CentreSetupForm: React.FC = () => {
   const [adminPcConfigs, setAdminPcConfigs] = useState<
@@ -32,6 +34,10 @@ const CentreSetupForm: React.FC = () => {
   const [configForm, setConfigForm] = useState<ConfigurationFormState>(emptyConfigurationForm);
   const [savingConfig, setSavingConfig] = useState(false);
 
+  // Database Sync (ongoing) — "Sync Now" button + last-synced status.
+  const [syncStatus, setSyncStatus] = useState<ApiSyncStatus | null>(null);
+  const [syncing, setSyncing] = useState(false);
+
   // Left sub-nav: which section is shown on the right.
   type ConfigSection = 'centre' | 'admin_pc' | 'lines' | 'cameras';
   const [activeSection, setActiveSection] = useState<ConfigSection>('centre');
@@ -47,6 +53,10 @@ const CentreSetupForm: React.FC = () => {
   const { user } = useAuth();
   const scopedCentreId = user?.center_id ?? '';
   const isSuperAdmin = user?.access_scope === 'global';
+  // Database Sync visibility is fixed to these two roles — deliberately NOT
+  // driven by the Configuration module's create/edit permission matrix, so a
+  // role's Configuration checkboxes can never hide/show the Sync section.
+  const canUseSync = isSuperAdmin || (user?.access_scope === 'centre' && user?.is_center_admin === true);
 
   // Default to the user's own assigned centre on load — for centre-scoped users
   // AND super admins who have a centre. Super admins can still switch via the
@@ -73,6 +83,8 @@ const CentreSetupForm: React.FC = () => {
         const cfg = await configurationService.getByCentre(selectedCenterId);
         setConfigForm({
           sync_mode: cfg.sync_mode ?? 'Manual',
+          sync_time_morning: cfg.sync_time_morning ?? '',
+          sync_time_evening: cfg.sync_time_evening ?? '',
           redo_test_enabled: cfg.redo_test_enabled ?? true,
           auto_close: cfg.auto_close ?? false,
           auto_close_time: cfg.auto_close_time ?? '',
@@ -98,6 +110,8 @@ const CentreSetupForm: React.FC = () => {
       await configurationService.upsert({
         centre_id: selectedCenterId,
         sync_mode: configForm.sync_mode,
+        sync_time_morning: configForm.sync_time_morning.trim() || undefined,
+        sync_time_evening: configForm.sync_time_evening.trim() || undefined,
         redo_test_enabled: configForm.redo_test_enabled,
         auto_close: configForm.auto_close,
         auto_close_time: configForm.auto_close_time.trim() || undefined,
@@ -111,6 +125,51 @@ const CentreSetupForm: React.FC = () => {
     } finally {
       setSavingConfig(false);
     }
+  };
+
+  // Database Sync — load last-synced status once on mount (this box's own SyncState, not per-centre).
+  // Visible/usable for Super Admin and Center Admin only — fixed, not driven
+  // by the Configuration module's permission matrix (see canUseSync above).
+  const fetchSyncStatus = async () => {
+    if (!canUseSync) return;
+    try {
+      const status = await syncService.getStatus();
+      setSyncStatus(status);
+    } catch (err) {
+      console.error('Failed to load sync status:', err);
+    }
+  };
+
+  useEffect(() => {
+    void fetchSyncStatus();
+  }, [canUseSync]);
+
+  const triggerSync = async () => {
+    if (!canUseSync) return;
+    setSyncing(true);
+    try {
+      const result = await syncService.trigger();
+      const pulledCount = Object.values(result.pulled).reduce((sum, n) => sum + n, 0);
+      const pushedCount = Object.values(result.pushed).reduce((sum, n) => sum + n, 0);
+      if (result.status === 'SUCCESS') {
+        toast.success(`Sync complete — ${pulledCount} pulled, ${pushedCount} pushed`);
+      } else if (result.status === 'PARTIAL') {
+        toast.warning(`Sync partially completed — ${pulledCount} pulled, ${pushedCount} pushed`);
+      } else {
+        toast.error(result.error ?? 'Sync failed');
+      }
+      await fetchSyncStatus();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to trigger sync'));
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const formatLastSynced = (iso?: string | null) => {
+    if (!iso) return 'Never';
+    const date = new Date(iso);
+    return date.toLocaleString();
   };
 
   useEffect(() => {
@@ -383,8 +442,8 @@ const CentreSetupForm: React.FC = () => {
                       </svg>
                     </div>
                     <div className="flex flex-col gap-1 pr-4">
-                      <span className="text-[16px] font-semibold text-slate-800">Automatic Sync Mode</span>
-                      <span className="text-[13.5px] text-slate-500 leading-normal">
+                      <span className="text-[14.5px] font-bold text-gray-800">Automatic Sync Mode</span>
+                      <span className="text-[12px] text-gray-400 leading-normal">
                         Sync vehicle data and inspection reports with central servers automatically.
                       </span>
                     </div>
@@ -541,6 +600,44 @@ const CentreSetupForm: React.FC = () => {
                   ) : (
                     <div className="hidden md:block" />
                   )}
+
+                  {configForm.sync_mode === 'Automatic' ? (
+                    <>
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[12.5px] font-semibold text-gray-600">Sync Time (Morning)</label>
+                        <div className="relative flex items-center">
+                          <span className="absolute left-3.5 text-gray-400">
+                            <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                          </span>
+                          <input
+                            type="time"
+                            value={configForm.sync_time_morning}
+                            onChange={(e) => updateConfig('sync_time_morning', e.target.value)}
+                            className="pl-11 pr-4 py-2.5 w-full border border-neutral-200 rounded-xl text-[14px] font-medium text-gray-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-[12.5px] font-semibold text-gray-600">Sync Time (Evening)</label>
+                        <div className="relative flex items-center">
+                          <span className="absolute left-3.5 text-gray-400">
+                            <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                          </span>
+                          <input
+                            type="time"
+                            value={configForm.sync_time_evening}
+                            onChange={(e) => updateConfig('sync_time_evening', e.target.value)}
+                            className="pl-11 pr-4 py-2.5 w-full border border-neutral-200 rounded-xl text-[14px] font-medium text-gray-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  ) : null}
                 </div>
               </div>
             </div>

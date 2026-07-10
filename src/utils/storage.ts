@@ -49,81 +49,102 @@ function canUseStorage(): boolean {
   return typeof window !== 'undefined';
 }
 
+// --- Per-tab storage backend selection (Super Admin "Login as" new-tab flow) ---
+// A tab opened via impersonation flags itself here (sessionStorage, so the
+// flag never leaks to other tabs) — every auth getter/setter below then reads
+// from/writes to sessionStorage instead of localStorage for that tab only,
+// keeping it fully independent from whatever session is active elsewhere on
+// this origin. Normal tabs (the common case) are untouched: no flag set →
+// localStorage, exactly as before.
+const IMPERSONATION_TAB_KEY = 'ivis_is_impersonation_tab';
+
+export const markImpersonationTab = (): void => {
+  if (!canUseStorage()) return;
+  sessionStorage.setItem(IMPERSONATION_TAB_KEY, '1');
+};
+
+function authStorageBackend(): Storage {
+  if (canUseStorage() && sessionStorage.getItem(IMPERSONATION_TAB_KEY) === '1') {
+    return sessionStorage;
+  }
+  return localStorage;
+}
+
 export const getToken = (): string | null => {
   if (!canUseStorage()) return null;
-  return localStorage.getItem(TOKEN_KEY);
+  return authStorageBackend().getItem(TOKEN_KEY);
 };
 
 export const setToken = (token: string): void => {
   if (!canUseStorage()) return;
-  localStorage.setItem(TOKEN_KEY, token);
+  authStorageBackend().setItem(TOKEN_KEY, token);
 };
 
 export const removeToken = (): void => {
   if (!canUseStorage()) return;
-  localStorage.removeItem(TOKEN_KEY);
+  authStorageBackend().removeItem(TOKEN_KEY);
 };
 
 export const getRefreshToken = (): string | null => {
   if (!canUseStorage()) return null;
-  return localStorage.getItem(REFRESH_TOKEN_KEY);
+  return authStorageBackend().getItem(REFRESH_TOKEN_KEY);
 };
 
 export const setRefreshToken = (token: string): void => {
   if (!canUseStorage()) return;
-  localStorage.setItem(REFRESH_TOKEN_KEY, token);
+  authStorageBackend().setItem(REFRESH_TOKEN_KEY, token);
 };
 
 export const removeRefreshToken = (): void => {
   if (!canUseStorage()) return;
-  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  authStorageBackend().removeItem(REFRESH_TOKEN_KEY);
 };
 
 export const getAccessExpiresAt = (): string | null => {
   if (!canUseStorage()) return null;
-  return localStorage.getItem(EXPIRES_AT_KEY);
+  return authStorageBackend().getItem(EXPIRES_AT_KEY);
 };
 
 export const setAccessExpiresAt = (iso: string): void => {
   if (!canUseStorage()) return;
-  localStorage.setItem(EXPIRES_AT_KEY, iso);
+  authStorageBackend().setItem(EXPIRES_AT_KEY, iso);
 };
 
 export const removeAccessExpiresAt = (): void => {
   if (!canUseStorage()) return;
-  localStorage.removeItem(EXPIRES_AT_KEY);
+  authStorageBackend().removeItem(EXPIRES_AT_KEY);
 };
 
 export const getUser = (): StoredAuthUser | null => {
   if (!canUseStorage()) return null;
-  const user = localStorage.getItem(USER_KEY);
+  const user = authStorageBackend().getItem(USER_KEY);
   return user ? JSON.parse(user) : null;
 };
 
 export const setUser = (user: StoredAuthUser): void => {
   if (!canUseStorage()) return;
-  localStorage.setItem(USER_KEY, JSON.stringify(user));
+  authStorageBackend().setItem(USER_KEY, JSON.stringify(user));
 };
 
 export const removeUser = (): void => {
   if (!canUseStorage()) return;
-  localStorage.removeItem(USER_KEY);
+  authStorageBackend().removeItem(USER_KEY);
 };
 
 export const getPermissions = (): Permission[] => {
   if (!canUseStorage()) return [];
-  const raw = localStorage.getItem(PERMISSIONS_KEY);
+  const raw = authStorageBackend().getItem(PERMISSIONS_KEY);
   return raw ? JSON.parse(raw) : [];
 };
 
 export const setPermissions = (permissions: Permission[]): void => {
   if (!canUseStorage()) return;
-  localStorage.setItem(PERMISSIONS_KEY, JSON.stringify(permissions));
+  authStorageBackend().setItem(PERMISSIONS_KEY, JSON.stringify(permissions));
 };
 
 export const removePermissions = (): void => {
   if (!canUseStorage()) return;
-  localStorage.removeItem(PERMISSIONS_KEY);
+  authStorageBackend().removeItem(PERMISSIONS_KEY);
 };
 
 export const clearAuth = (): void => {

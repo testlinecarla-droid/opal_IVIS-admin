@@ -59,4 +59,17 @@ export const authService = {
   forgotPassword: async (email: string): Promise<void> => {
     await axiosInstance.post(ENDPOINTS.AUTH.FORGOT_PASSWORD, { email });
   },
+
+  /**
+   * Super Admin: log in as a Centre Admin. Returns the raw session data
+   * without applying it — the caller hands this off to the new tab opened
+   * for the impersonated session via postMessage (see UsersPage.handleImpersonate
+   * and ImpersonateSessionPage), leaving the current tab's session untouched.
+   */
+  impersonate: async (userId: string): Promise<LoginResponse> => {
+    const response = await axiosInstance.post<ApiEnvelope<LoginResponse>>(
+      ENDPOINTS.AUTH.IMPERSONATE(userId)
+    );
+    return unwrapData(response);
+  },
 };

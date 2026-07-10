@@ -5,11 +5,15 @@ export interface UserLineSummary {
   code: string;
 }
 
+import type { AccessScope } from './role.interface';
+
 export interface ApiUserRole {
   id: string;
   role_id?: number;
   role_name: string;
   permission_id?: string;
+  access_scope?: AccessScope;
+  is_center_admin?: boolean;
 }
 
 export interface ApiUser {

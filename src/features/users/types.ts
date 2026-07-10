@@ -9,6 +9,8 @@ export interface UserListItem {
   name: string;
   email: string;
   role: string;
+  roleAccessScope: AccessScope | undefined;
+  roleIsCenterAdmin: boolean;
   center: string;
   centreId: string;
   line: string;

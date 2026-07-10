@@ -3,6 +3,9 @@ export interface ApiConfiguration {
   configuration_id: number;
   centre_id: string;
   sync_mode: 'Manual' | 'Automatic';
+  /** Database Sync (ongoing) run times, Oman time — only meaningful when sync_mode = 'Automatic'. */
+  sync_time_morning?: string | null;
+  sync_time_evening?: string | null;
   redo_test_enabled: boolean;
   auto_close: boolean;
   auto_close_time?: string | null;
@@ -18,6 +21,8 @@ export interface ApiConfiguration {
 export interface UpsertConfigurationPayload {
   centre_id: string;
   sync_mode?: 'Manual' | 'Automatic';
+  sync_time_morning?: string;
+  sync_time_evening?: string;
   redo_test_enabled?: boolean;
   auto_close?: boolean;
   auto_close_time?: string;
@@ -28,6 +33,8 @@ export interface UpsertConfigurationPayload {
 
 export interface ConfigurationFormState {
   sync_mode: 'Manual' | 'Automatic';
+  sync_time_morning: string;
+  sync_time_evening: string;
   redo_test_enabled: boolean;
   auto_close: boolean;
   auto_close_time: string;
@@ -38,6 +45,8 @@ export interface ConfigurationFormState {
 
 export const emptyConfigurationForm = (): ConfigurationFormState => ({
   sync_mode: 'Manual',
+  sync_time_morning: '',
+  sync_time_evening: '',
   redo_test_enabled: true,
   auto_close: false,
   auto_close_time: '',
