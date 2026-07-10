@@ -434,28 +434,46 @@ const CentreSetupForm: React.FC = () => {
               {/* Grid of Settings Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
                 {/* Automatic Sync Mode */}
-                <div className="flex items-start justify-between p-5 border border-neutral-200 rounded-xl bg-white shadow-sm hover:shadow-md hover:border-neutral-300 transition-all">
-                  <div className="flex gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-neutral-50 flex items-center justify-center border border-neutral-200 text-gray-600 shrink-0">
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" />
-                      </svg>
+                <div className="flex flex-col gap-3 p-5 border border-neutral-200 rounded-xl bg-white shadow-sm hover:shadow-md hover:border-neutral-300 transition-all">
+                  <div className="flex items-start justify-between">
+                    <div className="flex gap-4">
+                      <div className="w-10 h-10 rounded-lg bg-neutral-50 flex items-center justify-center border border-neutral-200 text-gray-600 shrink-0">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" />
+                        </svg>
+                      </div>
+                      <div className="flex flex-col gap-1 pr-4">
+                        <span className="text-[14.5px] font-bold text-gray-800">Automatic Sync Mode</span>
+                        <span className="text-[12px] text-gray-400 leading-normal">
+                          Sync vehicle data and inspection reports with central servers automatically.
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex flex-col gap-1 pr-4">
-                      <span className="text-[14.5px] font-bold text-gray-800">Automatic Sync Mode</span>
-                      <span className="text-[12px] text-gray-400 leading-normal">
-                        Sync vehicle data and inspection reports with central servers automatically.
+                    <div className="pt-1">
+                      <ToggleSwitch
+                        checked={configForm.sync_mode === 'Automatic'}
+                        onChange={(checked) => updateConfig('sync_mode', checked ? 'Automatic' : 'Manual')}
+                        hideLabel
+                        label="Automatic Sync Mode"
+                      />
+                    </div>
+                  </div>
+
+                  {canUseSync ? (
+                    <div className="flex items-center justify-between gap-3 pt-2 border-t border-neutral-100">
+                      <span className="text-[11.5px] text-gray-400">
+                        Last synced: {formatLastSynced(syncStatus?.last_pulled_at)}
+                        {syncStatus?.last_sync_status ? ` · ${syncStatus.last_sync_status}` : ''}
                       </span>
+                      <button
+                        onClick={() => void triggerSync()}
+                        disabled={!selectedCenterId || syncing}
+                        className="px-4 py-1.5 bg-[#1a1a1a] text-white rounded-lg text-[12.5px] font-medium hover:bg-black transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                      >
+                        {syncing ? 'Syncing…' : 'Sync Now'}
+                      </button>
                     </div>
-                  </div>
-                  <div className="pt-1">
-                    <ToggleSwitch
-                      checked={configForm.sync_mode === 'Automatic'}
-                      onChange={(checked) => updateConfig('sync_mode', checked ? 'Automatic' : 'Manual')}
-                      hideLabel
-                      label="Automatic Sync Mode"
-                    />
-                  </div>
+                  ) : null}
                 </div>
 
                 {/* Redo Test */}
