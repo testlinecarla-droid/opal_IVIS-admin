@@ -66,7 +66,7 @@ function CustomSelect({
         )}
       >
         <span
-          className={cn('truncate', !selectedOption && 'italic font-normal text-slate-400')}
+          className={cn('truncate', !selectedOption && 'font-normal text-slate-400')}
         >
           {selectedOption ? selectedOption.label : label}
         </span>
@@ -351,10 +351,10 @@ const JobManagementPage: React.FC = () => {
                 void jobsApi.fetchList();
                 toast.success('Queue refreshed');
               }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-neutral-200 text-[#344054] hover:bg-neutral-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer shadow-sm shrink-0"
+              className="group inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-neutral-200 text-[#344054] hover:bg-neutral-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer shadow-sm shrink-0"
             >
               <svg
-                className="w-4.5 h-4.5"
+                className="w-4.5 h-4.5 text-slate-500 group-hover:rotate-180 transition-transform duration-500 ease-out"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2.2"

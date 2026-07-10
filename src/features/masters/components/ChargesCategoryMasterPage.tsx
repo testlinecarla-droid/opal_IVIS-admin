@@ -99,8 +99,26 @@ const ChargesCategoryMasterPage: React.FC = () => {
     setDrawerMode(DrawerMode.VIEW);
   };
 
+  const validateForm = (): boolean => {
+    if (!formData.vehicle_weight.trim()) {
+      toast.error('Vehicle or Equipment Weight is required.');
+      return false;
+    }
+    if (formData.fees.trim() === '') {
+      toast.error('Fees is required.');
+      return false;
+    }
+    const feesVal = parseFloat(formData.fees);
+    if (isNaN(feesVal) || feesVal < 0) {
+      toast.error('Fees must be a valid positive number.');
+      return false;
+    }
+    return true;
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validateForm()) return;
     setIsSubmitting(true);
     try {
       await masterService.chargeCategories.create({
@@ -122,6 +140,7 @@ const ChargesCategoryMasterPage: React.FC = () => {
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
+    if (!validateForm()) return;
     setIsSubmitting(true);
     try {
       await masterService.chargeCategories.update(selectedItem.id, {
@@ -208,7 +227,7 @@ const ChargesCategoryMasterPage: React.FC = () => {
       id: 'engine_capacity',
       header: 'Engine Capacity / Equipment Type',
       accessorKey: 'engine_capacity',
-      cell: ({ value }) => <span className="text-gray-600 font-medium">{value}</span>,
+      cell: ({ value }) => <span className="text-gray-600 font-medium">{value ? String(value) : '—'}</span>,
       enableSorting: true,
     },
     {
@@ -306,7 +325,7 @@ const ChargesCategoryMasterPage: React.FC = () => {
           readOnly={isReadOnly}
           placeholder="e.g. Below 3 Tones"
           value={formData.vehicle_weight}
-          onChange={(e) => setFormData({ ...formData, vehicle_weight: e.target.value })}
+          onChange={(e) => setFormData({ ...formData, vehicle_weight: e.target.value.replace(/[^a-zA-Z0-9\s-_]/g, '') })}
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
         />
       </div>
@@ -318,7 +337,7 @@ const ChargesCategoryMasterPage: React.FC = () => {
           readOnly={isReadOnly}
           placeholder="e.g. Less than 1500cc"
           value={formData.engine_capacity}
-          onChange={(e) => setFormData({ ...formData, engine_capacity: e.target.value })}
+          onChange={(e) => setFormData({ ...formData, engine_capacity: e.target.value.replace(/[^a-zA-Z0-9\s-_]/g, '') })}
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
         />
       </div>

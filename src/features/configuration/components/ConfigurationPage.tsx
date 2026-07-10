@@ -301,7 +301,7 @@ const CentreSetupForm: React.FC = () => {
               key={s.key}
               type="button"
               onClick={() => setActiveSection(s.key)}
-              className={`px-4 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${activeSection === s.key
+              className={`px-4 py-2 rounded-lg text-[14.5px] font-medium transition-colors cursor-pointer ${activeSection === s.key
                   ? 'bg-neutral-100 text-[#111827]'
                   : 'text-slate-600 hover:bg-neutral-50'
                 }`}
@@ -333,8 +333,8 @@ const CentreSetupForm: React.FC = () => {
         {activeSection === 'centre' && (
           <div className="p-6">
             <div className="mb-6">
-              <h3 className="text-[16px] font-semibold text-gray-800">Centre Setup</h3>
-              <p className="text-[13px] text-gray-400 mt-0.5">
+              <h3 className="text-[17px] font-semibold text-slate-800">Centre Setup</h3>
+              <p className="text-[13.5px] text-slate-500 mt-0.5">
                 Configure operational settings, sync mode, and working hours for the selected centre
               </p>
             </div>
@@ -349,22 +349,22 @@ const CentreSetupForm: React.FC = () => {
                     </svg>
                   </div>
                   <div>
-                    <span className="text-[11.5px] font-semibold uppercase tracking-wider text-gray-400 block mb-0.5">Active Station / Center</span>
-                    <h4 className="text-[16px] font-bold text-gray-800">
+                    <span className="text-[13px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Active Station / Center</span>
+                    <h4 className="text-[17px] font-semibold text-slate-800">
                       {selectedCenter?.name || (isSuperAdmin ? 'Select a center from the filter' : 'Your centre')}
                     </h4>
                   </div>
                 </div>
                 <div className="flex gap-8 items-center border-t md:border-t-0 md:border-l border-neutral-200 pt-4 md:pt-0 md:pl-8">
                   <div className="flex flex-col items-center">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1">Center Code</span>
-                    <span className="text-[14px] font-bold text-gray-700 bg-neutral-100 border border-neutral-200 px-3 py-1 rounded-lg text-center min-w-20">
+                    <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Center Code</span>
+                    <span className="text-[14.5px] font-semibold text-slate-700 bg-neutral-100 border border-neutral-200 px-2.5 py-1 rounded-lg text-center min-w-20">
                       {selectedCenter?.code || '—'}
                     </span>
                   </div>
                   <div className="flex flex-col items-center">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1">Status</span>
-                    <span className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-emerald-600">
+                    <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Status</span>
+                    <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-emerald-600">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                       Active
                     </span>
@@ -383,8 +383,8 @@ const CentreSetupForm: React.FC = () => {
                       </svg>
                     </div>
                     <div className="flex flex-col gap-1 pr-4">
-                      <span className="text-[14.5px] font-bold text-gray-800">Automatic Sync Mode</span>
-                      <span className="text-[12px] text-gray-400 leading-normal">
+                      <span className="text-[16px] font-semibold text-slate-800">Automatic Sync Mode</span>
+                      <span className="text-[13.5px] text-slate-500 leading-normal">
                         Sync vehicle data and inspection reports with central servers automatically.
                       </span>
                     </div>
@@ -408,8 +408,8 @@ const CentreSetupForm: React.FC = () => {
                       </svg>
                     </div>
                     <div className="flex flex-col gap-1 pr-4">
-                      <span className="text-[14.5px] font-bold text-gray-800">Redo Test</span>
-                      <span className="text-[12px] text-gray-400 leading-normal">
+                      <span className="text-[16px] font-semibold text-slate-800">Redo Test</span>
+                      <span className="text-[13.5px] text-slate-500 leading-normal">
                         Enable option to re-test failed vehicle parts within the current session.
                       </span>
                     </div>
@@ -433,8 +433,8 @@ const CentreSetupForm: React.FC = () => {
                       </svg>
                     </div>
                     <div className="flex flex-col gap-1 pr-4">
-                      <span className="text-[14.5px] font-bold text-gray-800">Payment Mandatory</span>
-                      <span className="text-[12px] text-gray-400 leading-normal">
+                      <span className="text-[16px] font-semibold text-slate-800">Payment Mandatory</span>
+                      <span className="text-[13.5px] text-slate-500 leading-normal">
                         Require complete payment validation before starting any inspections.
                       </span>
                     </div>
@@ -458,8 +458,8 @@ const CentreSetupForm: React.FC = () => {
                       </svg>
                     </div>
                     <div className="flex flex-col gap-1 pr-4">
-                      <span className="text-[14.5px] font-bold text-gray-800">Auto Close</span>
-                      <span className="text-[12px] text-gray-400 leading-normal">
+                      <span className="text-[16px] font-semibold text-slate-800">Auto Close</span>
+                      <span className="text-[13.5px] text-slate-500 leading-normal">
                         Automatically close all pending and open tests at the end of the day.
                       </span>
                     </div>
@@ -483,12 +483,12 @@ const CentreSetupForm: React.FC = () => {
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                   </div>
-                  <h4 className="text-[15px] font-bold text-gray-800">Operational Timing</h4>
+                  <h4 className="text-[15px] font-semibold text-slate-800">Operational Timing</h4>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[12.5px] font-semibold text-gray-600">Working Hours Start</label>
+                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Working Hours Start</label>
                     <div className="relative flex items-center">
                       <span className="absolute left-3.5 text-gray-400">
                         <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -499,13 +499,13 @@ const CentreSetupForm: React.FC = () => {
                         type="time"
                         value={configForm.working_hours_start}
                         onChange={(e) => updateConfig('working_hours_start', e.target.value)}
-                        className="pl-11 pr-4 py-2.5 w-full border border-neutral-200 rounded-xl text-[14px] font-medium text-gray-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
+                        className="pl-11 pr-4 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-medium text-slate-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
                       />
                     </div>
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[12.5px] font-semibold text-gray-600">Working Hours End</label>
+                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Working Hours End</label>
                     <div className="relative flex items-center">
                       <span className="absolute left-3.5 text-gray-400">
                         <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -516,14 +516,14 @@ const CentreSetupForm: React.FC = () => {
                         type="time"
                         value={configForm.working_hours_end}
                         onChange={(e) => updateConfig('working_hours_end', e.target.value)}
-                        className="pl-11 pr-4 py-2.5 w-full border border-neutral-200 rounded-xl text-[14px] font-medium text-gray-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
+                        className="pl-11 pr-4 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-medium text-slate-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
                       />
                     </div>
                   </div>
 
                   {configForm.auto_close ? (
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-[12.5px] font-semibold text-gray-600">Auto-Close Time</label>
+                      <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Auto-Close Time</label>
                       <div className="relative flex items-center">
                         <span className="absolute left-3.5 text-gray-400">
                           <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -534,7 +534,7 @@ const CentreSetupForm: React.FC = () => {
                           type="time"
                           value={configForm.auto_close_time}
                           onChange={(e) => updateConfig('auto_close_time', e.target.value)}
-                          className="pl-11 pr-4 py-2.5 w-full border border-neutral-200 rounded-xl text-[14px] font-medium text-gray-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
+                          className="pl-11 pr-4 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-medium text-slate-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
                         />
                       </div>
                     </div>
@@ -549,7 +549,7 @@ const CentreSetupForm: React.FC = () => {
               <button
                 onClick={() => void saveConfig()}
                 disabled={!selectedCenterId || savingConfig}
-                className="px-7 py-2.5 bg-[#1a1a1a] text-white rounded-lg text-[13px] font-medium hover:bg-black transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-7 py-2.5 bg-slate-900 text-white rounded-lg text-[13px] font-semibold hover:bg-slate-800 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {savingConfig ? 'Saving…' : 'Save'}
               </button>
@@ -562,8 +562,8 @@ const CentreSetupForm: React.FC = () => {
           <div className="p-6">
             <div className="flex justify-between items-start mb-6">
               <div>
-                <h3 className="text-[16px] font-semibold text-gray-800">Admin PC Set-up</h3>
-                <p className="text-[13px] text-gray-400 mt-0.5">
+                <h3 className="text-[15px] font-semibold text-slate-800">Admin PC Set-up</h3>
+                <p className="text-[12.5px] text-slate-500 mt-0.5">
                   Configure folder paths for administrative computer terminals
                 </p>
               </div>
@@ -590,8 +590,8 @@ const CentreSetupForm: React.FC = () => {
                           </svg>
                         </div>
                         <div className="flex flex-col">
-                          <span className="text-[14px] font-bold text-gray-800">{cfg.name}</span>
-                          <span className="text-[11px] text-gray-400 font-medium">Terminal Folder Paths</span>
+                          <span className="text-[14px] font-semibold text-slate-800">{cfg.name}</span>
+                          <span className="text-xs text-slate-400 font-medium">Terminal Folder Paths</span>
                         </div>
                       </div>
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-neutral-50 text-neutral-600 border border-neutral-200">
@@ -602,7 +602,7 @@ const CentreSetupForm: React.FC = () => {
                     {/* Paths Configuration */}
                     <div className="flex flex-col gap-4 flex-1">
                       <div className="flex flex-col gap-1.5">
-                        <label className="text-[12px] font-semibold text-gray-600">IN-FILE Path</label>
+                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">IN-FILE Path</label>
                         <div className="relative flex items-center">
                           <span className="absolute left-3.5 text-gray-400">
                             <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -614,13 +614,13 @@ const CentreSetupForm: React.FC = () => {
                             value={cfg.in_file_path}
                             onChange={(e) => updatePcConfig(cfg.id, 'in_file_path', e.target.value)}
                             placeholder="//192.168.10.10/Admin1/Line1/Infolder"
-                            className="pl-11 pr-4 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-medium text-gray-700 focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
+                            className="pl-11 pr-4 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-normal text-slate-700 focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
                           />
                         </div>
                       </div>
 
                       <div className="flex flex-col gap-1.5">
-                        <label className="text-[12px] font-semibold text-gray-600">OUT-FILE Path</label>
+                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">OUT-FILE Path</label>
                         <div className="relative flex items-center">
                           <span className="absolute left-3.5 text-gray-400">
                             <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -632,7 +632,7 @@ const CentreSetupForm: React.FC = () => {
                             value={cfg.out_file_path}
                             onChange={(e) => updatePcConfig(cfg.id, 'out_file_path', e.target.value)}
                             placeholder="//192.168.10.10/Admin1/Line1/Outfolder"
-                            className="pl-11 pr-4 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-medium text-gray-700 focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
+                            className="pl-11 pr-4 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-normal text-slate-700 focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
                           />
                         </div>
                       </div>
@@ -643,7 +643,7 @@ const CentreSetupForm: React.FC = () => {
                       <button
                         onClick={() => void savePcConfig(cfg.id)}
                         disabled={savingPcId === cfg.id}
-                        className="px-6 py-2 bg-[#1a1a1a] text-white rounded-lg text-[13px] font-medium hover:bg-black transition-colors shadow-sm disabled:opacity-60 cursor-pointer"
+                        className="px-6 py-2 bg-slate-900 text-white rounded-lg text-[13px] font-semibold hover:bg-slate-800 transition-all shadow-sm disabled:opacity-60 cursor-pointer"
                       >
                         {savingPcId === cfg.id ? 'Saving…' : 'Save PC Config'}
                       </button>
@@ -660,8 +660,8 @@ const CentreSetupForm: React.FC = () => {
           <div className="p-6">
             <div className="flex justify-between items-start mb-6">
               <div>
-                <h3 className="text-[16px] font-semibold text-gray-800">Line Details</h3>
-                <p className="text-[13px] text-gray-400 mt-0.5">
+                <h3 className="text-[15px] font-semibold text-slate-800">Line Details</h3>
+                <p className="text-[12.5px] text-slate-500 mt-0.5">
                   Configure IN/OUT folder paths for each inspection line
                 </p>
               </div>
@@ -679,33 +679,33 @@ const CentreSetupForm: React.FC = () => {
                 {lineConfigs.map((line) => (
                   <div key={line.id} className="flex flex-col md:flex-row md:items-end gap-4 p-4 border border-neutral-200 bg-neutral-50/50 rounded-xl hover:border-neutral-300 transition-all">
                     <div className="flex flex-col gap-1 md:w-44 shrink-0">
-                      <span className="text-[14px] font-bold text-gray-800">{line.name}</span>
-                      <span className="text-[11.5px] font-medium text-gray-400">{line.code}</span>
+                      <span className="text-[14px] font-semibold text-slate-800">{line.name}</span>
+                      <span className="text-xs text-slate-400">{line.code}</span>
                     </div>
                     <div className="flex-[1.5] flex flex-col gap-1.5">
-                      <label className="text-[12px] font-semibold text-gray-600">IN-FILE Path</label>
+                      <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">IN-FILE Path</label>
                       <input
                         type="text"
                         value={line.in_file_path}
                         onChange={(e) => updateLineConfig(line.id, 'in_file_path', e.target.value)}
                         placeholder="//192.168.10.10/Admin1/Line1/Infolder"
-                        className="px-3.5 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-medium text-gray-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
+                        className="px-3.5 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-normal text-slate-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
                       />
                     </div>
                     <div className="flex-[1.5] flex flex-col gap-1.5">
-                      <label className="text-[12px] font-semibold text-gray-600">OUT-FILE Path</label>
+                      <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">OUT-FILE Path</label>
                       <input
                         type="text"
                         value={line.out_file_path}
                         onChange={(e) => updateLineConfig(line.id, 'out_file_path', e.target.value)}
                         placeholder="//192.168.10.10/Admin1/Line1/Outfolder"
-                        className="px-3.5 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-medium text-gray-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
+                        className="px-3.5 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-normal text-slate-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
                       />
                     </div>
                     <button
                       onClick={() => void saveLineConfig(line.id)}
                       disabled={savingLineId === line.id}
-                      className="px-6 py-2.5 bg-[#1a1a1a] text-white rounded-lg text-[13px] font-medium hover:bg-black transition-colors shadow-sm disabled:opacity-60 cursor-pointer shrink-0"
+                      className="px-6 py-2.5 bg-slate-900 text-white rounded-lg text-[13px] font-semibold hover:bg-slate-800 transition-all shadow-sm disabled:opacity-60 cursor-pointer shrink-0"
                     >
                       {savingLineId === line.id ? 'Saving…' : 'Save'}
                     </button>
@@ -721,8 +721,8 @@ const CentreSetupForm: React.FC = () => {
           <div className="p-6">
             <div className="flex justify-between items-start mb-6">
               <div>
-                <h3 className="text-[16px] font-semibold text-gray-800">Camera Details</h3>
-                <p className="text-[13px] text-gray-400 mt-0.5">
+                <h3 className="text-[15px] font-semibold text-slate-800">Camera Details</h3>
+                <p className="text-[12.5px] text-slate-500 mt-0.5">
                   Configure the IN folder (FTP directory) for each camera / ANPR feed
                 </p>
               </div>
@@ -740,23 +740,23 @@ const CentreSetupForm: React.FC = () => {
                 {cameraConfigs.map((cam) => (
                   <div key={cam.id} className="flex flex-col md:flex-row md:items-end gap-4 p-4 border border-neutral-200 bg-neutral-50/50 rounded-xl hover:border-neutral-300 transition-all">
                     <div className="flex flex-col gap-1 md:w-44 shrink-0">
-                      <span className="text-[14px] font-bold text-gray-800">{cam.name}</span>
-                      <span className="text-[11.5px] font-medium text-gray-400">{cam.code}</span>
+                      <span className="text-[14px] font-semibold text-slate-800">{cam.name}</span>
+                      <span className="text-xs text-slate-400">{cam.code}</span>
                     </div>
                     <div className="flex-1 flex flex-col gap-1.5">
-                      <label className="text-[12px] font-semibold text-gray-600">IN-FILE Path (FTP directory)</label>
+                      <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">IN-FILE Path (FTP directory)</label>
                       <input
                         type="text"
                         value={cam.ftp_directory}
                         onChange={(e) => updateCameraConfig(cam.id, e.target.value)}
                         placeholder="//192.168.10.10/Admin1/Line1/Infolder"
-                        className="px-3.5 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-medium text-gray-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
+                        className="px-3.5 py-2.5 w-full border border-neutral-200 rounded-xl text-[13.5px] font-normal text-slate-700 bg-white focus:outline-none focus:border-neutral-800 focus:ring-1 focus:ring-neutral-800 transition-all shadow-sm"
                       />
                     </div>
                     <button
                       onClick={() => void saveCameraConfig(cam.id)}
                       disabled={savingCameraId === cam.id}
-                      className="px-6 py-2.5 bg-[#1a1a1a] text-white rounded-lg text-[13px] font-medium hover:bg-black transition-colors shadow-sm disabled:opacity-60 cursor-pointer shrink-0"
+                      className="px-6 py-2.5 bg-slate-900 text-white rounded-lg text-[13px] font-semibold hover:bg-slate-800 transition-all shadow-sm disabled:opacity-60 cursor-pointer shrink-0"
                     >
                       {savingCameraId === cam.id ? 'Saving…' : 'Save'}
                     </button>

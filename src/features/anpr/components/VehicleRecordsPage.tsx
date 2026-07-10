@@ -62,7 +62,7 @@ function CustomSelect({ label, options, value, onChange }: {
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center justify-between w-full bg-white border border-[#d0d5dd] text-[#101828] text-sm font-normal rounded-lg px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer"
       >
-        <span className={cn('truncate', !selectedOption && 'italic font-normal text-slate-400')}>{selectedOption ? selectedOption.label : label}</span>
+        <span className={cn('truncate', !selectedOption && 'font-normal text-slate-400')}>{selectedOption ? selectedOption.label : label}</span>
         <svg className="w-4 h-4 ml-2 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>

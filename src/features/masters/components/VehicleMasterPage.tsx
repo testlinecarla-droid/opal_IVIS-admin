@@ -400,7 +400,7 @@ const VehicleMasterPage: React.FC = () => {
           readOnly={isReadOnly}
           placeholder="e.g. Toyota Camry"
           value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z0-9\s-_]/g, '') })}
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
         />
       </div>
@@ -431,7 +431,7 @@ const VehicleMasterPage: React.FC = () => {
           readOnly={isReadOnly}
           placeholder="17-char Alphanumeric"
           value={formData.vin_no}
-          onChange={(e) => setFormData({ ...formData, vin_no: e.target.value.toUpperCase() })}
+          onChange={(e) => setFormData({ ...formData, vin_no: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })}
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
         />
       </div>
@@ -446,7 +446,7 @@ const VehicleMasterPage: React.FC = () => {
           required
           readOnly={isReadOnly}
           value={formData.vehicle_type}
-          onChange={(e) => setFormData({ ...formData, vehicle_type: e.target.value })}
+          onChange={(e) => setFormData({ ...formData, vehicle_type: e.target.value.replace(/[^a-zA-Z\s]/g, '') })}
           placeholder="e.g. sedan, suv, truck"
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] bg-white focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50 read-only:bg-neutral-50"
         />

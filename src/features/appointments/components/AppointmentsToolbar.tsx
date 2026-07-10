@@ -1,6 +1,4 @@
 import React, { useState } from 'react';
-import leftButten from '@/assets/images/left_butten.svg';
-import rightButten from '@/assets/images/right_butten.svg';
 import { PermissionGate } from '@/components/PermissionGate';
 import { PERMISSIONS } from '@/constants/permissions';
 import { X } from 'lucide-react';
@@ -175,41 +173,44 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
       <div className="flex items-center gap-3">
         {viewMode === 'calendar' ? (
           <>
-            {/* Month & Year Navigation */}
-            <div className="flex items-center gap-1 mr-3">
-              <button
-                onClick={onPrevMonth}
-                className="cursor-pointer transition-opacity hover:opacity-80 active:opacity-60"
-                style={{ background: 'none', border: 'none', padding: 0, lineHeight: 0 }}
-                type="button"
-              >
-                <img src={typeof leftButten === 'string' ? leftButten : leftButten.src} alt="Previous" style={{ width: '32px', height: '32px' }} />
-              </button>
+            {/* Month & Year Navigation Group */}
+            <div className="flex items-center gap-2 mr-3">
+              {/* Month Navigator Group */}
+              <div className="flex items-center bg-[#f1f3f5] border border-[#d0d5dd]/80 rounded-lg p-0.5 h-[38px] box-border">
+                <button
+                  onClick={onPrevMonth}
+                  className="h-8 w-8 flex items-center justify-center rounded-md hover:bg-white text-slate-600 hover:text-slate-800 transition-all cursor-pointer"
+                  type="button"
+                >
+                  <svg className="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                  </svg>
+                </button>
 
-              <span
-                className="font-bold text-[14px] text-[#222]"
-                style={{ margin: '0 8px', fontWeight: 700, fontSize: '14px', color: '#222', minWidth: '32px', textAlign: 'center' }}
-              >
-                {currentMonth}
-              </span>
+                <span className="font-bold text-[13px] text-slate-700 px-3 min-w-[75px] text-center select-none uppercase tracking-wide">
+                  {currentMonth}
+                </span>
 
-              <button
-                onClick={onNextMonth}
-                className="cursor-pointer transition-opacity hover:opacity-80 active:opacity-60"
-                style={{ background: 'none', border: 'none', padding: 0, lineHeight: 0 }}
-                type="button"
-              >
-                <img src={typeof rightButten === 'string' ? rightButten : rightButten.src} alt="Next" style={{ width: '32px', height: '32px' }} />
-              </button>
+                <button
+                  onClick={onNextMonth}
+                  className="h-8 w-8 flex items-center justify-center rounded-md hover:bg-white text-slate-600 hover:text-slate-800 transition-all cursor-pointer"
+                  type="button"
+                >
+                  <svg className="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                  </svg>
+                </button>
+              </div>
 
-              <div className="relative inline-block ml-3">
+              {/* Year Dropdown */}
+              <div className="relative inline-block h-[38px]">
                 <button
                   onClick={() => setIsOpen(!isOpen)}
                   type="button"
-                  className="flex items-center gap-1.5 bg-white border border-neutral-200 rounded-lg px-3 py-1 shadow-xs hover:border-neutral-300 transition-all cursor-pointer font-bold text-[13px] text-[#1e293b]"
+                  className="flex items-center justify-between w-28 h-full bg-white border border-[#d0d5dd] rounded-lg px-3.5 shadow-sm hover:bg-neutral-50 hover:border-neutral-300 transition-all cursor-pointer font-bold text-[13px] text-slate-700"
                 >
                   <span>{currentYear}</span>
-                  <svg className="w-3 h-3 text-gray-500 transition-transform duration-200" style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0)' }} fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4 text-slate-400 transition-transform duration-200" style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0)' }} fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
                   </svg>
                 </button>
@@ -217,7 +218,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
                 {isOpen && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-                    <div className="absolute left-0 mt-1 z-50 w-20 max-h-48 overflow-y-auto bg-white border border-neutral-200 rounded-lg shadow-lg p-1 flex flex-col gap-0.5">
+                    <div className="absolute right-0 mt-1 z-50 w-28 max-h-48 overflow-y-auto bg-white border border-[#d0d5dd] rounded-lg shadow-lg p-1 flex flex-col gap-0.5 animate-fadeInFast">
                       {years.map((yr) => {
                         const isSelected = yr === currentYear;
                         return (
@@ -228,23 +229,9 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
                               setIsOpen(false);
                             }}
                             type="button"
-                            className="w-full text-center py-1 text-[13px] font-bold rounded-lg transition-colors cursor-pointer"
-                            style={{
-                              backgroundColor: isSelected ? '#f1f3f5' : 'transparent',
-                              color: isSelected ? '#1e293b' : '#64748b',
-                            }}
-                            onMouseEnter={(e) => {
-                              if (yr !== currentYear) {
-                                e.currentTarget.style.backgroundColor = '#f8f9fa';
-                                e.currentTarget.style.color = '#1e293b';
-                              }
-                            }}
-                            onMouseLeave={(e) => {
-                              if (yr !== currentYear) {
-                                e.currentTarget.style.backgroundColor = 'transparent';
-                                e.currentTarget.style.color = '#64748b';
-                              }
-                            }}
+                            className={`w-full py-1.5 text-[13px] font-bold rounded-md transition-colors cursor-pointer text-center ${
+                              isSelected ? 'bg-neutral-100 text-slate-800' : 'bg-transparent text-slate-500 hover:bg-neutral-50 hover:text-slate-800'
+                            }`}
                           >
                             {yr}
                           </button>

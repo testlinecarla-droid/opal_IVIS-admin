@@ -356,21 +356,31 @@ const AdminPcMasterPage: React.FC = () => {
     setDrawerMode(DrawerMode.VIEW);
   };
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const validateForm = (): boolean => {
+    if (!formData.name.trim()) {
+      toast.error('Name is required.');
+      return false;
+    }
     if (isGlobalActor && !formData.center_id) {
       toast.error('Please select a center.');
-      return;
+      return false;
     }
     if (!formData.line_id || formData.line_id.length === 0) {
       toast.error('Please assign at least one line.');
-      return;
+      return false;
     }
     const ipAddress = formData.ip_address.trim();
     if (!isValidIpv4(ipAddress)) {
       toast.error('Enter a valid IPv4 address (e.g. 192.168.1.100).');
-      return;
+      return false;
     }
+    return true;
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validateForm()) return;
+    const ipAddress = formData.ip_address.trim();
     setIsSubmitting(true);
     try {
       await masterService.pcs.create({
@@ -394,19 +404,8 @@ const AdminPcMasterPage: React.FC = () => {
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
-    if (isGlobalActor && !formData.center_id) {
-      toast.error('Please select a center.');
-      return;
-    }
-    if (!formData.line_id || formData.line_id.length === 0) {
-      toast.error('Please assign at least one line.');
-      return;
-    }
+    if (!validateForm()) return;
     const ipAddress = formData.ip_address.trim();
-    if (!isValidIpv4(ipAddress)) {
-      toast.error('Enter a valid IPv4 address (e.g. 192.168.1.100).');
-      return;
-    }
     setIsSubmitting(true);
     try {
       await masterService.pcs.update(selectedItem.id, {
@@ -635,7 +634,7 @@ const AdminPcMasterPage: React.FC = () => {
           readOnly={isReadOnly}
           placeholder="Enter name"
           value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z0-9\s-_]/g, '') })}
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
         />
       </div>

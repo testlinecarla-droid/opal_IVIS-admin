@@ -50,7 +50,7 @@ function CustomSelect({ label, options, value, onChange, disabled }: {
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center justify-between w-full bg-white border border-[#d0d5dd] text-[#101828] text-sm font-normal rounded-lg px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed"
       >
-        <span className={cn('truncate', !selectedOption && 'italic font-normal text-slate-400')}>{selectedOption ? selectedOption.label : label}</span>
+        <span className={cn('truncate', !selectedOption && 'font-normal text-slate-400')}>{selectedOption ? selectedOption.label : label}</span>
         <svg className="w-4 h-4 ml-2 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
@@ -197,12 +197,30 @@ const LineMasterPage: React.FC = () => {
 
 
 
+  const validateForm = (): boolean => {
+    if (!formData.name.trim()) {
+      toast.error('Line Name is required.');
+      return false;
+    }
+    if (!formData.code.trim()) {
+      toast.error('Line Code is required.');
+      return false;
+    }
+    if (!formData.centre_id) {
+      toast.error('Center selection is required.');
+      return false;
+    }
+    const order = Number(formData.display_order);
+    if (isNaN(order) || order <= 0) {
+      toast.error('Display Order must be a valid positive number.');
+      return false;
+    }
+    return true;
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.centre_id) {
-      toast.error('Please select a center.');
-      return;
-    }
+    if (!validateForm()) return;
     setIsSubmitting(true);
 
     try {
@@ -227,10 +245,7 @@ const LineMasterPage: React.FC = () => {
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
-    if (!formData.centre_id) {
-      toast.error('Please select a center.');
-      return;
-    }
+    if (!validateForm()) return;
     setIsSubmitting(true);
 
     try {
@@ -447,7 +462,7 @@ const LineMasterPage: React.FC = () => {
             readOnly={isReadOnly}
             placeholder="Enter name"
             value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z0-9\s]/g, '') })}
             className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
           />
         </div>
@@ -459,7 +474,7 @@ const LineMasterPage: React.FC = () => {
             readOnly={isReadOnly}
             placeholder="Enter code"
             value={formData.code}
-            onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+            onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') })}
             className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
           />
         </div>

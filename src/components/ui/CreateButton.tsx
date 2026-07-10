@@ -25,7 +25,7 @@ export const CreateButton: React.FC<CreateButtonProps> = ({
     type={type}
     {...props}
     className={cn(
-      'inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-[#1a1a1a] hover:bg-black text-white font-semibold text-[13.5px] rounded-xl transition-all cursor-pointer shadow-sm shrink-0 whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed',
+      'inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-[#1a1a1a] hover:bg-black text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer shadow-sm shrink-0 whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed',
       className,
     )}
   >
