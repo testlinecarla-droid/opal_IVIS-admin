@@ -534,7 +534,7 @@ const ReportsPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-neutral-200 bg-neutral-50/50 text-[12px] text-slate-500 font-semibold uppercase tracking-wider select-none">
+              <tr className="border-b border-neutral-200 bg-neutral-50/50 text-[12px] text-slate-500 font-semibold tracking-wider select-none">
 
                 <th
                   onClick={() => toggleSort('id')}

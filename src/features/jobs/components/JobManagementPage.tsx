@@ -306,7 +306,7 @@ const JobManagementPage: React.FC = () => {
           navigate(ROUTES.JOB_DETAIL.replace(':id', job.id));
         }}
         leftElement={
-          <div className="flex rounded-lg border border-[#D0D5DD] overflow-hidden bg-white -ml-5">
+          <div className="flex rounded-lg border border-[#D0D5DD] overflow-hidden bg-white">
             {(['Job Queue', 'In Progress', 'Redo Test', 'Completed'] as const).map(
               (tab) => {
                 return (
@@ -326,7 +326,7 @@ const JobManagementPage: React.FC = () => {
           </div>
         }
         rightElement={
-          <div className="flex items-center gap-3 -mr-5">
+          <div className="flex items-center gap-3">
             <div className="w-52 shrink-0">
               <CustomSelect
                 label="Select Center"
