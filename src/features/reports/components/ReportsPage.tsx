@@ -139,7 +139,7 @@ const ReportsPage: React.FC = () => {
                 placeholder={animatedPlaceholder}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-9.5 pl-10 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-xl text-[13.5px] font-medium text-slate-800 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-slate-500 focus:ring-1 focus:ring-slate-500/20 transition-all"
+                className="w-full h-9.5 pl-10 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-lg text-[13.5px] font-medium text-slate-800 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-slate-500 focus:ring-1 focus:ring-slate-500/20 transition-all"
               />
               {searchQuery && (
                 <button
@@ -157,7 +157,7 @@ const ReportsPage: React.FC = () => {
               <select
                 value={dateFilter}
                 onChange={(e) => setDateFilter(e.target.value)}
-                className="h-9.5 pl-9 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-xl text-[13px] font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-slate-500 transition-all cursor-pointer appearance-none"
+                className="h-9.5 pl-9 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-lg text-[13px] font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-slate-500 transition-all cursor-pointer appearance-none"
               >
                 <option value="Today">Today</option>
                 <option value="Last 7 Days">Last 7 Days</option>
@@ -177,7 +177,7 @@ const ReportsPage: React.FC = () => {
               <select
                 value={centerFilter}
                 onChange={(e) => setCenterFilter(e.target.value)}
-                className="h-9.5 pl-9 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-xl text-[13px] font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-slate-500 transition-all cursor-pointer appearance-none"
+                className="h-9.5 pl-9 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-lg text-[13px] font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-slate-500 transition-all cursor-pointer appearance-none"
               >
                 <option value="All">All Centres</option>
                 <option value="Muscat">Muscat</option>
@@ -198,7 +198,7 @@ const ReportsPage: React.FC = () => {
               <select
                 value={resultFilter}
                 onChange={(e) => setResultFilter(e.target.value)}
-                className="h-9.5 pl-9 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-xl text-[13px] font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-slate-500 transition-all cursor-pointer appearance-none"
+                className="h-9.5 pl-9 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-lg text-[13px] font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-slate-500 transition-all cursor-pointer appearance-none"
               >
                 <option value="All">All Results</option>
                 <option value="Pass">Pass</option>
@@ -215,7 +215,7 @@ const ReportsPage: React.FC = () => {
             <button
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="w-9.5 h-9.5 flex items-center justify-center bg-neutral-50/70 border border-neutral-200 hover:bg-neutral-100 hover:border-neutral-300 text-slate-600 rounded-xl transition-all cursor-pointer disabled:opacity-50"
+              className="w-9.5 h-9.5 flex items-center justify-center bg-neutral-50/70 border border-neutral-200 hover:bg-neutral-100 hover:border-neutral-300 text-slate-600 rounded-lg transition-all cursor-pointer disabled:opacity-50"
               title="Synchronize Records"
             >
               <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -229,7 +229,7 @@ const ReportsPage: React.FC = () => {
             <button
               onClick={handleExportCSV}
               disabled={isExportingCSV || totalCount === 0}
-              className="flex items-center justify-center gap-1.5 h-9.5 px-4 bg-white border border-neutral-200 text-slate-700 font-semibold text-[13px] rounded-xl hover:bg-neutral-50 active:bg-neutral-100 transition-all cursor-pointer disabled:opacity-50 shadow-sm"
+              className="flex items-center justify-center gap-1.5 h-9.5 px-4 bg-white border border-neutral-200 text-slate-700 font-semibold text-[13px] rounded-lg hover:bg-neutral-50 active:bg-neutral-100 transition-all cursor-pointer disabled:opacity-50 shadow-sm"
             >
               {isExportingCSV ? (
                 <div className="w-4 h-4 border-2 border-slate-600 border-t-transparent rounded-full animate-spin"></div>
@@ -243,7 +243,7 @@ const ReportsPage: React.FC = () => {
             <button
               onClick={handleExportPDF}
               disabled={isExportingPDF || totalCount === 0}
-              className="flex items-center justify-center gap-1.5 h-9.5 px-4 bg-slate-900 text-white font-semibold text-[13px] rounded-xl hover:bg-slate-800 active:bg-slate-950 transition-all cursor-pointer disabled:opacity-50 shadow-sm"
+              className="flex items-center justify-center gap-1.5 h-9.5 px-4 bg-slate-900 text-white font-semibold text-[13px] rounded-lg hover:bg-slate-800 active:bg-slate-950 transition-all cursor-pointer disabled:opacity-50 shadow-sm"
             >
               {isExportingPDF ? (
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>

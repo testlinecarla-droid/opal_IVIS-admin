@@ -376,7 +376,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
                     paddingBottom: '8px',
                     paddingLeft: sidebarCollapsed ? '0px' : '16px',
                     paddingRight: sidebarCollapsed ? '0px' : '16px',
-                    borderRadius: '12px',
+                    borderRadius: '6px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: sidebarCollapsed ? 'center' : 'space-between',
@@ -470,11 +470,11 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
           </div>
 
           {!sidebarCollapsed && (
-            <div className="flex flex-col min-w-0 flex-1">
-              <span className="text-[13.5px] font-bold text-slate-800 truncate leading-snug">
+            <div className="flex flex-col min-w-0 flex-1 justify-center">
+              <span className="text-[15px] font-semibold text-slate-700 truncate leading-snug">
                 {userName}
               </span>
-              <span className="text-[10px] font-medium text-slate-500 truncate mt-0.5 leading-tight">
+              <span className="text-[11px] font-medium text-slate-400 truncate mt-0.5 leading-tight">
                 {roleName}
               </span>
             </div>

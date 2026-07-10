@@ -1,24 +1,24 @@
 /* ==========================================
    Table Typography — Semantic token defaults
-   Plan reference: font-design-alignments-plans.md → Tables Typography
-   Header: 14px, bold, title-case, strong ink
-   Cells:  12px, regular weight, ink
+   Matched to Figma design specs (with header slightly increased):
+   Header: 13px (text-[13px]), font-weight: 500 (Medium), normal case, neutral-500
+   Cells:  14px (text-sm), font-weight: 500 (Medium), color: #667085 (muted)
 
    NOTE: No !important — these are DEFAULTS only.
-   Per-column / component classes (e.g. font-bold on important
-   values, semantic colors) always win, so the plan's
-   "only important values emphasized" rule is preserved.
+   Per-column / component classes always win.
    ========================================== */
 table thead th {
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 14.5px;
+  font-weight: 500;
   line-height: 1.4;
-  color: #111827;
+  color: #6b7280;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 table tbody td {
-  font-size: 12px;
-  font-weight: 400;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1.5;
-  color: #374151;
+  color: #667085;
 }
