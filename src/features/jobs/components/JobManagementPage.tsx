@@ -59,7 +59,7 @@ function CustomSelect({
         disabled={disabled}
         onClick={() => !disabled && setIsOpen(!isOpen)}
         className={cn(
-          'flex items-center justify-between w-full bg-white border border-neutral-300 text-neutral-800 text-sm font-normal rounded-[10px] px-3.5 py-2.5 transition-all shadow-sm',
+          'flex items-center justify-between w-full bg-white border border-neutral-300 text-neutral-800 text-sm font-medium rounded-lg px-3.5 py-2.5 transition-all shadow-sm',
           disabled
             ? 'cursor-not-allowed bg-neutral-50 text-neutral-400'
             : 'hover:bg-neutral-50 cursor-pointer',
@@ -113,7 +113,7 @@ function CustomSelect({
       </button>
 
       {isOpen && !disabled && (
-        <div className="absolute left-0 mt-1.5 w-full bg-white border border-neutral-200 rounded-xl shadow-lg py-1.5 z-50 animate-fadeInMenu text-left max-h-60 overflow-y-auto">
+        <div className="absolute left-0 mt-1.5 w-full bg-white border border-neutral-200 rounded-lg shadow-lg py-1.5 z-50 animate-fadeInMenu text-left max-h-60 overflow-y-auto">
           {canClear && (
             <button
               type="button"
@@ -138,7 +138,7 @@ function CustomSelect({
                     setIsOpen(false);
                   }}
                   className={cn(
-                    'flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left first:rounded-t-xl last:rounded-b-xl',
+                    'flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left first:rounded-t-lg last:rounded-b-lg',
                     isSelected
                       ? 'bg-neutral-100 text-[#101828]'
                       : 'text-[#344054] hover:bg-neutral-50'
@@ -313,8 +313,8 @@ const JobManagementPage: React.FC = () => {
                   <button
                     key={tab}
                     onClick={() => setActiveTab(tab)}
-                    className={`px-5 py-2 text-sm transition-all cursor-pointer border-r border-[#D0D5DD] last:border-r-0 ${activeTab === tab
-                      ? 'bg-[#E4E7EC] text-[#101828] font-semibold'
+                    className={`px-5 py-2.5 text-sm transition-all cursor-pointer border-r border-[#D0D5DD] last:border-r-0 ${activeTab === tab
+                      ? 'bg-[#E4E7EC] text-[#101828] font-medium'
                       : 'bg-white text-[#344054] hover:bg-[#F9FAFB] font-medium'
                       }`}
                   >
@@ -327,7 +327,7 @@ const JobManagementPage: React.FC = () => {
         }
         rightElement={
           <div className="flex items-center gap-3 -mr-5">
-            <div className="w-44 shrink-0">
+            <div className="w-52 shrink-0">
               <CustomSelect
                 label="Select Center"
                 value={centerFilter}
@@ -338,7 +338,7 @@ const JobManagementPage: React.FC = () => {
                 options={centerFilterOptions}
               />
             </div>
-            <div className="w-40 shrink-0">
+            <div className="w-48 shrink-0">
               <CustomSelect
                 label="Select Line"
                 value={lineFilter}
@@ -351,7 +351,7 @@ const JobManagementPage: React.FC = () => {
                 void jobsApi.fetchList();
                 toast.success('Queue refreshed');
               }}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-neutral-200 text-[#344054] hover:bg-neutral-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer shadow-sm shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-neutral-200 text-[#344054] hover:bg-neutral-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer shadow-sm shrink-0"
             >
               <svg
                 className="w-4.5 h-4.5"

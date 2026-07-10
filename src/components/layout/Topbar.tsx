@@ -102,7 +102,7 @@ const Topbar = ({ title, subtitle, isSidebarHidden = false }: TopbarProps) => {
         )}
         <div>
           {title && (
-            <h1 className="text-[22px] font-bold text-[#111827] tracking-tight leading-tight">
+            <h1 className="text-[24px] font-medium text-[#111827] tracking-tight leading-tight">
               {title}
             </h1>
           )}
@@ -130,7 +130,7 @@ const Topbar = ({ title, subtitle, isSidebarHidden = false }: TopbarProps) => {
               right: '0',
               minWidth: '220px',
               backgroundColor: '#ffffff',
-              borderRadius: '12px',
+              borderRadius: '8px',
               boxShadow: '0 12px 36px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.03)',
               border: '1px solid rgba(0, 0, 0, 0.06)',
               padding: '0',
@@ -164,10 +164,10 @@ const Topbar = ({ title, subtitle, isSidebarHidden = false }: TopbarProps) => {
                   fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
                   transition: 'background-color 0.15s ease',
                   letterSpacing: '-0.01em',
-                  borderTopLeftRadius: idx === 0 ? '12px' : '0',
-                  borderTopRightRadius: idx === 0 ? '12px' : '0',
-                  borderBottomLeftRadius: idx === currentMenuItems.length - 1 ? '12px' : '0',
-                  borderBottomRightRadius: idx === currentMenuItems.length - 1 ? '12px' : '0',
+                  borderTopLeftRadius: idx === 0 ? '8px' : '0',
+                  borderTopRightRadius: idx === 0 ? '8px' : '0',
+                  borderBottomLeftRadius: idx === currentMenuItems.length - 1 ? '8px' : '0',
+                  borderBottomRightRadius: idx === currentMenuItems.length - 1 ? '8px' : '0',
                 }}
                 onMouseEnter={(e) => {
                   (e.currentTarget as HTMLButtonElement).style.backgroundColor = '#f8fafc';

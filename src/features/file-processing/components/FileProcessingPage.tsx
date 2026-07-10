@@ -217,7 +217,7 @@ const FileProcessingPage: React.FC = () => {
             <p className="text-[12px] text-gray-400 mb-4 max-w-90">Support CSV, XML, XLSX database backups, or compressed ANPR logs up to 50MB</p>
             <button 
               onClick={triggerFileSelect}
-              className="px-5 py-2.5 bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-[13px] rounded-xl transition-all cursor-pointer shadow-sm"
+              className="px-5 py-2.5 bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-[13px] rounded-lg transition-all cursor-pointer shadow-sm"
             >
               Browse Files
             </button>

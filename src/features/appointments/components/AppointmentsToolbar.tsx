@@ -55,7 +55,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
         style={{
           backgroundColor: '#f1f3f5',
           padding: '4px',
-          borderRadius: '10px',
+          borderRadius: '8px',
           display: 'flex',
           alignItems: 'center',
           height: '38px',
@@ -71,7 +71,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
               ? {
                 backgroundColor: '#ffffff',
                 border: '1px solid #cbd5e1',
-                borderRadius: '8px',
+                borderRadius: '6px',
                 boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
                 color: '#1e293b',
                 fontWeight: 'bold',
@@ -99,7 +99,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
               ? {
                 backgroundColor: '#ffffff',
                 border: '1px solid #cbd5e1',
-                borderRadius: '8px',
+                borderRadius: '6px',
                 boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
                 color: '#1e293b',
                 fontWeight: 'bold',
@@ -126,7 +126,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
           style={{
             backgroundColor: '#f1f3f5',
             padding: '4px',
-            borderRadius: '10px',
+            borderRadius: '8px',
             display: 'flex',
             alignItems: 'center',
             height: '38px',
@@ -146,7 +146,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
                     ? {
                       backgroundColor: '#ffffff',
                       border: '1px solid #cbd5e1',
-                      borderRadius: '8px',
+                      borderRadius: '6px',
                       boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
                       color: '#1e293b',
                       fontWeight: 'bold',
@@ -206,7 +206,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
                 <button
                   onClick={() => setIsOpen(!isOpen)}
                   type="button"
-                  className="flex items-center gap-1.5 bg-white border border-neutral-200 rounded-full px-3 py-1 shadow-xs hover:border-neutral-300 transition-all cursor-pointer font-bold text-[13px] text-[#1e293b]"
+                  className="flex items-center gap-1.5 bg-white border border-neutral-200 rounded-lg px-3 py-1 shadow-xs hover:border-neutral-300 transition-all cursor-pointer font-bold text-[13px] text-[#1e293b]"
                 >
                   <span>{currentYear}</span>
                   <svg className="w-3 h-3 text-gray-500 transition-transform duration-200" style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0)' }} fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
@@ -217,7 +217,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
                 {isOpen && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-                    <div className="absolute left-0 mt-1 z-50 w-20 max-h-48 overflow-y-auto bg-white border border-neutral-200 rounded-xl shadow-lg p-1 flex flex-col gap-0.5">
+                    <div className="absolute left-0 mt-1 z-50 w-20 max-h-48 overflow-y-auto bg-white border border-neutral-200 rounded-lg shadow-lg p-1 flex flex-col gap-0.5">
                       {years.map((yr) => {
                         const isSelected = yr === currentYear;
                         return (
@@ -269,7 +269,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
                 placeholder={animatedPlaceholder}
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                className="w-full pl-10 pr-8 py-2 text-[13.5px] bg-white border border-neutral-200 rounded-xl placeholder-[#667085] text-[#1f2937] focus:outline-none focus:border-neutral-400 transition-all shadow-sm"
+                className="w-full pl-10 pr-8 py-2.5 text-[13.5px] bg-white border border-neutral-200 rounded-lg placeholder-[#667085] text-[#1f2937] focus:outline-none focus:border-neutral-400 transition-all shadow-sm"
               />
               {searchQuery && (
                 <button
@@ -291,7 +291,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
                   backgroundColor: '#1c1c1e',
                   color: '#ffffff',
                   border: 'none',
-                  borderRadius: '10px',
+                  borderRadius: '8px',
                   padding: '8px 18px',
                   fontSize: '13px',
                   fontWeight: '600',

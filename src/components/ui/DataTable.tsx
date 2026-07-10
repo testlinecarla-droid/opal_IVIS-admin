@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import NoResultFoundImg from '@/assets/images/NoResultFound.png';
+import NoResultFoundImg from '@/assets/images/No-Result-Found.png';
 
 import { cn } from '../../utils/cn';
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -24,8 +24,8 @@ export function DataTable<TData>({
   showPagination = true,
   loading = false,
   onRowClick,
-  headerWeightClassName = "font-bold",
-  cellWeightClassName = "font-normal",
+  headerWeightClassName = "font-medium",
+  cellWeightClassName = "font-medium",
   serverSidePagination = false,
   totalRows: totalRowsProp,
   totalPages: totalPagesProp,
@@ -225,7 +225,7 @@ export function DataTable<TData>({
                     onPageChange?.(1);
                   }
                 }}
-                className="w-full pl-10 pr-4 py-2 text-[13.5px] bg-white border border-neutral-200 rounded-xl placeholder-[#667085] text-[#1f2937] focus:outline-none focus:border-neutral-400 transition-all shadow-sm"
+                className="w-full pl-10 pr-4 py-2.5 text-[13.5px] bg-white border border-neutral-200 rounded-lg placeholder-[#667085] text-[#1f2937] focus:outline-none focus:border-neutral-400 transition-all shadow-sm"
               />
             </div>
 
@@ -237,7 +237,7 @@ export function DataTable<TData>({
               <div className="relative" ref={columnDropdownRef}>
                 <button
                   onClick={() => setShowColumnDropdown(!showColumnDropdown)}
-                  className="inline-flex items-center justify-center px-3 py-2 bg-white border border-neutral-200 text-[#344054] hover:bg-neutral-50 shadow-sm rounded-xl transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center px-3 py-2 bg-white border border-neutral-200 text-[#344054] hover:bg-neutral-50 shadow-sm rounded-lg transition-all cursor-pointer"
                   title="Columns"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4.5 h-4.5 text-slate-700">
@@ -246,7 +246,7 @@ export function DataTable<TData>({
                 </button>
 
                 {showColumnDropdown && (
-                  <div className="absolute right-0 mt-1.5 w-44 bg-white border border-neutral-200 rounded-xl shadow-lg py-2.5 z-40 text-left animate-fadeInMenu max-h-60 overflow-y-auto">
+                  <div className="absolute right-0 mt-1.5 w-44 bg-white border border-neutral-200 rounded-lg shadow-lg py-2.5 z-40 text-left animate-fadeInMenu max-h-60 overflow-y-auto">
                     {hidableColumns.map(col => {
                       const colId = col.id || String(col.accessorKey || '');
                       const isVisible = !hiddenColumns.includes(colId);
@@ -277,11 +277,11 @@ export function DataTable<TData>({
       )}
 
       {/* Main Table Bordered Card */}
-      <div className="w-full bg-white border border-neutral-200/90 rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden">
+      <div className="w-full bg-white border border-neutral-200/90 rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden">
         <div className="w-full overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-neutral-100 bg-[#FCFCFD]">
+            <thead className="bg-[#F9FAFB]">
+              <tr style={{ borderBottom: '2px solid #E5E7EB' }}>
                 {visibleColumns.map((col, idx) => {
                   const colId = col.id || String(col.accessorKey || '');
                   const isSortable = col.enableSorting !== false && col.accessorKey;
@@ -291,7 +291,7 @@ export function DataTable<TData>({
                       key={colId || idx}
                       onClick={() => isSortable && typeof col.accessorKey === 'string' && handleSort(col.accessorKey)}
                       className={cn(
-                        "px-6 py-3.5 text-body text-ink-strong select-none",
+                        "px-6 py-3.5 text-[14.5px] font-medium text-[#6b7280] select-none",
                         headerWeightClassName,
                         isSortable ? "cursor-pointer" : ""
                       )}
@@ -320,16 +320,17 @@ export function DataTable<TData>({
                     key={rowIdx}
                     onClick={() => onRowClick && onRowClick(row)}
                     className={cn(
-                      "border-b border-neutral-50 hover:bg-neutral-50/50 bg-white transition-colors duration-150",
+                      "hover:bg-neutral-50/50 bg-white transition-colors duration-150",
                       onRowClick ? "cursor-pointer" : ""
                     )}
+                    style={{ borderBottom: '1px solid #E5E7EB' }}
                   >
                     {visibleColumns.map((col, colIdx) => {
                       const colId = col.id || String(col.accessorKey || '');
                       const rawValue = col.accessorKey ? (row as Record<string, unknown>)[col.accessorKey as string] : undefined;
 
                       return (
-                        <td key={colId || colIdx} className={cn("px-6 py-3.5 text-body-xs text-ink", cellWeightClassName)}>
+                        <td key={colId || colIdx} className={cn("px-6 py-3.5 text-sm text-[#667085]", cellWeightClassName)}>
                           {col.cell ? col.cell({ row, value: rawValue }) : String(rawValue ?? '')}
                         </td>
                       );
@@ -339,15 +340,15 @@ export function DataTable<TData>({
               ) : (
                 <tr>
                   <td colSpan={visibleColumns.length} className="px-6 py-16 text-center select-none bg-white">
-                    <div className="flex flex-col items-center justify-center gap-4 max-w-sm mx-auto">
+                    <div className="flex flex-col items-center justify-center gap-0 max-w-sm mx-auto">
                       <Image
                         src={NoResultFoundImg}
                         alt="No results found"
-                        className="w-48 h-auto object-contain mb-1"
+                        className="w-48 h-auto object-contain"
                         priority
                       />
                       <div>
-                        <h4 className="text-[15.5px] font-bold text-[#101828] mb-0.5">No results found</h4>
+                        <h4 className="text-[17px] font-medium text-[#667085]">No results found</h4>
                       </div>
                     </div >
                   </td >

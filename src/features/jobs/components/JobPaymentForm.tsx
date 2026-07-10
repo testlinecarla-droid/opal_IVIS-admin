@@ -75,185 +75,206 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 w-full flex flex-col gap-6 text-left">
-      {/* Form grid */}
-      <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full items-start">
+      
+      {/* Left Column: Payment Options (7 cols) */}
+      <div className="col-span-1 lg:col-span-7 bg-white rounded-xl border border-gray-200 shadow-sm p-6 flex flex-col gap-6 text-left">
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Job ID</label>
-          <input
-            type="text"
-            readOnly
-            value={job.displayId || ''}
-            placeholder="Enter"
-            className="w-full bg-gray-50 border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-semibold cursor-default focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Invoice ID</label>
-          <input
-            type="text"
-            readOnly
-            value={invoiceId || ''}
-            placeholder="Enter"
-            className="w-full bg-gray-50 border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-semibold cursor-default focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Vehicle Number *</label>
-          <input
-            type="text"
-            readOnly
-            value={job.vehicle || ''}
-            placeholder="Enter"
-            className="w-full bg-gray-50 border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-semibold cursor-default focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Customer Name *</label>
-          <input
-            type="text"
-            readOnly
-            value={job.customer || ''}
-            placeholder="Enter"
-            className="w-full bg-gray-50 border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-semibold cursor-default focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Vehicle Type *</label>
-          <input
-            type="text"
-            readOnly
-            value={vehicleType}
-            placeholder="Enter"
-            className="w-full bg-gray-50 border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-semibold cursor-default focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Vehicle Category *</label>
-          <input
-            type="text"
-            readOnly
-            value={vehicleCategory}
-            placeholder="Enter"
-            className="w-full bg-gray-50 border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-semibold cursor-default focus:outline-none"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1.5">Amount (OMR inc. vat)</label>
-          <input
-            type="text"
-            readOnly
-            value={amount}
-            placeholder="Enter"
-            className="w-full bg-gray-50 border border-[#D0D5DD] rounded-lg px-3.5 py-2.5 text-sm text-gray-900 font-semibold cursor-default focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {/* Selection row: Type and Mode */}
-      <div className="grid grid-cols-2 gap-6 items-start mt-2">
-        {/* Type radio buttons */}
-        <div>
-          <span className="block text-xs font-semibold text-gray-700 mb-2.5">Type</span>
-          <div className="flex items-center gap-6">
-            <label className="flex items-center gap-2 cursor-pointer font-semibold text-sm text-gray-700">
-              <input
-                type="radio"
-                name="payType"
-                checked={payType === 'Paid'}
-                onChange={() => setPayType('Paid')}
-                className="w-4 h-4 text-gray-900 border-gray-300 focus:ring-gray-900 cursor-pointer"
-              />
-              <span>Paid</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer font-semibold text-sm text-gray-700">
-              <input
-                type="radio"
-                name="payType"
-                checked={payType === 'FOC'}
-                onChange={() => setPayType('FOC')}
-                className="w-4 h-4 text-gray-900 border-gray-300 focus:ring-gray-900 cursor-pointer"
-              />
-              <span>FOC</span>
-            </label>
-          </div>
+          <h3 className="text-base font-semibold text-gray-900">Select Payment Method</h3>
+          <p className="text-xs text-gray-500 mt-1">Choose how you would like to settle the invoice amount.</p>
         </div>
 
-        {/* Mode cards */}
-        <div>
-          <span className="block text-xs font-semibold text-gray-700 mb-2.5">Mode</span>
-          <div className="flex items-center gap-3">
-            {/* Cash */}
+        {/* Payment Type */}
+        <div className="flex flex-col gap-3">
+          <span className="block text-xs font-semibold text-gray-750">Payment Type</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <button
               type="button"
-              onClick={() => setPayMode('Cash')}
-              className={`flex-1 flex flex-col items-center justify-center gap-1.5 py-3 rounded-xl border transition-all cursor-pointer ${
-                payMode === 'Cash'
-                  ? 'border-[#4B5563] bg-[#F3F4F6] text-gray-900 font-semibold'
-                  : 'border-[#E5E7EB] bg-white text-gray-500 hover:bg-gray-50'
+              onClick={() => setPayType('Paid')}
+              className={`flex items-center gap-3 px-4 py-3.5 rounded-xl border transition-all cursor-pointer ${
+                payType === 'Paid'
+                  ? 'border-gray-950 bg-gray-50/50 text-gray-900 font-semibold shadow-sm'
+                  : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50/50'
               }`}
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <rect x="2" y="6" width="20" height="12" rx="2" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-              <span className="text-[13px]">Cash</span>
+              <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${payType === 'Paid' ? 'border-gray-950' : 'border-gray-300'}`}>
+                {payType === 'Paid' && <div className="w-2 h-2 rounded-full bg-gray-950" />}
+              </div>
+              <div className="text-left">
+                <p className="text-sm font-semibold text-gray-900">Standard Payment</p>
+                <p className="text-[11px] text-gray-400 mt-0.5">Settle with Cash, UPI, or Card</p>
+              </div>
             </button>
 
-            {/* UPI */}
             <button
               type="button"
-              onClick={() => setPayMode('UPI')}
-              className={`flex-1 flex flex-col items-center justify-center gap-1.5 py-3 rounded-xl border transition-all cursor-pointer ${
-                payMode === 'UPI'
-                  ? 'border-[#4B5563] bg-[#F3F4F6] text-gray-900 font-semibold'
-                  : 'border-[#E5E7EB] bg-white text-gray-500 hover:bg-gray-50'
+              onClick={() => setPayType('FOC')}
+              className={`flex items-center gap-3 px-4 py-3.5 rounded-xl border transition-all cursor-pointer ${
+                payType === 'FOC'
+                  ? 'border-gray-950 bg-gray-50/50 text-gray-900 font-semibold shadow-sm'
+                  : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50/50'
               }`}
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-              </svg>
-              <span className="text-[13px]">UPI</span>
-            </button>
-
-            {/* Card */}
-            <button
-              type="button"
-              onClick={() => setPayMode('Card')}
-              className={`flex-1 flex flex-col items-center justify-center gap-1.5 py-3 rounded-xl border transition-all cursor-pointer ${
-                payMode === 'Card'
-                  ? 'border-[#4B5563] bg-[#F3F4F6] text-gray-900 font-semibold'
-                  : 'border-[#E5E7EB] bg-white text-gray-500 hover:bg-gray-50'
-              }`}
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <rect x="3" y="5" width="18" height="14" rx="2" />
-                <path d="M3 10h18" />
-              </svg>
-              <span className="text-[13px]">Card</span>
+              <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${payType === 'FOC' ? 'border-gray-950' : 'border-gray-300'}`}>
+                {payType === 'FOC' && <div className="w-2 h-2 rounded-full bg-gray-950" />}
+              </div>
+              <div className="text-left">
+                <p className="text-sm font-semibold text-gray-900">Free of Charge (FOC)</p>
+                <p className="text-[11px] text-gray-400 mt-0.5">Waive payment for this job</p>
+              </div>
             </button>
           </div>
         </div>
+
+        {/* Payment Mode Selection (Only visible if payType is 'Paid') */}
+        {payType === 'Paid' && (
+          <div className="flex flex-col gap-3 pt-4 border-t border-gray-100">
+            <span className="block text-xs font-semibold text-gray-755">Payment Mode</span>
+            <div className="grid grid-cols-3 gap-3">
+              {/* Cash */}
+              <button
+                type="button"
+                onClick={() => setPayMode('Cash')}
+                className={`flex flex-col items-center justify-center gap-2 py-4 rounded-xl border transition-all cursor-pointer ${
+                  payMode === 'Cash'
+                    ? 'border-gray-950 bg-gray-50/50 text-gray-900 font-semibold shadow-sm'
+                    : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50/50'
+                }`}
+              >
+                <svg className="w-6 h-6 stroke-[1.8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <rect x="2" y="6" width="20" height="12" rx="2" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <span className="text-[13px]">Cash</span>
+              </button>
+
+              {/* UPI */}
+              <button
+                type="button"
+                onClick={() => setPayMode('UPI')}
+                className={`flex flex-col items-center justify-center gap-2 py-4 rounded-xl border transition-all cursor-pointer ${
+                  payMode === 'UPI'
+                    ? 'border-gray-950 bg-gray-50/50 text-gray-900 font-semibold shadow-sm'
+                    : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50/50'
+                }`}
+              >
+                <svg className="w-6 h-6 stroke-[1.8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+                <span className="text-[13px]">UPI / QR</span>
+              </button>
+
+              {/* Card */}
+              <button
+                type="button"
+                onClick={() => setPayMode('Card')}
+                className={`flex flex-col items-center justify-center gap-2 py-4 rounded-xl border transition-all cursor-pointer ${
+                  payMode === 'Card'
+                    ? 'border-gray-950 bg-gray-50/50 text-gray-900 font-semibold shadow-sm'
+                    : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50/50'
+                }`}
+              >
+                <svg className="w-6 h-6 stroke-[1.8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="M3 10h18" />
+                </svg>
+                <span className="text-[13px]">Card</span>
+              </button>
+            </div>
+            
+            {/* Context details for UPI or Card */}
+            {payMode === 'UPI' && (
+              <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-xl p-4 mt-2 text-xs text-[#1E40AF] font-medium leading-relaxed">
+                Please present the UPI/QR code to the customer. Scan to complete the transaction.
+              </div>
+            )}
+            {payMode === 'Card' && (
+              <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-xl p-4 mt-2 text-xs text-[#1E40AF] font-medium leading-relaxed">
+                Initiating card terminal sync. Swipe or tap the customer's card to complete the purchase.
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Bottom Actions Bar */}
-      <div className="bg-[#F9FAFB] border border-gray-200 rounded-xl p-4 flex justify-end gap-3 w-full mt-4">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-6 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          onClick={() => void handleConfirm()}
-          disabled={submitting}
-          className="px-6 py-2.5 bg-[#000000] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          {submitting ? 'Processing…' : 'Confirm Payment & Proceed to job'}
-        </button>
-      </div>
+      {/* Right Column: Order Summary (5 cols) */}
+      <div className="col-span-1 lg:col-span-5 bg-gray-50/70 border border-gray-250 rounded-xl p-6 flex flex-col gap-6 text-left shadow-sm">
+        <div>
+          <h3 className="text-base font-semibold text-gray-950">Order Summary</h3>
+          <p className="text-xs text-gray-500 mt-1">Review transaction details before confirming.</p>
+        </div>
+
+        {/* Detail rows */}
+        <div className="flex flex-col gap-3.5">
+          <div className="flex justify-between items-center text-sm">
+            <span className="text-gray-500">Job ID</span>
+            <span className="font-semibold text-gray-950">{job.displayId || '—'}</span>
+          </div>
+          <div className="flex justify-between items-center text-sm">
+            <span className="text-gray-500">Invoice ID</span>
+            <span className="font-semibold text-gray-950">{invoiceId || '—'}</span>
+          </div>
+          <div className="flex justify-between items-center text-sm">
+            <span className="text-gray-500">Vehicle Number</span>
+            <span className="font-semibold text-gray-950">{job.vehicle || '—'}</span>
+          </div>
+          <div className="flex justify-between items-center text-sm">
+            <span className="text-gray-500">Customer Name</span>
+            <span className="font-semibold text-gray-950">{job.customer || '—'}</span>
+          </div>
+          <div className="flex justify-between items-center text-sm">
+            <span className="text-gray-500">Vehicle Type / Category</span>
+            <span className="font-semibold text-gray-950">
+              {vehicleType || '—'} ({vehicleCategory || '—'})
+            </span>
+          </div>
+        </div>
+
+        <div className="border-t border-gray-200/80 pt-5 mt-2 flex flex-col gap-3">
+          <div className="flex justify-between items-center text-sm">
+            <span className="text-gray-500">Payment Status</span>
+            <span className={`px-2 py-0.5 rounded text-xs font-semibold ${payType === 'FOC' ? 'bg-[#FEF3C7] text-[#92400E]' : 'bg-[#D1FAE5] text-[#065F46]'}`}>
+              {payType === 'FOC' ? 'FOC Waived' : 'Payable'}
+            </span>
+          </div>
+          
+          <div className="flex justify-between items-baseline border-t border-gray-200/60 pt-4 mt-2">
+            <span className="text-sm font-semibold text-gray-950">Total Amount</span>
+            <span className="text-2xl font-bold text-gray-950">
+              {payType === 'FOC' ? '0.000 OMR' : `${amount} OMR`}
+            </span>
+          </div>
+        </div>
+
+        {/* Action Buttons inside summary card */}
+        <div className="grid grid-cols-2 gap-3 mt-4 pt-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="w-full py-3 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-xl text-sm font-semibold transition-colors cursor-pointer shadow-sm text-center"
+          >
+            Back to Invoice Details
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleConfirm()}
+            disabled={submitting}
+            className="w-full py-3 bg-gray-950 hover:bg-gray-800 text-white rounded-xl text-sm font-semibold transition-colors cursor-pointer shadow-md disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center"
+          >
+            {submitting ? (
+              <span className="flex items-center gap-2">
+                <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                </svg>
+                Processing...
+              </span>
+            ) : (
+              'Confirm Payment & Proceed'
+            )}
+          </button>
+        </div>
     </div>
+  </div>
   );
 };

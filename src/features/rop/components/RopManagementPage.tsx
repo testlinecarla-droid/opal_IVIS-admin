@@ -134,7 +134,7 @@ const RopManagementPage: React.FC = () => {
         searchPlaceholder="Search By"
         animatedSearchHints={['Message', 'Status', 'ID']}
         leftElement={
-          <div className="flex flex-row bg-white rounded-xl border border-neutral-200 overflow-hidden h-9.5 shrink-0 -ml-5">
+          <div className="flex flex-row bg-white rounded-lg border border-neutral-200 overflow-hidden h-9.5 shrink-0 -ml-5">
             {(['Vehicle Fetch', 'Job Submission'] as const).map((tab) => {
               return (
                 <button
