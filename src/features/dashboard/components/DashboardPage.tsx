@@ -59,9 +59,9 @@ function StatCard({ item }: { item: DashboardStatCard }) {
   return (
     <div className={CARD_CLASS}>
       <div className="flex-1 px-5 pt-4 pb-2">
-        <p className="truncate text-[18px] font-medium tracking-tight text-[#282828]">{item.title}</p>
-        <div className="mt-1 flex items-center justify-between gap-2">
-          <h2 className="text-[28px] font-bold leading-none tracking-tight text-[#282828]">
+        <p className="truncate text-xs font-semibold tracking-wider text-neutral-500 uppercase">{item.title}</p>
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          <h2 className="text-2xl font-bold leading-none tracking-tight text-slate-800">
             {!Number.isNaN(numericValue) ? <AnimatedNumber target={numericValue} /> : item.value}
           </h2>
           {item.showTrendIcon && item.trend ? (
@@ -72,13 +72,13 @@ function StatCard({ item }: { item: DashboardStatCard }) {
                 aria-hidden
                 className="h-8 w-8 object-contain"
               />
-              <span className="text-[14px] font-bold leading-none text-[#334155]">{item.trend}</span>
+              <span className="text-xs font-semibold leading-none text-slate-600">{item.trend}</span>
             </div>
           ) : null}
         </div>
       </div>
-      <div className="flex shrink-0 items-center border-t border-neutral-200/60 bg-[#F6F8F9] px-5 py-2.5 text-[13px]">
-        <span className="truncate text-[#334155] font-medium">{item.subText}</span>
+      <div className="flex shrink-0 items-center border-t border-neutral-200/60 bg-[#F6F8F9] px-5 py-2.5 text-xs">
+        <span className="truncate text-slate-500 font-medium">{item.subText}</span>
       </div>
     </div>
   );
@@ -88,16 +88,16 @@ function CameraStatusCard() {
   return (
     <div className={CARD_CLASS}>
       <div className="flex-1 px-5 pt-4 pb-2">
-        <p className="truncate text-[18px] font-medium tracking-tight text-[#282828]">
+        <p className="truncate text-xs font-semibold tracking-wider text-neutral-500 uppercase">
           {CAMERA_STATUS.title}
         </p>
-        <h2 className="mt-1 text-[28px] font-bold leading-none tracking-tight text-[#282828]">
+        <h2 className="mt-2.5 text-2xl font-bold leading-none tracking-tight text-slate-800">
           {CAMERA_STATUS.value}
         </h2>
       </div>
-      <div className="flex shrink-0 items-center justify-between border-t border-neutral-200/60 bg-[#F6F8F9] px-5 py-2.5 text-[13px]">
-        <span className="truncate pr-2 text-[#334155] font-medium">{CAMERA_STATUS.subText}</span>
-        <span className="shrink-0 text-[#334155] font-bold">{CAMERA_STATUS.footerRight}</span>
+      <div className="flex shrink-0 items-center justify-between border-t border-neutral-200/60 bg-[#F6F8F9] px-5 py-2.5 text-xs">
+        <span className="truncate pr-2 text-slate-500 font-medium">{CAMERA_STATUS.subText}</span>
+        <span className="shrink-0 text-slate-600 font-semibold">{CAMERA_STATUS.footerRight}</span>
       </div>
     </div>
   );
@@ -140,8 +140,8 @@ const DashboardPage: React.FC = () => {
   return (
     <div className={`w-full ${isLoading ? 'opacity-60 pointer-events-none' : ''}`}>
       <div className="mb-5 flex items-center justify-between gap-3">
-        <h1 className="text-[22px] font-bold leading-none tracking-tight text-[#111827]">Dashboard</h1>
-        <div className="w-[200px]">
+        <h3 className="text-base font-semibold text-slate-800">Operational Overview</h3>
+        <div className="w-[250px]">
           <CustomSelect
             label="Mascut"
             value={centreId}
@@ -160,12 +160,12 @@ const DashboardPage: React.FC = () => {
 
         <div className="grid grid-cols-4 items-start gap-4">
           <div className="col-span-3">
-            <h2 className="mb-2 text-[20px] font-semibold text-[#222]">Line</h2>
+            <h2 className="mb-2.5 text-[15.5px] font-semibold text-slate-800">Line</h2>
             <div className="overflow-hidden rounded-[10px] border border-[#e2e8f0] bg-white shadow-sm">
               <table className="w-full border-collapse text-left">
                 <thead className="border-b border-neutral-100 bg-[#F9FAFB]">
                   <tr>
-                    <th className="px-5 py-3 text-[14px] font-semibold text-[#667085]">
+                    <th className="px-5 py-3 text-[12px] font-semibold text-[#667085] uppercase tracking-wider">
                       <span className="inline-flex items-center gap-0.5">
                         Line Name
                         <svg className="h-3 w-3 text-gray-400" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
@@ -173,16 +173,16 @@ const DashboardPage: React.FC = () => {
                         </svg>
                       </span>
                     </th>
-                    <th className="px-5 py-3 text-right text-[14px] font-semibold text-[#667085]">
+                    <th className="px-5 py-3 text-right text-[12px] font-semibold text-[#667085] uppercase tracking-wider">
                       In Progress
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#dddddd] bg-white">
+                <tbody className="divide-y divide-[#e2e8f0] bg-white">
                   {lines.map((line) => (
                     <tr key={line.name} className="transition-colors hover:bg-neutral-50/50">
-                      <td className="px-5 py-4 text-[13px] font-bold text-[#222]">{line.name}</td>
-                      <td className="px-5 py-4 text-right text-[13px] font-bold text-gray-600">
+                      <td className="px-5 py-4 text-sm font-semibold text-slate-800">{line.name}</td>
+                      <td className="px-5 py-4 text-right text-sm font-medium text-slate-600">
                         {line.inProgress}
                       </td>
                     </tr>
@@ -196,16 +196,16 @@ const DashboardPage: React.FC = () => {
             <CameraStatusCard />
 
             <div>
-              <h2 className="mb-2.5 text-[15px] font-semibold text-[#222]">System Health</h2>
+              <h2 className="mb-2.5 text-[15.5px] font-semibold text-slate-800">System Health</h2>
               <div className="flex flex-col gap-2">
                 {systemServices.map((svc) => (
                   <div
                     key={svc.name}
-                    className="flex items-center justify-between rounded-[10px] border border-[#e2e8f0] bg-white px-4 py-3 shadow-sm"
+                    className="flex items-center justify-between rounded-[10px] border border-[#e2e8f0] bg-white px-4 py-3.5 shadow-sm"
                   >
                     <div className="min-w-0 pr-2">
-                      <p className="text-[13px] font-bold leading-tight text-[#222]">{svc.name}</p>
-                      <p className="mt-0.5 text-[12px] font-medium text-gray-600">
+                      <p className="text-[13.5px] font-semibold leading-tight text-slate-800">{svc.name}</p>
+                      <p className="mt-1 text-xs font-normal text-slate-500">
                         {svc.description} · {svc.details}
                       </p>
                     </div>

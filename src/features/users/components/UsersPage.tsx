@@ -83,7 +83,7 @@ function CustomMultiSelect({ label, options, values, onChange, error }: {
           error ? 'border-red-500 ring-1 ring-red-500' : 'border-slate-200',
         )}
       >
-        <span className={cn('truncate', selected.length === 0 && 'italic font-normal text-slate-400')}>
+        <span className={cn('truncate', selected.length === 0 && 'font-normal text-slate-400')}>
           {selected.length === 0 ? label : selected.map((s) => s.label).join(', ')}
         </span>
         <svg className="w-4.5 h-4.5 ml-2 text-gray-400 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -157,7 +157,7 @@ function CustomSelect({ label, options, value, onChange, error }: {
           error ? 'border-red-500 ring-1 ring-red-500' : 'border-slate-200',
         )}
       >
-        <span className={cn('truncate', !selectedOption && 'italic font-normal text-slate-400')}>
+        <span className={cn('truncate', !selectedOption && 'font-normal text-slate-400')}>
           {selectedOption ? selectedOption.label : label}
         </span>
         <svg className="w-4.5 h-4.5 ml-2 text-gray-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">

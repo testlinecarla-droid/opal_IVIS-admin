@@ -41,6 +41,84 @@ const AnimatedNumber = ({ target }: { target: number }) => {
   return <>{count}</>;
 };
 
+interface FilterDropdownProps {
+  icon: React.ReactNode;
+  value: string;
+  options: { label: string; value: string }[];
+  onChange: (val: string) => void;
+}
+
+const FilterDropdown: React.FC<FilterDropdownProps> = ({ icon, value, options, onChange }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const ref = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const clickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', clickOutside);
+    return () => document.removeEventListener('mousedown', clickOutside);
+  }, []);
+
+  const selectedOption = options.find(o => o.value === value) || options[0];
+
+  return (
+    <div className="relative" ref={ref}>
+      {/* Icon */}
+      <div className="absolute left-3 top-2.5 text-gray-400 pointer-events-none z-10">
+        {icon}
+      </div>
+      
+      {/* Trigger Button */}
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex items-center justify-between h-9.5 pl-9 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-lg text-[13px] font-semibold text-slate-700 hover:bg-neutral-100/50 hover:border-neutral-300 focus:outline-none transition-all cursor-pointer select-none min-w-[130px] text-left"
+      >
+        <span className="truncate">{selectedOption?.label}</span>
+        <span className="absolute right-3 top-3.5 pointer-events-none text-slate-400">
+          <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </span>
+      </button>
+
+      {/* Dropdown Menu */}
+      {isOpen && (
+        <div className="absolute left-0 mt-1.5 w-full min-w-[155px] bg-white border border-neutral-200 rounded-lg shadow-lg py-1 z-50 animate-fadeInMenu text-left max-h-60 overflow-y-auto">
+          {options.map((opt) => {
+            const isSelected = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                  onChange(opt.value);
+                  setIsOpen(false);
+                }}
+                className={`flex items-center justify-between w-full px-4 py-2 text-xs font-semibold cursor-pointer transition-colors text-left ${
+                  isSelected
+                    ? 'bg-neutral-100 text-[#101828]'
+                    : 'text-[#344054] hover:bg-neutral-50'
+                }`}
+              >
+                <span>{opt.label}</span>
+                {isSelected && (
+                  <svg className="w-3.5 h-3.5 text-neutral-800" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const ReportsPage: React.FC = () => {
   // Integrate state management using the Zustand store
   const {
@@ -152,64 +230,43 @@ const ReportsPage: React.FC = () => {
             </div>
 
             {/* Date Range Selector */}
-            <div className="relative">
-              <Calendar className="absolute left-3 top-2.5 w-4 h-4 text-gray-400 pointer-events-none" />
-              <select
-                value={dateFilter}
-                onChange={(e) => setDateFilter(e.target.value)}
-                className="h-9.5 pl-9 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-lg text-[13px] font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-slate-500 transition-all cursor-pointer appearance-none"
-              >
-                <option value="Today">Today</option>
-                <option value="Last 7 Days">Last 7 Days</option>
-                <option value="Last 30 Days">Last 30 Days</option>
-                <option value="All Time">All Time</option>
-              </select>
-              <div className="absolute right-3 top-3 pointer-events-none text-slate-400">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-              </div>
-            </div>
+            <FilterDropdown
+              icon={<Calendar className="w-4 h-4" />}
+              value={dateFilter}
+              onChange={setDateFilter}
+              options={[
+                { label: 'Today', value: 'Today' },
+                { label: 'Last 7 Days', value: 'Last 7 Days' },
+                { label: 'Last 30 Days', value: 'Last 30 Days' },
+                { label: 'All Time', value: 'All Time' },
+              ]}
+            />
 
             {/* Center Filter */}
-            <div className="relative">
-              <MapPin className="absolute left-3 top-2.5 w-4 h-4 text-gray-400 pointer-events-none" />
-              <select
-                value={centerFilter}
-                onChange={(e) => setCenterFilter(e.target.value)}
-                className="h-9.5 pl-9 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-lg text-[13px] font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-slate-500 transition-all cursor-pointer appearance-none"
-              >
-                <option value="All">All Centres</option>
-                <option value="Muscat">Muscat</option>
-                <option value="Seeb">Seeb</option>
-                <option value="Sohar">Sohar</option>
-                <option value="Salalah">Salalah</option>
-              </select>
-              <div className="absolute right-3 top-3 pointer-events-none text-slate-400">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-              </div>
-            </div>
+            <FilterDropdown
+              icon={<MapPin className="w-4 h-4" />}
+              value={centerFilter}
+              onChange={setCenterFilter}
+              options={[
+                { label: 'All Centres', value: 'All' },
+                { label: 'Muscat', value: 'Muscat' },
+                { label: 'Seeb', value: 'Seeb' },
+                { label: 'Sohar', value: 'Sohar' },
+                { label: 'Salalah', value: 'Salalah' },
+              ]}
+            />
 
             {/* Result Filter */}
-            <div className="relative">
-              <Award className="absolute left-3 top-2.5 w-4 h-4 text-gray-400 pointer-events-none" />
-              <select
-                value={resultFilter}
-                onChange={(e) => setResultFilter(e.target.value)}
-                className="h-9.5 pl-9 pr-8 bg-neutral-50/70 border border-neutral-200 rounded-lg text-[13px] font-semibold text-slate-700 focus:outline-none focus:bg-white focus:border-slate-500 transition-all cursor-pointer appearance-none"
-              >
-                <option value="All">All Results</option>
-                <option value="Pass">Pass</option>
-                <option value="Fail">Fail</option>
-              </select>
-              <div className="absolute right-3 top-3 pointer-events-none text-slate-400">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-              </div>
-            </div>
+            <FilterDropdown
+              icon={<Award className="w-4 h-4" />}
+              value={resultFilter}
+              onChange={setResultFilter}
+              options={[
+                { label: 'All Results', value: 'All' },
+                { label: 'Pass', value: 'Pass' },
+                { label: 'Fail', value: 'Fail' },
+              ]}
+            />
 
             {/* Sync Refresh Button */}
             <button
@@ -263,54 +320,54 @@ const ReportsPage: React.FC = () => {
         {/* Metric 1: Total Inspections */}
         <div className="bg-[#F8FAF8] rounded-2xl border border-neutral-200/80 p-5 flex flex-col justify-between shadow-sm min-h-27.5 group hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
           <div className="flex items-start justify-between">
-            <span className="text-[13.5px] font-bold text-neutral-500 tracking-tight leading-snug uppercase">Total Inspections</span>
+            <span className="text-xs font-semibold text-neutral-500 tracking-wider uppercase">Total Inspections</span>
             <Activity className="w-4.5 h-4.5 text-neutral-400 group-hover:text-neutral-600 transition-colors" />
           </div>
-          <div className="flex items-baseline gap-2 mt-2">
-            <h2 className="text-[32px] font-bold text-slate-800 leading-none tracking-tight">
+          <div className="flex items-baseline gap-1.5 mt-2">
+            <h2 className="text-3xl font-bold text-slate-800 leading-none tracking-tight">
               <AnimatedNumber target={totalCount} />
             </h2>
-            <span className="text-[12px] font-bold text-slate-400">vehicles</span>
+            <span className="text-xs font-normal text-slate-500">vehicles</span>
           </div>
         </div>
 
         {/* Metric 2: Pass Rate */}
         <div className="bg-[#F6FDF9] rounded-2xl border border-emerald-200/60 p-5 flex flex-col justify-between shadow-sm min-h-27.5 group hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
           <div className="flex items-start justify-between">
-            <span className="text-[13.5px] font-bold text-emerald-600 tracking-tight leading-snug uppercase">Pass Rate</span>
+            <span className="text-xs font-semibold text-emerald-600 tracking-wider uppercase">Pass Rate</span>
             <CheckCircle className="w-4.5 h-4.5 text-emerald-500 group-hover:text-emerald-600 transition-colors" />
           </div>
-          <div className="flex items-baseline gap-2 mt-2">
-            <h2 className="text-[32px] font-bold text-emerald-700 leading-none tracking-tight">
+          <div className="flex items-baseline gap-1.5 mt-2">
+            <h2 className="text-3xl font-bold text-emerald-700 leading-none tracking-tight">
               <AnimatedNumber target={passRate} />%
             </h2>
-            <span className="text-[12px] font-semibold text-emerald-500">{passCount} passed</span>
+            <span className="text-xs font-medium text-emerald-600">{passCount} passed</span>
           </div>
         </div>
 
         {/* Metric 3: Fail Rate */}
         <div className="bg-[#FFF8F8] rounded-2xl border border-rose-200/60 p-5 flex flex-col justify-between shadow-sm min-h-27.5 group hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
           <div className="flex items-start justify-between">
-            <span className="text-[13.5px] font-bold text-rose-600 tracking-tight leading-snug uppercase">Fail Rate</span>
+            <span className="text-xs font-semibold text-rose-600 tracking-wider uppercase">Fail Rate</span>
             <AlertTriangle className="w-4.5 h-4.5 text-rose-500 group-hover:text-rose-600 transition-colors" />
           </div>
-          <div className="flex items-baseline gap-2 mt-2">
-            <h2 className="text-[32px] font-bold text-rose-700 leading-none tracking-tight">
+          <div className="flex items-baseline gap-1.5 mt-2">
+            <h2 className="text-3xl font-bold text-rose-700 leading-none tracking-tight">
               <AnimatedNumber target={totalCount > 0 ? 100 - passRate : 0} />%
             </h2>
-            <span className="text-[12px] font-semibold text-rose-500">{failCount} failed</span>
+            <span className="text-xs font-medium text-rose-600">{failCount} failed</span>
           </div>
         </div>
 
         {/* Metric 4: Fee/Revenue */}
         <div className="bg-[#FAF9FF] rounded-2xl border border-indigo-200/60 p-5 flex flex-col justify-between shadow-sm min-h-27.5 group hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
           <div className="flex items-start justify-between">
-            <span className="text-[13.5px] font-bold text-indigo-600 tracking-tight leading-snug uppercase">Total Fees Collected</span>
+            <span className="text-xs font-semibold text-indigo-600 tracking-wider uppercase">Total Fees Collected</span>
             <Layers className="w-4.5 h-4.5 text-indigo-500 group-hover:text-indigo-600 transition-colors" />
           </div>
           <div className="flex items-baseline gap-1 mt-2">
-            <span className="text-[16px] font-bold text-indigo-500">OMR</span>
-            <h2 className="text-[32px] font-bold text-indigo-700 leading-none tracking-tight">
+            <span className="text-sm font-semibold text-indigo-500 mr-0.5">OMR</span>
+            <h2 className="text-3xl font-bold text-indigo-700 leading-none tracking-tight">
               <AnimatedNumber target={totalRevenue} />.000
             </h2>
           </div>
@@ -324,8 +381,8 @@ const ReportsPage: React.FC = () => {
         {/* Left: SVG Bar Chart for Pass/Fail Volume */}
         <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-sm flex flex-col justify-between">
           <div>
-            <h3 className="text-[15.5px] font-bold text-slate-800">Weekly Inspection Volume & Pass Trends</h3>
-            <p className="text-[12px] text-gray-500 mt-0.5">Showing successful vs failed testing counts per weekday</p>
+            <h3 className="text-[15px] font-semibold text-slate-800">Weekly Inspection Volume & Pass Trends</h3>
+            <p className="text-[12.5px] text-gray-500 mt-0.5">Showing successful vs failed testing counts per weekday</p>
           </div>
 
           <div className="w-full aspect-22/9 mt-6 relative select-none">
@@ -432,16 +489,16 @@ const ReportsPage: React.FC = () => {
         {/* Right: Center Distribution Comparative Horizontal Bars */}
         <div className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-sm flex flex-col justify-between">
           <div>
-            <h3 className="text-[15.5px] font-bold text-slate-800">Operational Density by Center</h3>
-            <p className="text-[12px] text-gray-500 mt-0.5">Total processed vehicle records per terminal</p>
+            <h3 className="text-[15px] font-semibold text-slate-800">Operational Density by Center</h3>
+            <p className="text-[12.5px] text-gray-500 mt-0.5">Total processed vehicle records per terminal</p>
           </div>
 
           <div className="flex flex-col gap-4.5 my-6 flex-1 justify-center">
             {centerData.map((c) => (
               <div key={c.name} className="flex flex-col">
-                <div className="flex justify-between items-center text-[12.5px] font-bold text-slate-700 mb-1">
+                <div className="flex justify-between items-center text-[13px] font-semibold text-slate-700 mb-1">
                   <span>{c.name}</span>
-                  <span className="text-[12px] text-slate-500 font-semibold">{c.count} vehicles</span>
+                  <span className="text-xs text-slate-500 font-medium">{c.count} vehicles</span>
                 </div>
 
                 {/* Horizontal comparative progress bar */}
@@ -467,8 +524,8 @@ const ReportsPage: React.FC = () => {
 
         {/* Table Header Section */}
         <div className="px-5 py-4 border-b border-neutral-100 flex justify-between items-center bg-[#F9FAFB]">
-          <h3 className="text-[15px] font-bold text-slate-800">Vehicle Inspection Report Logs</h3>
-          <span className="text-[12px] text-slate-500 font-semibold">
+          <h3 className="text-[15px] font-semibold text-slate-800">Vehicle Inspection Report Logs</h3>
+          <span className="text-[12.5px] text-slate-500 font-medium">
             Showing {reports.length > 0 ? (Number(currentPage) - 1) * recordsPerPage + 1 : 0} - {Math.min(Number(currentPage) * recordsPerPage, reports.length)} of {reports.length} records
           </span>
         </div>
@@ -477,7 +534,7 @@ const ReportsPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-neutral-200 bg-neutral-50/50 text-[13px] text-slate-500 font-bold uppercase select-none">
+              <tr className="border-b border-neutral-200 bg-neutral-50/50 text-[12px] text-slate-500 font-semibold uppercase tracking-wider select-none">
 
                 <th
                   onClick={() => toggleSort('id')}
@@ -550,7 +607,7 @@ const ReportsPage: React.FC = () => {
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-neutral-100 text-[13.5px] font-medium text-slate-700">
+            <tbody className="divide-y divide-neutral-100 text-[13.5px] font-normal text-slate-600">
               {paginatedReports.length > 0 ? (
                 paginatedReports.map((report: InspectionReport) => (
                   <tr
@@ -558,16 +615,16 @@ const ReportsPage: React.FC = () => {
                     onClick={() => setSelectedReport(report)}
                     className="hover:bg-neutral-50/50 bg-white transition-colors duration-150 cursor-pointer"
                   >
-                    <td className="px-5 py-4 font-bold text-slate-800 underline hover:text-indigo-600 transition-colors" style={{ padding: '15px 20px' }}>
+                    <td className="px-5 py-4 font-semibold text-slate-900 hover:text-indigo-600 transition-colors" style={{ padding: '15px 20px' }}>
                       {report.id}
                     </td>
                     <td className="px-5 py-4" style={{ padding: '15px 20px' }}>{report.plate}</td>
                     <td className="px-5 py-4 font-semibold text-slate-800" style={{ padding: '15px 20px' }}>{report.customer}</td>
                     <td className="px-5 py-4" style={{ padding: '15px 20px' }}>{report.center}</td>
-                    <td className="px-5 py-4 font-semibold text-neutral-500" style={{ padding: '15px 20px' }}>{report.date}</td>
+                    <td className="px-5 py-4 text-slate-500" style={{ padding: '15px 20px' }}>{report.date}</td>
                     <td className="px-5 py-4" style={{ padding: '15px 20px' }}>
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[12px] font-bold select-none border ${report.result === 'Pass'
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold select-none border ${report.result === 'Pass'
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                             : 'bg-rose-50 text-rose-700 border-rose-200'
                           }`}
@@ -579,7 +636,7 @@ const ReportsPage: React.FC = () => {
                     <td className="px-5 py-4 text-right" style={{ padding: '15px 20px' }} onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => setSelectedReport(report)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200/70 text-slate-700 text-[12px] font-bold rounded-lg transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neutral-50 border border-neutral-200 hover:bg-neutral-100 text-slate-700 text-[12px] font-semibold rounded-lg transition-colors cursor-pointer shadow-sm"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>View VIR</span>

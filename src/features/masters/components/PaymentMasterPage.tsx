@@ -89,8 +89,21 @@ const PaymentMasterPage: React.FC = () => {
     setDrawerMode(DrawerMode.VIEW);
   };
 
+  const validateForm = (): boolean => {
+    if (!formData.name.trim()) {
+      toast.error('Name is required.');
+      return false;
+    }
+    if (!formData.code.trim()) {
+      toast.error('Code is required.');
+      return false;
+    }
+    return true;
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validateForm()) return;
     setIsSubmitting(true);
 
     try {
@@ -112,6 +125,7 @@ const PaymentMasterPage: React.FC = () => {
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
+    if (!validateForm()) return;
     setIsSubmitting(true);
 
     try {
@@ -271,7 +285,7 @@ const PaymentMasterPage: React.FC = () => {
           readOnly={isReadOnly}
           placeholder="Enter name"
           value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z\s]/g, '') })}
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
         />
       </div>
@@ -283,7 +297,7 @@ const PaymentMasterPage: React.FC = () => {
           readOnly={isReadOnly}
           placeholder="Enter code"
           value={formData.code}
-          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+          onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') })}
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
         />
       </div>

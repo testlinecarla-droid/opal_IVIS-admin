@@ -389,7 +389,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
                         {item.icon}
                       </span>
                     )}
-                    {!sidebarCollapsed && <span className="font-semibold text-[14px]">{item.name}</span>}
+                    {!sidebarCollapsed && <span className="font-semibold text-[15px]">{item.name}</span>}
                   </div>
 
                   {!sidebarCollapsed && (
@@ -416,7 +416,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
                           onClick={() => {
                             navigate(sub.path);
                           }}
-                          className={`w-full text-left py-2 px-3 text-[13px] font-medium rounded-lg transition-all duration-150 cursor-pointer ${isSubActive
+                          className={`w-full text-left py-2 px-3 text-[14px] font-medium rounded-lg transition-all duration-150 cursor-pointer ${isSubActive
                             ? 'bg-neutral-900 text-white shadow-sm'
                             : 'text-slate-600 hover:bg-neutral-200/40 hover:text-slate-900'
                             }`}

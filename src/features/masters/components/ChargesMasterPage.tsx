@@ -75,7 +75,7 @@ function CustomSelect({ label, options, value, onChange, disabled }: {
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center justify-between w-full bg-white border border-[#d0d5dd] text-[#101828] text-sm font-normal rounded-lg px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed"
       >
-        <span className={cn('truncate', !selectedOption && 'italic font-normal text-slate-400')}>
+        <span className={cn('truncate', !selectedOption && 'font-normal text-slate-400')}>
           {selectedOption ? selectedOption.label : label}
         </span>
         <svg className="w-4 h-4 ml-2 text-gray-500 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -239,8 +239,56 @@ const ChargesMasterPage: React.FC = () => {
     setDrawerMode(DrawerMode.VIEW);
   };
 
+  const validateForm = (): boolean => {
+    if (!formData.centre_id) {
+      toast.error('Testing Center is required.');
+      return false;
+    }
+    if (!formData.vehicle_type.trim()) {
+      toast.error('Vehicle Type is required.');
+      return false;
+    }
+    if (!formData.charge_category_id) {
+      toast.error('Charge Category is required.');
+      return false;
+    }
+    if (formData.center_charges.trim() === '') {
+      toast.error('Center Charges is required.');
+      return false;
+    }
+    const centerVal = parseFloat(formData.center_charges);
+    if (isNaN(centerVal) || centerVal < 0) {
+      toast.error('Center Charges must be a valid positive number.');
+      return false;
+    }
+    if (formData.rop_charges.trim() === '') {
+      toast.error('ROP Charges is required.');
+      return false;
+    }
+    const ropVal = parseFloat(formData.rop_charges);
+    if (isNaN(ropVal) || ropVal < 0) {
+      toast.error('ROP Charges must be a valid positive number.');
+      return false;
+    }
+    if (formData.vat_percent.trim() === '') {
+      toast.error('VAT Percent is required.');
+      return false;
+    }
+    const vatVal = parseFloat(formData.vat_percent);
+    if (isNaN(vatVal) || vatVal < 0) {
+      toast.error('VAT Percent must be a valid positive number.');
+      return false;
+    }
+    if (!formData.validate_to) {
+      toast.error('Validation Period (Validate To) is required.');
+      return false;
+    }
+    return true;
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validateForm()) return;
     setIsSubmitting(true);
     try {
       await masterService.charges.create({
@@ -267,6 +315,7 @@ const ChargesMasterPage: React.FC = () => {
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
+    if (!validateForm()) return;
     setIsSubmitting(true);
     try {
       await masterService.charges.update(selectedItem.id, {
@@ -514,7 +563,7 @@ const ChargesMasterPage: React.FC = () => {
             required
             placeholder="e.g. Sedan, SUV, Truck"
             value={formData.vehicle_type}
-            onChange={(e) => setFormData({ ...formData, vehicle_type: e.target.value })}
+            onChange={(e) => setFormData({ ...formData, vehicle_type: e.target.value.replace(/[^a-zA-Z\s]/g, '') })}
             className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm"
           />
         )}

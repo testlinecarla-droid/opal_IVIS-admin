@@ -24,8 +24,8 @@ export function DataTable<TData>({
   showPagination = true,
   loading = false,
   onRowClick,
-  headerWeightClassName = "font-medium",
-  cellWeightClassName = "font-medium",
+  headerWeightClassName = "font-semibold",
+  cellWeightClassName = "font-normal",
   serverSidePagination = false,
   totalRows: totalRowsProp,
   totalPages: totalPagesProp,
@@ -57,16 +57,21 @@ export function DataTable<TData>({
   const [pageSize, setPageSize] = useState(defaultPageSize);
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
 
-  // State for Column Visibility Controller
+  // State for Column Visibility and Page Size Controllers
   const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
   const [showColumnDropdown, setShowColumnDropdown] = useState(false);
+  const [isPageSizeOpen, setIsPageSizeOpen] = useState(false);
   const columnDropdownRef = useRef<HTMLDivElement | null>(null);
+  const pageSizeDropdownRef = useRef<HTMLDivElement | null>(null);
 
-  // Close visibility dropdown on outside click
+  // Close dropdowns on outside click
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (columnDropdownRef.current && !columnDropdownRef.current.contains(e.target as Node)) {
         setShowColumnDropdown(false);
+      }
+      if (pageSizeDropdownRef.current && !pageSizeDropdownRef.current.contains(e.target as Node)) {
+        setIsPageSizeOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutsideClick);
@@ -197,7 +202,7 @@ export function DataTable<TData>({
 
       {/* Top Filter and Controller Row */}
       {showControls && (
-        <div className="flex items-center justify-between flex-wrap gap-3 w-full px-6 pt-0.5 pb-1">
+        <div className="flex items-center justify-between flex-wrap gap-3 w-full px-0 pt-0.5 pb-1">
           {/* Left side content (e.g. switcher) or spacer */}
           <div className="flex items-center gap-2">
             {leftElement}
@@ -207,7 +212,7 @@ export function DataTable<TData>({
           {/* Right side controls: Search & Dropdowns */}
           <div className="flex items-center gap-4">
             {/* 1. Search Input */}
-            <div className="relative w-full md:w-50">
+            <div className="relative w-full md:w-80">
               <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
                 <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -277,8 +282,8 @@ export function DataTable<TData>({
       )}
 
       {/* Main Table Bordered Card */}
-      <div className="w-full bg-white border border-neutral-200/90 rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_rgba(0,0,0,0.02)] overflow-hidden">
-        <div className="w-full overflow-x-auto">
+      <div className="w-full bg-white border border-neutral-200/90 rounded-lg shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_rgba(0,0,0,0.02)]">
+        <div className="w-full overflow-x-auto rounded-t-lg">
           <table className="w-full text-left border-collapse">
             <thead className="bg-[#F9FAFB]">
               <tr style={{ borderBottom: '2px solid #E5E7EB' }}>
@@ -291,7 +296,7 @@ export function DataTable<TData>({
                       key={colId || idx}
                       onClick={() => isSortable && typeof col.accessorKey === 'string' && handleSort(col.accessorKey)}
                       className={cn(
-                        "px-6 py-3.5 text-[14.5px] font-medium text-[#6b7280] select-none",
+                        "px-6 py-3.5 text-[13px] font-semibold text-[#475467] uppercase tracking-wider select-none",
                         headerWeightClassName,
                         isSortable ? "cursor-pointer" : ""
                       )}
@@ -330,7 +335,7 @@ export function DataTable<TData>({
                       const rawValue = col.accessorKey ? (row as Record<string, unknown>)[col.accessorKey as string] : undefined;
 
                       return (
-                        <td key={colId || colIdx} className={cn("px-6 py-3.5 text-sm text-[#667085]", cellWeightClassName)}>
+                        <td key={colId || colIdx} className={cn("px-6 py-3.5 text-sm text-[#344054]", cellWeightClassName)}>
                           {col.cell ? col.cell({ row, value: rawValue }) : String(rawValue ?? '')}
                         </td>
                       );
@@ -362,7 +367,7 @@ export function DataTable<TData>({
         {/* Custom Premium Pagination Footer (Matching User Mockup) */}
         {
           showPagination && (
-            <div className="flex items-center justify-between px-6 py-3.5 border-t border-neutral-100 bg-[#FCFCFD] text-[13px] text-[#475467] select-none font-medium">
+            <div className="flex items-center justify-between px-6 py-3.5 border-t border-neutral-100 bg-[#FCFCFD] rounded-b-lg text-[14.5px] text-[#475467] select-none font-medium">
               {/* Left side: Showing X of Y row(s) */}
               <div>
                 Showing <span className="font-semibold text-[#101828]">{paginatedData.length}</span> of <span className="font-semibold text-[#101828]">{displayTotalRows}</span> row(s).
@@ -374,26 +379,42 @@ export function DataTable<TData>({
                 {!isServerSide && (
                   <div className="flex items-center gap-2">
                     <span className="text-[#344054]">Rows per page</span>
-                    <div className="relative">
-                      <select
-                        value={pageSize}
-                        onChange={(e) => {
-                          setPageSize(Number(e.target.value));
-                          setCurrentPage(1);
-                        }}
-                        className="appearance-none bg-white border border-[#d0d5dd] rounded-lg px-2.5 py-1 pr-7 text-[11px] font-semibold text-[#344054] focus:outline-none focus:border-neutral-400 cursor-pointer shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
+                    <div className="relative" ref={pageSizeDropdownRef}>
+                      <button
+                        type="button"
+                        onClick={() => setIsPageSizeOpen(!isPageSizeOpen)}
+                        className="flex items-center justify-between min-w-[55px] bg-white border border-[#d0d5dd] rounded-lg px-2.5 py-1 text-[13px] font-semibold text-[#344054] hover:bg-neutral-50 cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
                       >
-                        {[5, 10, 15, 20, 30, 50, 100].map((size) => (
-                          <option key={size} value={size}>
-                            {size}
-                          </option>
-                        ))}
-                      </select>
-                      <span className="absolute inset-y-0 right-2.5 flex items-center pointer-events-none text-gray-400">
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                        <span>{pageSize}</span>
+                        <svg className="w-3.5 h-3.5 ml-2 text-gray-500 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                         </svg>
-                      </span>
+                      </button>
+
+                      {isPageSizeOpen && (
+                        <div className="absolute right-0 top-full mt-1.5 min-w-[65px] bg-white border border-neutral-200 rounded-lg shadow-lg py-1 z-50 animate-fadeInMenu text-center max-h-48 overflow-y-auto">
+                          {[5, 10, 15, 20, 30, 50, 100].map((size) => {
+                            const isSelected = size === pageSize;
+                            return (
+                              <button
+                                key={size}
+                                type="button"
+                                onClick={() => {
+                                  setPageSize(size);
+                                  setCurrentPage(1);
+                                  setIsPageSizeOpen(false);
+                                }}
+                                className={cn(
+                                  "w-full px-3 py-1.5 text-xs font-semibold text-center hover:bg-neutral-50 transition-colors cursor-pointer block",
+                                  isSelected ? "bg-neutral-100 text-[#101828]" : "text-[#344054]"
+                                )}
+                              >
+                                {size}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

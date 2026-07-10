@@ -53,6 +53,7 @@ const JobDetailPage: React.FC = () => {
   const [mulkiyaState, setMulkiyaState] = useState('');
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [vehicleDamageImgError, setVehicleDamageImgError] = useState(false);
 
   // Temporary state variables for modal inputs to support canceling changes without mutative side-effects
   const [tempCustomerName, setTempCustomerName] = useState('');
@@ -585,44 +586,24 @@ const JobDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {currentStep === 2 && (
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => toast('Printing invoice...')}
-              className="px-6 py-2 border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
-            >
-              Print
-            </button>
-            {payableAmount > 0 ? (
-              <button
-                onClick={() => setCurrentStep(3)}
-                disabled={chargeMissing}
-                className="px-6 py-2 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm animate-pulse-subtle disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Proceed to Payment
-              </button>
-            ) : (
-              <button
-                onClick={() => void handleStartTest()}
-                disabled={chargeMissing}
-                className="px-6 py-2 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Start Test
-              </button>
-            )}
-          </div>
-        )}
+
 
         {currentStep === 4 && (
           <div className="flex items-center gap-3">
             <button
               onClick={() => window.location.reload()}
-              className="flex items-center gap-2 px-5 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors shadow-sm cursor-pointer"
+              className="group flex items-center gap-2 px-4 py-2 bg-white border border-[#d0d5dd] hover:bg-neutral-50 text-[#344054] rounded-lg text-sm font-semibold transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] cursor-pointer"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h5M20 20v-5h-5M20.49 9A9 9 0 005.64 5.64L4 4m16.01 16.01A9 9 0 018.36 18.36L20 20" />
+              <svg 
+                className="w-4 h-4 text-slate-500 group-hover:rotate-180 transition-transform duration-500 ease-out" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2.2" 
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
               </svg>
-              Refresh now
+              <span>Refresh now</span>
             </button>
           </div>
         )}
@@ -915,7 +896,7 @@ const JobDetailPage: React.FC = () => {
             )}
 
             {/* Bottom Action Buttons Bar for Step 2 */}
-            <div className="bg-[#F9FAFB] border border-gray-200 rounded-xl p-4 flex justify-end gap-3 w-full mt-2">
+            <div className="flex justify-end gap-3 w-full mt-5">
               <button
                 onClick={() => toast('Printing invoice...')}
                 className="px-6 py-2.5 border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
@@ -1091,9 +1072,23 @@ const JobDetailPage: React.FC = () => {
                   Capture Image
                 </button>
               </div>
-              <div className="p-5 grid grid-cols-3 gap-3">
-                <div className="aspect-video rounded-lg overflow-hidden border border-gray-200 bg-gray-50">
-                  <img src="/images/vehicle_damage.png" alt="Vehicle Damage" className="w-full h-full object-cover" />
+              <div className="p-5 grid grid-cols-3 gap-4 max-w-6xl">
+                <div className="aspect-video rounded-lg overflow-hidden border border-gray-200 bg-gray-50 flex items-center justify-center relative">
+                  {!vehicleDamageImgError ? (
+                    <img 
+                      src="/images/vehicle_damage.png" 
+                      alt="Vehicle Damage" 
+                      className="w-full h-full object-cover" 
+                      onError={() => setVehicleDamageImgError(true)}
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center gap-1.5 p-4 text-center select-none">
+                      <svg className="w-10 h-10 text-slate-300" fill="none" stroke="currentColor" strokeWidth="1.2" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                      </svg>
+                      <span className="text-[10px] font-semibold text-slate-400">No Preview</span>
+                    </div>
+                  )}
                 </div>
                 <div className="aspect-video rounded-lg border-2 border-dashed border-gray-200 bg-gray-50 flex flex-col items-center justify-center gap-1.5 cursor-pointer hover:bg-gray-100 transition-colors">
                   <svg className="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
@@ -1149,7 +1144,7 @@ const JobDetailPage: React.FC = () => {
             </div>
 
             {/* ── Action Bar ────────────────────────────────────────────────── */}
-            <div className="bg-[#F9FAFB] border border-gray-200 rounded-xl p-4 flex justify-end gap-3 w-full">
+            <div className="flex justify-end gap-3 w-full mt-5">
               <button
                 onClick={() => setCurrentStep(3)}
                 className="px-6 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"

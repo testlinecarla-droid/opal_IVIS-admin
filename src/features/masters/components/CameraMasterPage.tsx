@@ -280,20 +280,37 @@ const CameraMasterPage: React.FC = () => {
     setDrawerMode(DrawerMode.VIEW);
   };
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const validateForm = (): boolean => {
+    if (!formData.camera_name.trim()) {
+      toast.error('Camera Name is required.');
+      return false;
+    }
+    if (!formData.code.trim()) {
+      toast.error('Camera Code is required.');
+      return false;
+    }
     if (isGlobalActor && !formData.center_id) {
       toast.error('Please select a center.');
-      return;
+      return false;
     }
     if (!formData.line_ids || formData.line_ids.length === 0) {
       toast.error('Please assign at least one line.');
-      return;
+      return false;
+    }
+    if (!formData.ip_address.trim()) {
+      toast.error('IP Address is required.');
+      return false;
     }
     if (formData.integration_method === 'ftp' && !formData.ftp_directory.trim()) {
       toast.error('FTP Directory is required when integration method is FTP.');
-      return;
+      return false;
     }
+    return true;
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validateForm()) return;
     setIsSubmitting(true);
     try {
       await masterService.cameras.create({
@@ -322,18 +339,7 @@ const CameraMasterPage: React.FC = () => {
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
-    if (isGlobalActor && !formData.center_id) {
-      toast.error('Please select a center.');
-      return;
-    }
-    if (!formData.line_ids || formData.line_ids.length === 0) {
-      toast.error('Please assign at least one line.');
-      return;
-    }
-    if (formData.integration_method === 'ftp' && !formData.ftp_directory.trim()) {
-      toast.error('FTP Directory is required when integration method is FTP.');
-      return;
-    }
+    if (!validateForm()) return;
     setIsSubmitting(true);
     try {
       await masterService.cameras.update(selectedItem.id, {
@@ -548,7 +554,7 @@ const CameraMasterPage: React.FC = () => {
           readOnly={isReadOnly}
           placeholder="Enter name"
           value={formData.camera_name}
-          onChange={(e) => setFormData({ ...formData, camera_name: e.target.value })}
+          onChange={(e) => setFormData({ ...formData, camera_name: e.target.value.replace(/[^a-zA-Z0-9\s-_]/g, '') })}
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
         />
       </div>
@@ -560,7 +566,7 @@ const CameraMasterPage: React.FC = () => {
           readOnly={isReadOnly}
           placeholder="Enter code"
           value={formData.code}
-          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+          onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') })}
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
         />
       </div>
