@@ -1,7 +1,7 @@
 'use client';
 
 import { toast } from 'sonner';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { CustomSelect } from '@/components/ui/CustomSelect';
@@ -12,7 +12,7 @@ import { masterService } from '@/features/masters/api/masters.api';
 import { configurationService } from '@/features/configuration/api/configuration.api';
 import { emptyConfigurationForm, type ConfigurationFormState } from '@/features/configuration/types';
 import { syncService } from '@/features/sync/api/sync.api';
-import type { ApiSyncRun, SyncCompleteEvent } from '@/features/sync/types';
+import type { ApiSyncRun } from '@/features/sync/types';
 import { useSyncActivityStream } from '@/features/sync/hooks/useSyncActivityStream';
 import { SyncProgressPanel } from '@/features/sync/components/SyncProgressPanel';
 import { SyncLogCard } from '@/features/sync/components/SyncLogCard';
@@ -136,7 +136,7 @@ const CentreSetupForm: React.FC = () => {
   // survives page refresh — see Database_sync_arch_replan.md §10/§11).
   // Visible/usable for Super Admin and Center Admin only — fixed, not driven
   // by the Configuration module's permission matrix (see canUseSync above).
-  const fetchSyncRuns = async () => {
+  const fetchSyncRuns = useCallback(async () => {
     if (!canUseSync) return;
     try {
       const runs = await syncService.getRuns();
@@ -144,11 +144,11 @@ const CentreSetupForm: React.FC = () => {
     } catch (err) {
       console.error('Failed to load sync run history:', err);
     }
-  };
+  }, [canUseSync]);
 
   useEffect(() => {
     void fetchSyncRuns();
-  }, [canUseSync]);
+  }, [fetchSyncRuns]);
 
   // Live per-entity progress over WebSocket — purely additive UI feedback;
   // the HTTP POST /sync/trigger call below remains the authoritative result.
@@ -157,7 +157,7 @@ const CentreSetupForm: React.FC = () => {
   const triggerSync = async () => {
     if (!canUseSync) return;
     setSyncing(true);
-    connect((_event: SyncCompleteEvent) => {
+    connect(() => {
       // sync:complete already fired — nothing to do here, the HTTP response
       // below is what drives the toast/history refresh. The stream closes itself.
     });
