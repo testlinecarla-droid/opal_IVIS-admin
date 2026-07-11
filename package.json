@@ -11,11 +11,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@animated-color-icons/lucide-react": "^1.0.0",
     "@tanstack/react-query": "^5.100.14",
     "axios": "^1.16.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.3.0",
     "lucide-react": "^1.17.0",
+    "motion": "^12.42.2",
     "next": "^15.1.0",
     "react": "^19.2.6",
     "react-big-calendar": "^1.20.0",

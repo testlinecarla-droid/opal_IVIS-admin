@@ -43,7 +43,7 @@ export interface Charge {
 }
 
 const chargeCategoryLabel = (c: Pick<ApiChargeCategory, 'vehicle_weight' | 'engine_capacity'>) =>
-  `${c.vehicle_weight} – ${c.engine_capacity}`;
+  c.engine_capacity ? `${c.vehicle_weight} – ${c.engine_capacity}` : c.vehicle_weight;
 
 
 function CustomSelect({ label, options, value, onChange, disabled }: {

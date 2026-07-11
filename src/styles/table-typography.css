@@ -8,11 +8,10 @@
    Per-column / component classes always win.
    ========================================== */
 table thead th {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.5;
   color: #475467;
-  text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 

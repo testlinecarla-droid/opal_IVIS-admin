@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: false,
   },
+  transpilePackages: ["@animated-color-icons/lucide-react"],
 };
 
 export default nextConfig;
