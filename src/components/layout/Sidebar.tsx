@@ -19,6 +19,9 @@ import { getUser } from '@/utils/storage';
 import { canAccessMenu } from '@/utils/landingRoute';
 import { staticAssetUrl } from '@/utils/staticAsset';
 import { formatRoleName, getDisplayInitials } from '@/utils/format';
+import { DashboardIcon, type DashboardIconHandle } from '@/components/icons/DashboardIcon';
+import { ChartColumnIcon, type ChartColumnIconHandle } from '@/components/icons/ChartColumnIcon';
+import { CalendarCheck2, BriefcaseBusiness } from '@animated-color-icons/lucide-react';
 
 const AVATAR_COLOR_PALETTES = [
   { bg: 'bg-indigo-50 border border-indigo-200 text-indigo-700' },
@@ -44,6 +47,8 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
   const { logout } = useAuth();
   const { permissions } = usePermissions();
   const { sidebarCollapsed, toggleSidebarCollapsed } = useAppStore();
+  const dashboardIconRef = useRef<DashboardIconHandle>(null);
+  const reportsIconRef = useRef<ChartColumnIconHandle>(null);
 
   const filterNavItems = useCallback(
     (items: MenuItem[]) => items.filter((item) => canAccessMenu(item.name, MENU_PERMISSIONS, permissions)),
@@ -222,33 +227,25 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
     {
       name: 'Dashboard',
       icon: (
-        <svg className="w-5 h-5 flex-none" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
-        </svg>
+        <DashboardIcon ref={dashboardIconRef} size={20} className="flex-none" />
       )
     },
     {
       name: 'Appointments',
       icon: (
-        <svg className="w-5 h-5 flex-none" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-        </svg>
+        <CalendarCheck2 size={20} primaryColor="currentColor" className="flex-none" />
       )
     },
     {
       name: 'Job Management',
       icon: (
-        <svg className="w-5 h-5 flex-none" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-        </svg>
+        <BriefcaseBusiness size={20} primaryColor="currentColor" className="flex-none" />
       )
     },
     {
       name: 'Reports & Analytics',
       icon: (
-        <svg className="w-5 h-5 flex-none" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z" />
-        </svg>
+        <ChartColumnIcon ref={reportsIconRef} size={20} className="flex-none" />
       )
     }
   ];
@@ -370,7 +367,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
                       toggleMenuExpanded(item.name);
                     }
                   }}
-                  className={`sidebar-btn flex items-center justify-between transition-all cursor-pointer ${isActive ? 'bg-neutral-200/50 text-[#111827]' : 'text-slate-700 hover:bg-neutral-200/30'}`}
+                  className={`sidebar-btn flex items-center justify-between transition-all cursor-pointer al-icon-wrapper ${isActive ? 'bg-neutral-200/50 text-[#111827]' : 'text-slate-700 hover:bg-neutral-200/30'}`}
                   style={{
                     paddingTop: '8px',
                     paddingBottom: '8px',
@@ -431,9 +428,27 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
             );
           }
 
+          const isDashboard = item.name === 'Dashboard';
+          const isReports = item.name === 'Reports & Analytics';
           return (
             <button
               key={item.name}
+              onMouseEnter={() => {
+                if (isDashboard) {
+                  dashboardIconRef.current?.startAnimation();
+                }
+                if (isReports) {
+                  reportsIconRef.current?.startAnimation();
+                }
+              }}
+              onMouseLeave={() => {
+                if (isDashboard) {
+                  dashboardIconRef.current?.stopAnimation();
+                }
+                if (isReports) {
+                  reportsIconRef.current?.stopAnimation();
+                }
+              }}
               onClick={() => {
                 if (item.path) {
                   navigate(item.path);
@@ -441,7 +456,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
                   onMenuChange(item.name);
                 }
               }}
-              className={`sidebar-btn ${isActive ? 'active' : ''}`}
+              className={`sidebar-btn al-icon-wrapper ${isActive ? 'active' : ''}`}
               title={sidebarCollapsed ? item.name : undefined}
             >
               <div className="flex items-center gap-3 w-full" style={{ display: 'flex', alignItems: 'center', justifyContent: sidebarCollapsed ? 'center' : 'flex-start', gap: sidebarCollapsed ? '0px' : '12px' }}>

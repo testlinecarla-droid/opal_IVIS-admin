@@ -5,6 +5,7 @@ import type { ApiPaymentType } from '@/types/payment-type.interface';
 import { masterService } from '@/features/masters/api/masters.api';
 import { paymentTransactionService } from '@/features/payments/api/payments.api';
 import { getApiErrorMessage } from '@/lib/apiResponse';
+import { DownloadIcon, DownloadIconHandle } from '@/components/icons/DownloadIcon';
 
 interface JobPaymentFormProps {
   job: JobDetailView;
@@ -12,6 +13,9 @@ interface JobPaymentFormProps {
   vehicleType: string;
   vehicleCategory: string;
   amount: string;
+  centerCharges: number;
+  ropCharges: number;
+  vatPercent: number;
   onCancel: () => void;
   onSuccess: () => void;
 }
@@ -22,6 +26,9 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
   vehicleType,
   vehicleCategory,
   amount,
+  centerCharges,
+  ropCharges,
+  vatPercent,
   onCancel,
   onSuccess,
 }) => {
@@ -29,6 +36,8 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
   const [payMode, setPayMode] = useState<'Cash' | 'UPI' | 'Card'>('Cash');
   const [paymentTypes, setPaymentTypes] = useState<ApiPaymentType[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [showReceiptModal, setShowReceiptModal] = useState(false);
+  const downloadIconRef = React.useRef<DownloadIconHandle>(null);
 
   useEffect(() => {
     void (async () => {
@@ -66,7 +75,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
         auto_create_job: false,
       });
       toast.success('Payment confirmed successfully!');
-      onSuccess();
+      setShowReceiptModal(true);
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Failed to confirm payment'));
     } finally {
@@ -78,7 +87,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full items-start">
       
       {/* Left Column: Payment Options (7 cols) */}
-      <div className="col-span-1 lg:col-span-7 bg-white rounded-xl border border-gray-200 shadow-sm p-6 flex flex-col gap-6 text-left">
+      <div className="col-span-1 lg:col-span-7 bg-white rounded-xl border border-gray-200 shadow-sm p-6 flex flex-col gap-5 text-left">
         <div>
           <h3 className="text-base font-semibold text-gray-900">Select Payment Method</h3>
           <p className="text-xs text-gray-500 mt-1">Choose how you would like to settle the invoice amount.</p>
@@ -91,7 +100,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
             <button
               type="button"
               onClick={() => setPayType('Paid')}
-              className={`flex items-center gap-3 px-4 py-3.5 rounded-xl border transition-all cursor-pointer ${
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl border transition-all cursor-pointer ${
                 payType === 'Paid'
                   ? 'border-gray-950 bg-gray-50/50 text-gray-900 font-semibold shadow-sm'
                   : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50/50'
@@ -109,7 +118,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
             <button
               type="button"
               onClick={() => setPayType('FOC')}
-              className={`flex items-center gap-3 px-4 py-3.5 rounded-xl border transition-all cursor-pointer ${
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl border transition-all cursor-pointer ${
                 payType === 'FOC'
                   ? 'border-gray-950 bg-gray-50/50 text-gray-900 font-semibold shadow-sm'
                   : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50/50'
@@ -128,14 +137,14 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
 
         {/* Payment Mode Selection (Only visible if payType is 'Paid') */}
         {payType === 'Paid' && (
-          <div className="flex flex-col gap-3 pt-4 border-t border-gray-100">
+          <div className="flex flex-col gap-2.5 pt-3.5 border-t border-gray-100">
             <span className="block text-xs font-semibold text-gray-755">Payment Mode</span>
             <div className="grid grid-cols-3 gap-3">
               {/* Cash */}
               <button
                 type="button"
                 onClick={() => setPayMode('Cash')}
-                className={`flex flex-col items-center justify-center gap-2 py-4 rounded-xl border transition-all cursor-pointer ${
+                className={`flex flex-col items-center justify-center gap-1.5 py-3.5 rounded-xl border transition-all cursor-pointer ${
                   payMode === 'Cash'
                     ? 'border-gray-950 bg-gray-50/50 text-gray-900 font-semibold shadow-sm'
                     : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50/50'
@@ -152,7 +161,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
               <button
                 type="button"
                 onClick={() => setPayMode('UPI')}
-                className={`flex flex-col items-center justify-center gap-2 py-4 rounded-xl border transition-all cursor-pointer ${
+                className={`flex flex-col items-center justify-center gap-1.5 py-3.5 rounded-xl border transition-all cursor-pointer ${
                   payMode === 'UPI'
                     ? 'border-gray-950 bg-gray-50/50 text-gray-900 font-semibold shadow-sm'
                     : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50/50'
@@ -168,7 +177,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
               <button
                 type="button"
                 onClick={() => setPayMode('Card')}
-                className={`flex flex-col items-center justify-center gap-2 py-4 rounded-xl border transition-all cursor-pointer ${
+                className={`flex flex-col items-center justify-center gap-1.5 py-3.5 rounded-xl border transition-all cursor-pointer ${
                   payMode === 'Card'
                     ? 'border-gray-950 bg-gray-50/50 text-gray-900 font-semibold shadow-sm'
                     : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50/50'
@@ -198,14 +207,14 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
       </div>
 
       {/* Right Column: Order Summary (5 cols) */}
-      <div className="col-span-1 lg:col-span-5 bg-gray-50/70 border border-gray-250 rounded-xl p-6 flex flex-col gap-6 text-left shadow-sm">
+      <div className="col-span-1 lg:col-span-5 bg-gray-50/70 border border-gray-250 rounded-xl p-6 flex flex-col gap-5 text-left shadow-sm">
         <div>
           <h3 className="text-base font-semibold text-gray-950">Order Summary</h3>
           <p className="text-xs text-gray-500 mt-1">Review transaction details before confirming.</p>
         </div>
 
         {/* Detail rows */}
-        <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-3">
           <div className="flex justify-between items-center text-sm">
             <span className="text-gray-500">Job ID</span>
             <span className="font-semibold text-gray-950">{job.displayId || '—'}</span>
@@ -230,7 +239,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
           </div>
         </div>
 
-        <div className="border-t border-gray-200/80 pt-5 mt-2 flex flex-col gap-3">
+        <div className="border-t border-gray-200/80 pt-4 mt-1.5 flex flex-col gap-3">
           <div className="flex justify-between items-center text-sm">
             <span className="text-gray-500">Payment Status</span>
             <span className={`px-2 py-0.5 rounded text-xs font-semibold ${payType === 'FOC' ? 'bg-[#FEF3C7] text-[#92400E]' : 'bg-[#D1FAE5] text-[#065F46]'}`}>
@@ -238,7 +247,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
             </span>
           </div>
           
-          <div className="flex justify-between items-baseline border-t border-gray-200/60 pt-4 mt-2">
+          <div className="flex justify-between items-baseline border-t border-gray-200/60 pt-3.5 mt-2">
             <span className="text-sm font-semibold text-gray-950">Total Amount</span>
             <span className="text-2xl font-bold text-gray-950">
               {payType === 'FOC' ? '0.000 OMR' : `${amount} OMR`}
@@ -274,7 +283,140 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
             )}
           </button>
         </div>
+      </div>
+
+      {showReceiptModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center animate-fadeIn p-4 overflow-y-auto">
+          <style dangerouslySetInnerHTML={{ __html: `
+            @media print {
+              body * {
+                visibility: hidden !important;
+              }
+              #print-receipt-modal, #print-receipt-modal * {
+                visibility: visible !important;
+              }
+              #print-receipt-modal {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+              }
+              #print-receipt-actions {
+                display: none !important;
+              }
+            }
+          `}} />
+          
+          <div 
+            id="print-receipt-modal" 
+            className="bg-white rounded-2xl w-full max-w-md shadow-2xl p-5 border border-gray-100 flex flex-col gap-4 text-left relative animate-scaleIn"
+          >
+            {/* Header */}
+            <div className="flex flex-col items-center text-center border-b border-dashed border-gray-200 pb-3.5 gap-2">
+              <div className="w-12 h-12 rounded-full bg-emerald-50/50 border border-emerald-100 flex items-center justify-center text-emerald-500 shadow-sm">
+                <svg className="w-6 h-6 stroke-[2.2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-gray-900 tracking-tight">Opal Inspection Center</h3>
+                <p className="text-[10px] text-gray-400 font-semibold mt-0.5">Salalah, Sultanate of Oman</p>
+                <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 text-[9px] font-bold px-2 py-0.5 rounded-full border border-emerald-200 mt-1.5 uppercase tracking-wide">
+                  <span className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse"></span>
+                  Payment Successful
+                </span>
+              </div>
+            </div>
+
+            {/* Receipt metadata grid */}
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3.5 text-xs border-b border-dashed border-gray-200 pb-3.5">
+              <div>
+                <span className="text-gray-400 block font-semibold text-[9px] uppercase tracking-wider mb-0.5">Invoice No</span>
+                <span className="text-gray-800 font-bold text-[13px]">{invoiceId}</span>
+              </div>
+              <div>
+                <span className="text-gray-400 block font-semibold text-[9px] uppercase tracking-wider mb-0.5">Date</span>
+                <span className="text-gray-800 font-bold text-[13px]">
+                  {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' } as any)}
+                </span>
+              </div>
+              <div>
+                <span className="text-gray-400 block font-semibold text-[9px] uppercase tracking-wider mb-0.5">Customer Name</span>
+                <span className="text-gray-800 font-bold text-[13px]">{job.customer}</span>
+              </div>
+              <div>
+                <span className="text-gray-400 block font-semibold text-[9px] uppercase tracking-wider mb-0.5">Payment Mode</span>
+                <span className="text-gray-800 font-bold text-[13px]">
+                  {payType === 'FOC' ? 'FOC Waived' : payMode}
+                </span>
+              </div>
+              <div>
+                <span className="text-gray-400 block font-semibold text-[9px] uppercase tracking-wider mb-0.5">Plate Number</span>
+                <span className="text-gray-800 font-bold text-[13px]">{job.vehicle}</span>
+              </div>
+              <div>
+                <span className="text-gray-400 block font-semibold text-[9px] uppercase tracking-wider mb-0.5">Vehicle Type</span>
+                <span className="text-gray-800 font-bold text-[13px] capitalize">{vehicleType}</span>
+              </div>
+            </div>
+
+            {/* Charges Breakdown list */}
+            <div className="flex flex-col gap-2 text-xs border-b border-dashed border-gray-200 pb-3.5">
+              <span className="text-[9px] font-semibold text-gray-400 uppercase tracking-widest block mb-1">Charges Details</span>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500 font-medium">Center Inspection Charges</span>
+                <span className="text-gray-800 font-semibold">{centerCharges.toFixed(3)} OMR</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500 font-medium">ROP Verification Charges</span>
+                <span className="text-gray-800 font-semibold">{ropCharges.toFixed(3)} OMR</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500 font-medium">VAT ({vatPercent}%)</span>
+                <span className="text-gray-800 font-semibold">
+                  {((payType === 'FOC' ? 0 : parseFloat(amount) * vatPercent) / (100 + vatPercent)).toFixed(3)} OMR
+                </span>
+              </div>
+            </div>
+
+            {/* Total Paid block */}
+            <div className="flex justify-between items-center bg-slate-50 border border-slate-100 rounded-xl px-4.5 py-3 mt-0.5">
+              <span className="text-xs font-semibold text-slate-700">Total Paid</span>
+              <span className="text-base font-bold text-slate-900">
+                {payType === 'FOC' ? '0.000 OMR' : `${parseFloat(amount).toFixed(3)} OMR`}
+              </span>
+            </div>
+
+            {/* Print & Proceed Action Buttons */}
+            <div id="print-receipt-actions" className="flex gap-3 mt-1 pt-1">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                onMouseEnter={() => downloadIconRef.current?.startAnimation()}
+                onMouseLeave={() => downloadIconRef.current?.stopAnimation()}
+                className="flex-1 py-2.5 border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 hover:text-gray-900 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-sm text-center flex items-center justify-center gap-1.5"
+              >
+                <DownloadIcon ref={downloadIconRef} size={16} className="text-gray-500" isAnimated={true} />
+                Print / Download
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowReceiptModal(false);
+                  onSuccess();
+                }}
+                className="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 active:bg-black text-white rounded-lg text-xs font-bold transition-all cursor-pointer shadow-md text-center"
+              >
+                Proceed to Step-4
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
-  </div>
   );
 };

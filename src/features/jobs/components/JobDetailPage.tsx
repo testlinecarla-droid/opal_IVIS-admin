@@ -13,6 +13,7 @@ import type { JobDetailView } from '../types';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
 import { ROUTES } from '@/constants/routes';
 import { JobPaymentForm } from '@/features/jobs/components/JobPaymentForm';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 
 
 
@@ -77,13 +78,53 @@ const JobDetailPage: React.FC = () => {
   const [chargesList, setChargesList] = useState<ApiCharge[]>([]);
   const [pricing, setPricing] = useState<JobPricing | null>(null);
 
+  const [visualTests, setVisualTests] = useState([
+    { id: 'brake', label: 'Brake System', value: 'Safety', status: 'Pending' },
+    { id: 'headlights', label: 'Headlights', value: 'Lights', status: 'Pending' },
+    { id: 'suspension', label: 'Suspension', value: 'Mechanical', status: 'Pending' },
+    { id: 'emissions', label: 'Emissions', value: 'Environment', status: 'Pending' },
+    { id: 'tyres', label: 'Tyres & Wheels', value: 'Safety', status: 'Pending' },
+    { id: 'steering', label: 'Steering', value: 'Mechanical', status: 'Pending' },
+  ]);
+  const [isVisualTestModalOpen, setIsVisualTestModalOpen] = useState(false);
+  const [tempVisualTests, setTempVisualTests] = useState(visualTests);
+
+  const openVisualTestModal = () => {
+    setTempVisualTests(visualTests);
+    setIsVisualTestModalOpen(true);
+  };
+
+  const handleTempStatusChange = (id: string, newStatus: 'Pass' | 'Fail') => {
+    setTempVisualTests((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, status: newStatus } : item))
+    );
+  };
+
+  const handleAllPassed = () => {
+    setTempVisualTests((prev) => prev.map((item) => ({ ...item, status: 'Pass' })));
+  };
+
+  const handleAllFailed = () => {
+    setTempVisualTests((prev) => prev.map((item) => ({ ...item, status: 'Fail' })));
+  };
+
+  const handleSaveVisualTests = () => {
+    setVisualTests(tempVisualTests);
+    setIsVisualTestModalOpen(false);
+    toast.success('Visual test statuses updated successfully!');
+  };
+
   const loadCharges = async () => {
     try {
-      const res = await masterService.charges.getAll({ limit: 100, page: 1 });
+      const res = await masterService.charges.getAll({ limit: 1000 });
       setChargesList(res.data || []);
     } catch (err) {
       console.error('Failed to load charges from master:', err);
     }
+  };
+
+  const handleVehicleTypeChange = (newType: string) => {
+    setVehicleType(newType);
   };
 
   useEffect(() => {
@@ -108,6 +149,11 @@ const JobDetailPage: React.FC = () => {
     return displayCharges.find((c: ApiCharge) => c.id === selectedChargeId) || displayCharges[0];
   }, [selectedChargeId, displayCharges]);
 
+  const vehicleTypes = useMemo(() => {
+    const types = chargesList.map(c => c.vehicle_type).filter(Boolean);
+    return Array.from(new Set(types)).sort();
+  }, [chargesList]);
+
   // Human label for a charge's category (legacy label, else weight/engine range).
   const chargeCategoryLabel = (c?: ApiCharge): string => {
     if (!c) return '—';
@@ -116,9 +162,19 @@ const JobDetailPage: React.FC = () => {
     return cc ? [cc.vehicle_weight, cc.engine_capacity].filter(Boolean).join(' – ') || '—' : '—';
   };
 
+  const activeCharge = useMemo(() => {
+    if (!vehicleType) return null;
+    return chargesList.find(
+      (c) => (c.vehicle_type || '').toLowerCase() === vehicleType.toLowerCase()
+    );
+  }, [chargesList, vehicleType]);
+
   // Invoice category — resolved from the charge configured for this job (matched
   // by the mapped charge_category_id, then vehicle type). Read-only.
   const vehicleCategoryLabel = useMemo(() => {
+    if (activeCharge) {
+      return chargeCategoryLabel(activeCharge);
+    }
     const byCategory = pricing?.charge_category_id
       ? displayCharges.find((c: ApiCharge) => c.charge_category_id === pricing.charge_category_id)
       : undefined;
@@ -127,15 +183,14 @@ const JobDetailPage: React.FC = () => {
     );
     return chargeCategoryLabel(byCategory ?? byType ?? selectedCharge);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [displayCharges, vehicleType, selectedCharge, pricing]);
+  }, [activeCharge, displayCharges, vehicleType, selectedCharge, pricing]);
 
-  // Real pricing from the backend (charges master). Falls back to the mock
-  // selectedCharge for dummy/unloaded jobs.
-  const chargeMissing = pricing?.charge_missing ?? false;
-  const centerCharges = Number(pricing && !chargeMissing ? pricing.center_charges : (selectedCharge?.center_charges ?? 0));
-  const ropCharges = Number(pricing && !chargeMissing ? pricing.rop_charges : (selectedCharge?.rop_charges ?? 0));
-  const vatPercent = Number(pricing && !chargeMissing ? pricing.vat_percent : (selectedCharge?.vat_percent ?? 0));
-  const grandTotal = Number(pricing && !chargeMissing ? pricing.grand_total : (selectedCharge?.grand_total ?? 0));
+  // Real pricing from the backend (charges master). Falls back to activeCharge if matching.
+  const chargeMissing = activeCharge ? false : (pricing?.charge_missing ?? true);
+  const centerCharges = Number(activeCharge ? activeCharge.center_charges : (pricing && !pricing.charge_missing ? pricing.center_charges : 0));
+  const ropCharges = Number(activeCharge ? activeCharge.rop_charges : (pricing && !pricing.charge_missing ? pricing.rop_charges : 0));
+  const vatPercent = Number(activeCharge ? activeCharge.vat_percent : (pricing && !pricing.charge_missing ? pricing.vat_percent : 0));
+  const grandTotal = Number(activeCharge ? activeCharge.grand_total : (pricing && !pricing.charge_missing ? pricing.grand_total : 0));
 
   const advanceAmount = pricing ? pricing.advance : 0;
   const nextPaymentId = pricing?.next_payment_id ?? 0;
@@ -444,12 +499,12 @@ const JobDetailPage: React.FC = () => {
         <table className="w-full text-left" style={{ borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ borderBottom: '2px solid #E5E7EB', backgroundColor: '#F9FAFB' }}>
-              <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Payment Id</th>
-              <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Pay Date</th>
-              <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Payment Type</th>
-              <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 uppercase tracking-wider text-right">Charges</th>
-              <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 uppercase tracking-wider text-right">Vat</th>
-              <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 uppercase tracking-wider text-right">Grand Total inc. vat</th>
+              <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 tracking-wider">Payment Id</th>
+              <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 tracking-wider">Pay Date</th>
+              <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 tracking-wider">Payment Type</th>
+              <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 tracking-wider text-right">Charges</th>
+              <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 tracking-wider text-right">Vat</th>
+              <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 tracking-wider text-right">Grand Total inc. vat</th>
             </tr>
           </thead>
           <tbody>
@@ -629,11 +684,11 @@ const JobDetailPage: React.FC = () => {
             <table className="w-full text-left" style={{ borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '2px solid #E5E7EB', backgroundColor: '#F9FAFB' }}>
-                  <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Customer / Owner Name</th>
-                  <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Customer / Owner Phone</th>
-                  <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Driver Name</th>
-                  <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Driver Phone</th>
-                  <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Mulkiya ID</th>
+                  <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 tracking-wider">Customer / Owner Name</th>
+                  <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 tracking-wider">Customer / Owner Phone</th>
+                  <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 tracking-wider">Driver Name</th>
+                  <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 tracking-wider">Driver Phone</th>
+                  <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 tracking-wider">Mulkiya ID</th>
                 </tr>
               </thead>
               <tbody>
@@ -733,6 +788,9 @@ const JobDetailPage: React.FC = () => {
             vehicleType={vehicleType}
             vehicleCategory={vehicleCategoryLabel}
             amount={payableAmount.toFixed(3)}
+            centerCharges={centerCharges}
+            ropCharges={ropCharges}
+            vatPercent={vatPercent}
             onCancel={() => setCurrentStep(2)}
             onSuccess={() => void handleStartTest()}
           />
@@ -787,8 +845,8 @@ const JobDetailPage: React.FC = () => {
               </div>{/* end left column */}
 
               {/* Right Column: Vehicle Info spanning full height */}
-              <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden text-left flex flex-col">
-                <div className="px-5 py-3 border-b border-gray-200 bg-[#F9FAFB]">
+              <div className="bg-white rounded-xl border border-gray-200 shadow-sm text-left flex flex-col">
+                <div className="px-5 py-3 border-b border-gray-200 bg-[#F9FAFB] rounded-t-xl">
                   <h3 className="text-base font-semibold text-gray-900">Vehicle Info</h3>
                 </div>
                 <div className="divide-y divide-gray-200 flex-1">
@@ -808,9 +866,21 @@ const JobDetailPage: React.FC = () => {
                     <span className="text-gray-500 font-semibold">Brand / Model</span>
                     <span className="text-gray-900 font-semibold">{brandModel}</span>
                   </div>
-                  <div className="px-5 py-3 flex justify-between items-center text-sm">
+                  <div className="px-5 py-2 flex justify-between items-center text-sm">
                     <span className="text-gray-500 font-semibold">Vehicle Type</span>
-                    <span className="text-gray-900 font-semibold">{vehicleType || '—'}</span>
+                    {vehicleTypes.length > 0 ? (
+                      <div className="w-[130px] relative z-40">
+                        <CustomSelect
+                          label="Select type"
+                          options={vehicleTypes.map(type => ({ label: type, value: type }))}
+                          value={vehicleType}
+                          onChange={handleVehicleTypeChange}
+                          buttonClassName="py-1.5 px-3"
+                        />
+                      </div>
+                    ) : (
+                      <span className="text-gray-900 font-semibold">{vehicleType || '—'}</span>
+                    )}
                   </div>
                   <div className="px-5 py-3 flex justify-between items-center text-sm">
                     <span className="text-gray-500 font-semibold">Vehicle Category</span>
@@ -1111,35 +1181,49 @@ const JobDetailPage: React.FC = () => {
                 <h3 className="text-sm font-semibold text-gray-900">Visual Test</h3>
                 <button
                   type="button"
-                  onClick={() => toast('Updating test details...')}
+                  onClick={openVisualTestModal}
                   className="px-3.5 py-2 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-xs font-semibold transition-colors cursor-pointer shadow-sm"
                 >
                   Update Test
                 </button>
               </div>
               <div className="p-5 grid grid-cols-3 gap-3">
-                {[
-                  { label: 'Brake System', value: 'Safety', pass: true },
-                  { label: 'Headlights', value: 'Lights', pass: true },
-                  { label: 'Suspension', value: 'Mechanical', pass: true },
-                  { label: 'Emissions', value: 'Environment', pending: true },
-                  { label: 'Tyres & Wheels', value: 'Safety', pending: true },
-                  { label: 'Steering', value: 'Mechanical', pending: true },
-                ].map(({ label, value, pass }) => (
-                  <div key={label} className={`rounded-xl p-4 flex items-center gap-3 border ${pass ? 'bg-green-50 border-green-200' : 'bg-white border-gray-200'}`}>
-                    <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-none shadow-sm ${pass ? 'bg-green-500' : 'bg-gray-100 border-2 border-gray-300'}`}>
-                      {pass && (
-                        <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      )}
+                {visualTests.map(({ label, value, status }) => {
+                  const isPass = status === 'Pass';
+                  const isFail = status === 'Fail';
+                  const bgClass = isPass 
+                    ? 'bg-green-50/50 border-green-200' 
+                    : isFail 
+                      ? 'bg-rose-50/50 border-rose-200' 
+                      : 'bg-white border-gray-200';
+                  const circleClass = isPass 
+                    ? 'bg-green-500' 
+                    : isFail 
+                      ? 'bg-rose-500' 
+                      : 'bg-gray-100 border border-gray-300';
+                  return (
+                    <div key={label} className={`rounded-xl p-4 flex items-center gap-3 border ${bgClass}`}>
+                      <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-none shadow-sm ${circleClass}`}>
+                        {isPass && (
+                          <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                          </svg>
+                        )}
+                        {isFail && (
+                          <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" strokeWidth="3.5" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">{label}</p>
+                        <p className={`text-sm font-semibold mt-0.5 ${isPass ? 'text-green-700' : isFail ? 'text-rose-700' : 'text-gray-400'}`}>
+                          {isPass ? 'Pass' : isFail ? 'Fail' : value}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">{label}</p>
-                      <p className={`text-sm font-semibold mt-0.5 ${pass ? 'text-green-700' : 'text-gray-400'}`}>{value}</p>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -1356,6 +1440,124 @@ const JobDetailPage: React.FC = () => {
                 Save Details
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Visual Test Edit Modal */}
+      {isVisualTestModalOpen && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center animate-fadeIn">
+          <div className="relative bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl flex flex-col gap-5 text-left border border-gray-100 animate-scaleIn">
+            
+            {/* Close Button */}
+            <button
+              onClick={() => setIsVisualTestModalOpen(false)}
+              className="absolute top-5 right-5 p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+              title="Close Dialog"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+
+            {/* Header */}
+            <div>
+              <h2 className="text-lg font-bold text-gray-900">Visual Test</h2>
+              <p className="text-xs text-gray-500 mt-1">Update visual inspection status items</p>
+            </div>
+
+            {/* Table layout of items */}
+            <div className="flex flex-col gap-3">
+              {/* Table Header */}
+              <div className="flex justify-between items-center border-b border-gray-100 pb-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+                <span>Visual Test</span>
+                <span className="pr-12">Status</span>
+              </div>
+
+              {/* Rows */}
+              <div className="flex flex-col divide-y divide-gray-100 max-h-[300px] overflow-y-auto pr-1">
+                {tempVisualTests.map((item) => (
+                  <div key={item.id} className="flex justify-between items-center py-2.5 first:pt-0 last:pb-0">
+                    <span className="text-sm font-semibold text-slate-800">{item.label}</span>
+                    <div className="flex items-center gap-4">
+                      {/* Pass radio option */}
+                      <label className="flex items-center gap-1.5 cursor-pointer text-xs font-semibold select-none">
+                        <input
+                          type="radio"
+                          name={item.id}
+                          checked={item.status === 'Pass'}
+                          onChange={() => handleTempStatusChange(item.id, 'Pass')}
+                          className="w-4.5 h-4.5 text-emerald-600 border-gray-300 focus:ring-emerald-500 cursor-pointer"
+                        />
+                        <span className={item.status === 'Pass' ? 'text-green-600 font-bold' : 'text-gray-400'}>Pass</span>
+                      </label>
+                      {/* Fail radio option */}
+                      <label className="flex items-center gap-1.5 cursor-pointer text-xs font-semibold select-none">
+                        <input
+                          type="radio"
+                          name={item.id}
+                          checked={item.status === 'Fail'}
+                          onChange={() => handleTempStatusChange(item.id, 'Fail')}
+                          className="w-4.5 h-4.5 text-rose-600 border-gray-300 focus:ring-rose-500 cursor-pointer"
+                        />
+                        <span className={item.status === 'Fail' ? 'text-rose-600 font-bold' : 'text-gray-400'}>Fail</span>
+                      </label>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Quick Actions Panel */}
+            {(() => {
+              const isAllPassed = tempVisualTests.every(t => t.status === 'Pass');
+              const isAllFailed = tempVisualTests.every(t => t.status === 'Fail');
+              return (
+                <div className="bg-gray-50 border border-gray-100 rounded-xl px-4 py-3.5 flex items-center justify-end gap-5 text-xs font-bold text-gray-700">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={isAllPassed}
+                      onChange={(e) => {
+                        if (e.target.checked) handleAllPassed();
+                      }}
+                      className="w-4 h-4 rounded border-gray-300 text-slate-900 focus:ring-slate-950 cursor-pointer"
+                    />
+                    <span>All Passed</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={isAllFailed}
+                      onChange={(e) => {
+                        if (e.target.checked) handleAllFailed();
+                      }}
+                      className="w-4 h-4 rounded border-gray-300 text-slate-900 focus:ring-slate-950 cursor-pointer"
+                    />
+                    <span>Failed</span>
+                  </label>
+                </div>
+              );
+            })()}
+
+            {/* Footer Buttons */}
+            <div className="flex justify-end gap-3 border-t border-gray-100 pt-4 w-full">
+              <button
+                type="button"
+                onClick={() => setIsVisualTestModalOpen(false)}
+                className="px-5 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveVisualTests}
+                className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
+              >
+                Update Test
+              </button>
+            </div>
+
           </div>
         </div>
       )}

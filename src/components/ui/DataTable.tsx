@@ -61,8 +61,10 @@ export function DataTable<TData>({
   const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
   const [showColumnDropdown, setShowColumnDropdown] = useState(false);
   const [isPageSizeOpen, setIsPageSizeOpen] = useState(false);
+  const [pageSizeOpenUp, setPageSizeOpenUp] = useState(false);
   const columnDropdownRef = useRef<HTMLDivElement | null>(null);
   const pageSizeDropdownRef = useRef<HTMLDivElement | null>(null);
+  const pageSizeBtnRef = useRef<HTMLButtonElement | null>(null);
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -296,7 +298,7 @@ export function DataTable<TData>({
                       key={colId || idx}
                       onClick={() => isSortable && typeof col.accessorKey === 'string' && handleSort(col.accessorKey)}
                       className={cn(
-                        "px-6 py-3.5 text-[13px] font-semibold text-[#475467] uppercase tracking-wider select-none",
+                        "px-6 py-3.5 text-[15px] font-semibold text-[#475467] tracking-wider select-none",
                         headerWeightClassName,
                         isSortable ? "cursor-pointer" : ""
                       )}
@@ -381,8 +383,16 @@ export function DataTable<TData>({
                     <span className="text-[#344054]">Rows per page</span>
                     <div className="relative" ref={pageSizeDropdownRef}>
                       <button
+                        ref={pageSizeBtnRef}
                         type="button"
-                        onClick={() => setIsPageSizeOpen(!isPageSizeOpen)}
+                        onClick={() => {
+                          if (!isPageSizeOpen && pageSizeBtnRef.current) {
+                            const rect = pageSizeBtnRef.current.getBoundingClientRect();
+                            const spaceBelow = window.innerHeight - rect.bottom;
+                            setPageSizeOpenUp(spaceBelow < 200);
+                          }
+                          setIsPageSizeOpen(!isPageSizeOpen);
+                        }}
                         className="flex items-center justify-between min-w-[55px] bg-white border border-[#d0d5dd] rounded-lg px-2.5 py-1 text-[13px] font-semibold text-[#344054] hover:bg-neutral-50 cursor-pointer transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
                       >
                         <span>{pageSize}</span>
@@ -392,7 +402,10 @@ export function DataTable<TData>({
                       </button>
 
                       {isPageSizeOpen && (
-                        <div className="absolute right-0 top-full mt-1.5 min-w-[65px] bg-white border border-neutral-200 rounded-lg shadow-lg py-1 z-50 animate-fadeInMenu text-center max-h-48 overflow-y-auto">
+                        <div className={cn(
+                          "absolute right-0 min-w-[65px] bg-white border border-neutral-200 rounded-lg shadow-lg py-1 z-50 animate-fadeInMenu text-center max-h-48 overflow-y-auto",
+                          pageSizeOpenUp ? "bottom-full mb-1.5" : "top-full mt-1.5"
+                        )}>
                           {[5, 10, 15, 20, 30, 50, 100].map((size) => {
                             const isSelected = size === pageSize;
                             return (

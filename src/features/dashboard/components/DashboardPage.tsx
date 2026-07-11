@@ -7,6 +7,7 @@ import dbIcon from '@/assets/icons/Db_icon.svg';
 import anprIcon from '@/assets/icons/ampr_icon.svg';
 import apiIcon from '@/assets/icons/api.svg';
 import { staticAssetUrl } from '@/utils/staticAsset';
+import { cn } from '@/utils/cn';
 import { useDashboard, type DashboardStatCard } from '../hooks/useDashboard';
 
 const AnimatedNumber = ({ target }: { target: number }) => {
@@ -51,15 +52,23 @@ const CAMERA_STATUS = {
 };
 
 const CARD_CLASS =
-  'bg-[#F6F8F9] rounded-[16px] overflow-hidden flex h-full min-h-[132px] w-full flex-col cursor-default shadow-[0_1px_4px_rgba(0,0,0,0.07)] transition-all duration-200 ease-out hover:-translate-y-1.5 hover:shadow-[0_12px_28px_rgba(0,0,0,0.13)]';
+  'bg-white rounded-[16px] overflow-hidden flex h-full min-h-[132px] w-full flex-col cursor-default border shadow-[0_1px_4px_rgba(0,0,0,0.06)]';
+
+const STAT_CARD_COLORS: Record<string, { border: string; accent: string }> = {
+  'Vehicles Today': { border: 'border-blue-200',   accent: 'bg-blue-500'   },
+  'Pass':           { border: 'border-emerald-200', accent: 'bg-emerald-500' },
+  'Fail':           { border: 'border-rose-200',    accent: 'bg-rose-500'    },
+  'In-Progress':    { border: 'border-orange-200',  accent: 'bg-orange-400'  },
+};
 
 function StatCard({ item }: { item: DashboardStatCard }) {
   const numericValue = Number(item.value);
+  const colors = STAT_CARD_COLORS[item.title] ?? { border: 'border-neutral-200', accent: 'bg-neutral-300' };
 
   return (
-    <div className={CARD_CLASS}>
+    <div className={cn(CARD_CLASS, colors.border)}>
       <div className="flex-1 px-5 pt-4 pb-2">
-        <p className="truncate text-xs font-semibold tracking-wider text-neutral-500 uppercase">{item.title}</p>
+        <p className="truncate text-xs font-semibold tracking-wider text-neutral-500">{item.title}</p>
         <div className="mt-2.5 flex items-center justify-between gap-2">
           <h2 className="text-2xl font-bold leading-none tracking-tight text-slate-800">
             {!Number.isNaN(numericValue) ? <AnimatedNumber target={numericValue} /> : item.value}
@@ -77,7 +86,7 @@ function StatCard({ item }: { item: DashboardStatCard }) {
           ) : null}
         </div>
       </div>
-      <div className="flex shrink-0 items-center border-t border-neutral-200/60 bg-[#F6F8F9] px-5 py-2.5 text-xs">
+      <div className="flex shrink-0 items-center border-t border-neutral-200/60 bg-white px-5 py-2.5 text-xs">
         <span className="truncate text-slate-500 font-medium">{item.subText}</span>
       </div>
     </div>
@@ -95,7 +104,7 @@ function CameraStatusCard() {
           {CAMERA_STATUS.value}
         </h2>
       </div>
-      <div className="flex shrink-0 items-center justify-between border-t border-neutral-200/60 bg-[#F6F8F9] px-5 py-2.5 text-xs">
+      <div className="flex shrink-0 items-center justify-between border-t border-neutral-200/60 bg-white px-5 py-2.5 text-xs">
         <span className="truncate pr-2 text-slate-500 font-medium">{CAMERA_STATUS.subText}</span>
         <span className="shrink-0 text-slate-600 font-semibold">{CAMERA_STATUS.footerRight}</span>
       </div>
@@ -165,7 +174,7 @@ const DashboardPage: React.FC = () => {
               <table className="w-full border-collapse text-left">
                 <thead className="border-b border-neutral-100 bg-[#F9FAFB]">
                   <tr>
-                    <th className="px-5 py-3 text-[12px] font-semibold text-[#667085] uppercase tracking-wider">
+                    <th className="px-5 py-3 text-[12px] font-semibold text-[#667085] tracking-wider">
                       <span className="inline-flex items-center gap-0.5">
                         Line Name
                         <svg className="h-3 w-3 text-gray-400" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
@@ -173,7 +182,7 @@ const DashboardPage: React.FC = () => {
                         </svg>
                       </span>
                     </th>
-                    <th className="px-5 py-3 text-right text-[12px] font-semibold text-[#667085] uppercase tracking-wider">
+                    <th className="px-5 py-3 text-right text-[12px] font-semibold text-[#667085] tracking-wider">
                       In Progress
                     </th>
                   </tr>
