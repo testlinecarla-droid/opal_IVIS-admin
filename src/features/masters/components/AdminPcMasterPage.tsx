@@ -4,9 +4,9 @@ import { Pencil, Trash2, UserX } from 'lucide-react';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 
 import { DrawerMode } from '@/enum/common.enum';
-import type { ApiLine } from '@/types/line.interface';
+import type { ApiLine, LineListParams } from '@/types/line.interface';
 import type { ColumnDef } from '@/types/ui.interfaces';
-import type { ApiAdminPc } from '@/types/admin-pc.interface';
+import type { ApiAdminPc, AdminPcListParams } from '@/types/admin-pc.interface';
 import type { ApiCentre } from '@/types/center.interface';
 import { getUser } from '@/utils/storage';
 
@@ -263,7 +263,7 @@ const AdminPcMasterPage: React.FC = () => {
 
   const fetchLines = async () => {
     try {
-      const params: any = { nonPaginated: true };
+      const params: LineListParams = { nonPaginated: true };
       if (!isGlobalActor && user?.center_id) {
         params.centre_id = user.center_id;
       }
@@ -277,7 +277,7 @@ const AdminPcMasterPage: React.FC = () => {
   const fetchPcs = async () => {
     setIsLoading(true);
     try {
-      const params: any = { limit: 1000 };
+      const params: AdminPcListParams = { limit: 1000 };
       if (!isGlobalActor && user?.center_id) {
         params.center_id = user.center_id;
       }

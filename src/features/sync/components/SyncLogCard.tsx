@@ -74,8 +74,8 @@ export function SyncLogCard({ runs, syncing, disabled, onSyncNow }: SyncLogCardP
         {runs.length === 0 ? (
           <p className="text-[12.5px] text-slate-400">No sync runs yet.</p>
         ) : (
-          <div className="relative flex flex-col gap-4 max-h-[420px] overflow-y-auto pr-1">
-            <div className="absolute left-[5px] top-1 bottom-1 w-px bg-neutral-200" aria-hidden />
+          <div className="relative flex flex-col gap-4 max-h-105 overflow-y-auto pr-1">
+            <div className="absolute left-1.25 top-1 bottom-1 w-px bg-neutral-200" aria-hidden />
             {runs.map((run) => (
               <div key={run.id} className="relative flex gap-3 pl-0.5">
                 <span

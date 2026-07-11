@@ -366,6 +366,12 @@ const VehicleRecordsPage: React.FC = () => {
   const records = anpr.items;
   const ropItems = rop.items;
 
+  // DataTable is generic over one row type, but this page switches between two
+  // structurally unrelated row shapes (AnprCaptureListItem vs
+  // RopVerificationListItem) at runtime via a single <DataTable> instance
+  // (see the ANPR/ROP tab switch below) — an honest union type here cascades
+  // into every column accessor needing type guards for a UI-only distinction.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const anprColumns = useMemo<ColumnDef<any>[]>(() => [
     {
       id: 'plate',
@@ -486,6 +492,7 @@ const VehicleRecordsPage: React.FC = () => {
     },
   ], [anpr]);
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ropColumns = useMemo<ColumnDef<any>[]>(() => [
     {
       id: 'owner',

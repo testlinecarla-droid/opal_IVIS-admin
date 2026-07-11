@@ -26,13 +26,21 @@ interface AppointmentsCalendarViewProps {
   onAppointmentClick: (appointment: AppointmentCalendarItem) => void;
 }
 
+interface CalendarEvent {
+  id: string;
+  title: string;
+  start: Date;
+  end: Date;
+  resource: AppointmentCalendarItem;
+}
+
 export const AppointmentsCalendarView: React.FC<AppointmentsCalendarViewProps> = ({
   currentMonth,
   currentYear,
   appointments,
   onAppointmentClick,
 }) => {
-  const [selectedDayEvents, setSelectedDayEvents] = useState<any[] | null>(null);
+  const [selectedDayEvents, setSelectedDayEvents] = useState<CalendarEvent[] | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
   const monthIdx = MONTH_NAMES.indexOf(currentMonth as typeof MONTH_NAMES[number]);
