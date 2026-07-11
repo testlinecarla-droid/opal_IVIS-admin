@@ -12,7 +12,10 @@ import { masterService } from '@/features/masters/api/masters.api';
 import { configurationService } from '@/features/configuration/api/configuration.api';
 import { emptyConfigurationForm, type ConfigurationFormState } from '@/features/configuration/types';
 import { syncService } from '@/features/sync/api/sync.api';
-import type { ApiSyncStatus } from '@/features/sync/types';
+import type { ApiSyncRun, SyncCompleteEvent } from '@/features/sync/types';
+import { useSyncActivityStream } from '@/features/sync/hooks/useSyncActivityStream';
+import { SyncProgressPanel } from '@/features/sync/components/SyncProgressPanel';
+import { SyncLogCard } from '@/features/sync/components/SyncLogCard';
 
 const CentreSetupForm: React.FC = () => {
   const [adminPcConfigs, setAdminPcConfigs] = useState<
@@ -34,19 +37,12 @@ const CentreSetupForm: React.FC = () => {
   const [configForm, setConfigForm] = useState<ConfigurationFormState>(emptyConfigurationForm);
   const [savingConfig, setSavingConfig] = useState(false);
 
-  // Database Sync (ongoing) — "Sync Now" button + last-synced status.
-  const [syncStatus, setSyncStatus] = useState<ApiSyncStatus | null>(null);
+  // Database Sync (HTTPS-only, chunked) — "Sync Now" button + persisted run history.
+  const [syncRuns, setSyncRuns] = useState<ApiSyncRun[]>([]);
   const [syncing, setSyncing] = useState(false);
 
   // Left sub-nav: which section is shown on the right.
-  type ConfigSection = 'centre' | 'admin_pc' | 'lines' | 'cameras';
-  const [activeSection, setActiveSection] = useState<ConfigSection>('centre');
-  const SECTIONS: { key: ConfigSection; label: string }[] = [
-    { key: 'centre', label: 'Centre Setup' },
-    { key: 'admin_pc', label: 'Admin PC' },
-    { key: 'lines', label: 'Line Details' },
-    { key: 'cameras', label: 'Camera Details' },
-  ];
+  type ConfigSection = 'centre' | 'admin_pc' | 'lines' | 'cameras' | 'sync_log';
 
   // Super admins (org/system level) can pick any centre; a centre-scoped user
   // is locked to their own assigned centre.
@@ -57,6 +53,15 @@ const CentreSetupForm: React.FC = () => {
   // driven by the Configuration module's create/edit permission matrix, so a
   // role's Configuration checkboxes can never hide/show the Sync section.
   const canUseSync = isSuperAdmin || (user?.access_scope === 'centre' && user?.is_center_admin === true);
+
+  const [activeSection, setActiveSection] = useState<ConfigSection>('centre');
+  const SECTIONS: { key: ConfigSection; label: string }[] = [
+    { key: 'centre', label: 'Centre Setup' },
+    { key: 'admin_pc', label: 'Admin PC' },
+    { key: 'lines', label: 'Line Details' },
+    { key: 'cameras', label: 'Camera Details' },
+    ...(canUseSync ? [{ key: 'sync_log' as ConfigSection, label: 'Sync Log' }] : []),
+  ];
 
   // Default to the user's own assigned centre on load — for centre-scoped users
   // AND super admins who have a centre. Super admins can still switch via the
@@ -127,26 +132,35 @@ const CentreSetupForm: React.FC = () => {
     }
   };
 
-  // Database Sync — load last-synced status once on mount (this box's own SyncState, not per-centre).
+  // Database Sync — load persisted run history on mount (GET /sync/runs,
+  // survives page refresh — see Database_sync_arch_replan.md §10/§11).
   // Visible/usable for Super Admin and Center Admin only — fixed, not driven
   // by the Configuration module's permission matrix (see canUseSync above).
-  const fetchSyncStatus = async () => {
+  const fetchSyncRuns = async () => {
     if (!canUseSync) return;
     try {
-      const status = await syncService.getStatus();
-      setSyncStatus(status);
+      const runs = await syncService.getRuns();
+      setSyncRuns(runs);
     } catch (err) {
-      console.error('Failed to load sync status:', err);
+      console.error('Failed to load sync run history:', err);
     }
   };
 
   useEffect(() => {
-    void fetchSyncStatus();
+    void fetchSyncRuns();
   }, [canUseSync]);
+
+  // Live per-entity progress over WebSocket — purely additive UI feedback;
+  // the HTTP POST /sync/trigger call below remains the authoritative result.
+  const { activity, connect, disconnect } = useSyncActivityStream();
 
   const triggerSync = async () => {
     if (!canUseSync) return;
     setSyncing(true);
+    connect((_event: SyncCompleteEvent) => {
+      // sync:complete already fired — nothing to do here, the HTTP response
+      // below is what drives the toast/history refresh. The stream closes itself.
+    });
     try {
       const result = await syncService.trigger();
       const pulledCount = Object.values(result.pulled).reduce((sum, n) => sum + n, 0);
@@ -158,18 +172,13 @@ const CentreSetupForm: React.FC = () => {
       } else {
         toast.error(result.error ?? 'Sync failed');
       }
-      await fetchSyncStatus();
+      await fetchSyncRuns();
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Failed to trigger sync'));
     } finally {
       setSyncing(false);
+      disconnect();
     }
-  };
-
-  const formatLastSynced = (iso?: string | null) => {
-    if (!iso) return 'Never';
-    const date = new Date(iso);
-    return date.toLocaleString();
   };
 
   useEffect(() => {
@@ -434,46 +443,28 @@ const CentreSetupForm: React.FC = () => {
               {/* Grid of Settings Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
                 {/* Automatic Sync Mode */}
-                <div className="flex flex-col gap-3 p-5 border border-neutral-200 rounded-xl bg-white shadow-sm hover:shadow-md hover:border-neutral-300 transition-all">
-                  <div className="flex items-start justify-between">
-                    <div className="flex gap-4">
-                      <div className="w-10 h-10 rounded-lg bg-neutral-50 flex items-center justify-center border border-neutral-200 text-gray-600 shrink-0">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" />
-                        </svg>
-                      </div>
-                      <div className="flex flex-col gap-1 pr-4">
-                        <span className="text-[14.5px] font-bold text-gray-800">Automatic Sync Mode</span>
-                        <span className="text-[12px] text-gray-400 leading-normal">
-                          Sync vehicle data and inspection reports with central servers automatically.
-                        </span>
-                      </div>
+                <div className="flex items-start justify-between p-5 border border-neutral-200 rounded-xl bg-white shadow-sm hover:shadow-md hover:border-neutral-300 transition-all">
+                  <div className="flex gap-4">
+                    <div className="w-10 h-10 rounded-lg bg-neutral-50 flex items-center justify-center border border-neutral-200 text-gray-600 shrink-0">
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" />
+                      </svg>
                     </div>
-                    <div className="pt-1">
-                      <ToggleSwitch
-                        checked={configForm.sync_mode === 'Automatic'}
-                        onChange={(checked) => updateConfig('sync_mode', checked ? 'Automatic' : 'Manual')}
-                        hideLabel
-                        label="Automatic Sync Mode"
-                      />
+                    <div className="flex flex-col gap-1 pr-4">
+                      <span className="text-[14.5px] font-bold text-gray-800">Automatic Sync Mode</span>
+                      <span className="text-[12px] text-gray-400 leading-normal">
+                        Sync vehicle data and inspection reports with central servers automatically.
+                      </span>
                     </div>
                   </div>
-
-                  {canUseSync ? (
-                    <div className="flex items-center justify-between gap-3 pt-2 border-t border-neutral-100">
-                      <span className="text-[11.5px] text-gray-400">
-                        Last synced: {formatLastSynced(syncStatus?.last_pulled_at)}
-                        {syncStatus?.last_sync_status ? ` · ${syncStatus.last_sync_status}` : ''}
-                      </span>
-                      <button
-                        onClick={() => void triggerSync()}
-                        disabled={!selectedCenterId || syncing}
-                        className="px-4 py-1.5 bg-[#1a1a1a] text-white rounded-lg text-[12.5px] font-medium hover:bg-black transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-                      >
-                        {syncing ? 'Syncing…' : 'Sync Now'}
-                      </button>
-                    </div>
-                  ) : null}
+                  <div className="pt-1">
+                    <ToggleSwitch
+                      checked={configForm.sync_mode === 'Automatic'}
+                      onChange={(checked) => updateConfig('sync_mode', checked ? 'Automatic' : 'Manual')}
+                      hideLabel
+                      label="Automatic Sync Mode"
+                    />
+                  </div>
                 </div>
 
                 {/* Redo Test */}
@@ -879,6 +870,39 @@ const CentreSetupForm: React.FC = () => {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Sync Log */}
+        {activeSection === 'sync_log' && canUseSync && (
+          <div className="p-6">
+            <div className="flex justify-between items-start mb-6">
+              <div>
+                <h3 className="text-[15px] font-semibold text-slate-800">Sync Log</h3>
+                <p className="text-[12.5px] text-slate-500 mt-0.5">
+                  Trigger a sync run and review recent activity
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start w-full">
+              <div className="flex flex-col gap-4">
+                {syncing ? (
+                  <SyncProgressPanel activity={activity} />
+                ) : (
+                  <div className="border border-neutral-200 rounded-xl bg-white p-8 text-center text-[13px] text-slate-400">
+                    Click "Sync Now" to start a sync run — live progress will appear here.
+                  </div>
+                )}
+              </div>
+
+              <SyncLogCard
+                runs={syncRuns}
+                syncing={syncing}
+                disabled={!selectedCenterId}
+                onSyncNow={() => void triggerSync()}
+              />
+            </div>
           </div>
         )}
       </div>

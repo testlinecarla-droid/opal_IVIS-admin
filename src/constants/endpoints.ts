@@ -37,10 +37,11 @@ export const ENDPOINTS = {
     BASE: '/configuration',
     BY_CENTRE: (centreId: string) => `/configuration/${centreId}`,
   },
-  /** Database Sync (ongoing, bidirectional) */
+  /** Database Sync (HTTPS-only, chunked — see Database_sync_arch_replan.md) */
   SYNC: {
     TRIGGER: '/sync/trigger',
     STATUS: '/sync/status',
+    RUNS: '/sync/runs',
   },
   CENTRES: {
     BASE: '/masters/centres',
