@@ -341,7 +341,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
               <div>
                 <span className="text-gray-400 block font-semibold text-[9px] uppercase tracking-wider mb-0.5">Date</span>
                 <span className="text-gray-800 font-bold text-[13px]">
-                  {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' } as any)}
+                  {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 </span>
               </div>
               <div>

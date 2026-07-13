@@ -76,3 +76,8 @@ export function isValidIpv4(value: string): boolean {
 export function isValidVin(value: string): boolean {
   return /^[A-HJ-NPR-Z0-9]{17}$/i.test(value.trim());
 }
+
+/** Oman Mulkiya ID: 11 characters — 10 digits and 1 letter, any order. Matches the backend's mulkiya_id validation (appointment.dto.ts). */
+export function isValidMulkiyaId(value: string): boolean {
+  return /^(?=(?:.*\d){10}(?:.*[A-Za-z]){1}$)[A-Za-z0-9]{11}$/.test(value.trim());
+}

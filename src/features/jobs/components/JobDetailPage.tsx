@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { jobService } from '@/features/jobs/api/jobs.api';
@@ -19,7 +19,10 @@ import { CustomSelect } from '@/components/ui/CustomSelect';
 
 interface PaymentRow { paymentId: string; payDate: string; paymentType: string; charges: string; vat: string; grandTotal: string; }
 
-
+function cleanTo8Digits(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  return digits.length > 8 ? digits.slice(-8) : digits;
+}
 
 const JobDetailPage: React.FC = () => {
   const params = useParams();
@@ -182,7 +185,6 @@ const JobDetailPage: React.FC = () => {
       (c: ApiCharge) => (c.vehicle_type || '').toLowerCase() === (vehicleType || '').toLowerCase(),
     );
     return chargeCategoryLabel(byCategory ?? byType ?? selectedCharge);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeCharge, displayCharges, vehicleType, selectedCharge, pricing]);
 
   // Real pricing from the backend (charges master). Falls back to activeCharge if matching.
@@ -251,12 +253,7 @@ const JobDetailPage: React.FC = () => {
     driverContact.trim().length > 0 &&
     mulkiyaState.trim().length > 0;
 
-  const cleanTo8Digits = (phone: string): string => {
-    const digits = phone.replace(/\D/g, '');
-    return digits.length > 8 ? digits.slice(-8) : digits;
-  };
-
-  const loadJobDetail = async (jobId: string) => {
+  const loadJobDetail = useCallback(async (jobId: string) => {
     setLoading(true);
     setError(null);
     try {
@@ -310,13 +307,13 @@ const JobDetailPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [searchParams]);
 
   useEffect(() => {
     if (id) {
       void loadJobDetail(id);
     }
-  }, [id]);
+  }, [id, loadJobDetail]);
 
   // Created stage → save customer + driver details onto the customer record,
   // then advance to Invoice Details.
@@ -869,7 +866,7 @@ const JobDetailPage: React.FC = () => {
                   <div className="px-5 py-2 flex justify-between items-center text-sm">
                     <span className="text-gray-500 font-semibold">Vehicle Type</span>
                     {vehicleTypes.length > 0 ? (
-                      <div className="w-[130px] relative z-40">
+                      <div className="w-32.5 relative z-40">
                         <CustomSelect
                           label="Select type"
                           options={vehicleTypes.map(type => ({ label: type, value: type }))}
@@ -1475,7 +1472,7 @@ const JobDetailPage: React.FC = () => {
               </div>
 
               {/* Rows */}
-              <div className="flex flex-col divide-y divide-gray-100 max-h-[300px] overflow-y-auto pr-1">
+              <div className="flex flex-col divide-y divide-gray-100 max-h-75 overflow-y-auto pr-1">
                 {tempVisualTests.map((item) => (
                   <div key={item.id} className="flex justify-between items-center py-2.5 first:pt-0 last:pb-0">
                     <span className="text-sm font-semibold text-slate-800">{item.label}</span>

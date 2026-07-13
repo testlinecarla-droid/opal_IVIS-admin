@@ -7,6 +7,7 @@ import { resolveAssetUrl } from '@/lib/assetUrl';
 import { formatDateTime, nowOmanInput, isoToOmanInput } from '@/utils/format';
 import { getConfidenceColorClass } from '@/lib/confidence';
 import { shouldShowApiErrorToast, getApiErrorMessage } from '@/lib/apiResponse';
+import { isValidVin } from '@/utils/validators';
 
 import { useAnprCaptures } from '../hooks/useAnprCaptures';
 import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
@@ -216,6 +217,9 @@ const VehicleRecordsPage: React.FC = () => {
     value: UpdateRopVerificationPayload[K],
   ) => setRopForm((prev) => ({ ...prev, [key]: value }));
 
+  const ropChassisNo = (ropForm.chassis_no ?? '').trim();
+  const ropVinInvalid = ropChassisNo.length > 0 && !isValidVin(ropChassisNo);
+
   const openRopEdit = (row: ApiRopVerification) => {
     setEditingRop(row);
     setRopForm({
@@ -233,6 +237,11 @@ const VehicleRecordsPage: React.FC = () => {
   const handleRopUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingRop) return;
+    const chassisNo = (ropForm.chassis_no ?? '').trim();
+    if (chassisNo && !isValidVin(chassisNo)) {
+      toast.error('VIN No must be exactly 17 characters (letters and digits, excluding I, O, Q).');
+      return;
+    }
     setRopSubmitting(true);
     try {
       await ropVerificationService.update(editingRop.id, ropForm);
@@ -259,13 +268,23 @@ const VehicleRecordsPage: React.FC = () => {
     }
   };
 
-  // Lines belonging to the centre the selected camera is configured under
-  // (camera → line → centre). Empty until a camera is chosen.
+  // Line + Centre are both derived from the selected camera (camera → line
+  // → centre), not picked independently — a camera is physically installed
+  // on one line, which belongs to one centre. Empty until a camera is chosen.
+  // The API returns this as `lines` (plural, via the CameraLineMapping
+  // many-to-many join) even though a camera is only ever wired to one line
+  // in practice — there is no singular `line` field on ApiCamera.
   const selectedCamera = useMemo(
     () => cameras.find((c) => c.id === anprForm.cameraId),
     [cameras, anprForm.cameraId],
   );
-  const cameraCentreId = selectedCamera?.line?.centre_id;
+  const cameraLine = selectedCamera?.lines?.[0];
+  // The camera list endpoint's nested `lines[].centre` only carries
+  // {id, name, code} — it does NOT also include a flat `centre_id` on the
+  // line object itself (confirmed against the live API response), so the
+  // centre id must come from the nested object, not `cameraLine.centre_id`.
+  const cameraCentreId = cameraLine?.centre?.id ?? cameraLine?.centre_id;
+  const cameraCentreName = cameraLine?.centre?.name;
   const lineOptions = useMemo(
     () =>
       lines
@@ -273,6 +292,17 @@ const VehicleRecordsPage: React.FC = () => {
         .map((l) => ({ label: `${l.name} (${l.code})`, value: l.id })),
     [lines, cameraCentreId],
   );
+
+  // Auto-select the camera's own line the moment a camera is chosen — the
+  // mapping is already deterministic, no need to make the user pick it again.
+  // Only fills an EMPTY lineId — never overwrites a value already on the
+  // form (e.g. a row being edited may have been captured under a line the
+  // camera has since been remapped away from; that history must stay intact).
+  useEffect(() => {
+    if (cameraLine?.id) {
+      setAnprForm((prev) => (prev.lineId ? prev : { ...prev, lineId: cameraLine.id }));
+    }
+  }, [cameraLine?.id]);
 
   const openCreateDrawer = () => {
     setEditingId(null);
@@ -366,6 +396,12 @@ const VehicleRecordsPage: React.FC = () => {
   const records = anpr.items;
   const ropItems = rop.items;
 
+  // DataTable is generic over one row type, but this page switches between two
+  // structurally unrelated row shapes (AnprCaptureListItem vs
+  // RopVerificationListItem) at runtime via a single <DataTable> instance
+  // (see the ANPR/ROP tab switch below) — an honest union type here cascades
+  // into every column accessor needing type guards for a UI-only distinction.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const anprColumns = useMemo<ColumnDef<any>[]>(() => [
     {
       id: 'plate',
@@ -486,6 +522,7 @@ const VehicleRecordsPage: React.FC = () => {
     },
   ], [anpr]);
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ropColumns = useMemo<ColumnDef<any>[]>(() => [
     {
       id: 'owner',
@@ -702,6 +739,15 @@ const VehicleRecordsPage: React.FC = () => {
             />
           </div>
 
+          {anprForm.cameraId && (
+            <div className="text-left">
+              <label className={labelClass}>Centre</label>
+              <div className={`${fieldClass} bg-neutral-50 text-neutral-500 flex items-center`}>
+                {cameraCentreName ?? '—'}
+              </div>
+            </div>
+          )}
+
           <div className="text-left">
             <label className={labelClass}>Capture Time <RequiredStar /></label>
             <input
@@ -873,7 +919,7 @@ const VehicleRecordsPage: React.FC = () => {
         {viewItem && (() => {
           const line = lines.find((l) => l.id === viewItem.line_id);
           const lineLabel = line ? `${line.name} (${line.code})` : (viewItem.line_id ?? '—');
-          const centre = viewItem.camera?.line?.centre;
+          const centre = line?.centre;
           const dash = (v?: string | null) => (v && String(v).trim() ? v : '—');
           const fmt = (v?: string) => (v ? formatDateTime(v) : '—');
           return (
@@ -1010,7 +1056,7 @@ const VehicleRecordsPage: React.FC = () => {
             <button
               type="submit"
               form="edit-rop-form"
-              disabled={ropSubmitting}
+              disabled={ropSubmitting || ropVinInvalid}
               className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60 shadow-sm"
             >
               {ropSubmitting ? 'Saving…' : 'Save'}
@@ -1026,17 +1072,27 @@ const VehicleRecordsPage: React.FC = () => {
             ['Reg No', 'reg_no', 'e.g. 1234 A'],
             ['VIN No', 'chassis_no', 'Chassis / VIN'],
             ['Insurance', 'insurance', 'Insurance provider'],
-          ] as [string, keyof UpdateRopVerificationPayload, string][]).map(([label, key, placeholder]) => (
-            <div key={key} className="text-left">
-              <label className={labelClass}>{label}</label>
-              <input
-                className={fieldClass}
-                value={(ropForm[key] as string) ?? ''}
-                onChange={(e) => updateRopForm(key, e.target.value)}
-                placeholder={placeholder}
-              />
-            </div>
-          ))}
+          ] as [string, keyof UpdateRopVerificationPayload, string][]).map(([label, key, placeholder]) => {
+            const value = (ropForm[key] as string) ?? '';
+            const vinInvalid = key === 'chassis_no' && ropVinInvalid;
+            return (
+              <div key={key} className="text-left">
+                <label className={labelClass}>{label}</label>
+                <input
+                  className={vinInvalid ? `${fieldClass} border-red-400 focus:border-red-500` : fieldClass}
+                  value={value}
+                  onChange={(e) => updateRopForm(key, e.target.value)}
+                  placeholder={placeholder}
+                  maxLength={key === 'chassis_no' ? 17 : undefined}
+                />
+                {vinInvalid && (
+                  <p className="mt-1 text-[11.5px] text-red-500">
+                    VIN must be exactly 17 characters (letters and digits, excluding I, O, Q).
+                  </p>
+                )}
+              </div>
+            );
+          })}
           <div className="text-left">
             <label className={labelClass}>Reg Expiry</label>
             <input
