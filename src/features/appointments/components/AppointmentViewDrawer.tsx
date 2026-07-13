@@ -13,6 +13,7 @@ interface AppointmentViewDrawerProps {
   open: boolean;
   appointment: ApiAppointment | null;
   onOpenChange: (open: boolean) => void;
+  onConvert?: (appointment: ApiAppointment) => void;
 }
 
 const Row: React.FC<{ label: string; value?: string | null; warn?: boolean }> = ({
@@ -37,6 +38,7 @@ export const AppointmentViewDrawer: React.FC<AppointmentViewDrawerProps> = ({
   open,
   appointment,
   onOpenChange,
+  onConvert,
 }) => {
   const a = appointment;
   const plate = a?.vehicleRecord?.plate_number ?? a?.anprCapture?.plate_number;
@@ -51,6 +53,17 @@ export const AppointmentViewDrawer: React.FC<AppointmentViewDrawerProps> = ({
       size="sm"
       title="Appointment Details"
       description={plate ? `Plate ${plate}` : undefined}
+      footer={
+        a && a.status !== 'Converted' && a.status !== 'Cancelled' ? (
+          <button
+            type="button"
+            onClick={() => onConvert?.(a)}
+            className="px-5 py-2.5 bg-[#1c1c1e] hover:bg-black font-semibold text-[13.5px] text-white rounded-lg transition-all cursor-pointer shadow-sm w-full sm:w-auto text-center"
+          >
+            Convert to Job
+          </button>
+        ) : undefined
+      }
     >
       {a ? (
         <div className="flex flex-col pt-2 text-left">
