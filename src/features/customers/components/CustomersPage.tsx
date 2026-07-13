@@ -11,6 +11,7 @@ import { useCustomers } from '../hooks/useCustomers';
 import { PERMISSIONS } from '@/constants/permissions';
 
 import { CustomerDrawer } from './CustomerDrawer';
+import { isValidMulkiyaId } from '@/utils/validators';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { shouldShowApiErrorToast } from '@/lib/apiResponse';
 import { emptyCustomerForm, type CustomerFormState, type CustomerListItem } from '../types';
@@ -40,6 +41,10 @@ const CustomersPage: React.FC = () => {
     e.preventDefault();
     if (!form.owner_name.trim() || !form.owner_phone_number.trim()) {
       toast.error('Owner name and phone are required');
+      return;
+    }
+    if (form.mulkiya_id.trim() && !isValidMulkiyaId(form.mulkiya_id)) {
+      toast.error('Mulkiya ID must be 11 characters: 10 digits and 1 letter.');
       return;
     }
     const ok = await createCustomer({

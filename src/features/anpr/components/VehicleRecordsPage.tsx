@@ -7,6 +7,7 @@ import { resolveAssetUrl } from '@/lib/assetUrl';
 import { formatDateTime, nowOmanInput, isoToOmanInput } from '@/utils/format';
 import { getConfidenceColorClass } from '@/lib/confidence';
 import { shouldShowApiErrorToast, getApiErrorMessage } from '@/lib/apiResponse';
+import { isValidVin } from '@/utils/validators';
 
 import { useAnprCaptures } from '../hooks/useAnprCaptures';
 import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
@@ -216,6 +217,9 @@ const VehicleRecordsPage: React.FC = () => {
     value: UpdateRopVerificationPayload[K],
   ) => setRopForm((prev) => ({ ...prev, [key]: value }));
 
+  const ropChassisNo = (ropForm.chassis_no ?? '').trim();
+  const ropVinInvalid = ropChassisNo.length > 0 && !isValidVin(ropChassisNo);
+
   const openRopEdit = (row: ApiRopVerification) => {
     setEditingRop(row);
     setRopForm({
@@ -233,6 +237,11 @@ const VehicleRecordsPage: React.FC = () => {
   const handleRopUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingRop) return;
+    const chassisNo = (ropForm.chassis_no ?? '').trim();
+    if (chassisNo && !isValidVin(chassisNo)) {
+      toast.error('VIN No must be exactly 17 characters (letters and digits, excluding I, O, Q).');
+      return;
+    }
     setRopSubmitting(true);
     try {
       await ropVerificationService.update(editingRop.id, ropForm);
@@ -1047,7 +1056,7 @@ const VehicleRecordsPage: React.FC = () => {
             <button
               type="submit"
               form="edit-rop-form"
-              disabled={ropSubmitting}
+              disabled={ropSubmitting || ropVinInvalid}
               className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60 shadow-sm"
             >
               {ropSubmitting ? 'Saving…' : 'Save'}
@@ -1063,17 +1072,27 @@ const VehicleRecordsPage: React.FC = () => {
             ['Reg No', 'reg_no', 'e.g. 1234 A'],
             ['VIN No', 'chassis_no', 'Chassis / VIN'],
             ['Insurance', 'insurance', 'Insurance provider'],
-          ] as [string, keyof UpdateRopVerificationPayload, string][]).map(([label, key, placeholder]) => (
-            <div key={key} className="text-left">
-              <label className={labelClass}>{label}</label>
-              <input
-                className={fieldClass}
-                value={(ropForm[key] as string) ?? ''}
-                onChange={(e) => updateRopForm(key, e.target.value)}
-                placeholder={placeholder}
-              />
-            </div>
-          ))}
+          ] as [string, keyof UpdateRopVerificationPayload, string][]).map(([label, key, placeholder]) => {
+            const value = (ropForm[key] as string) ?? '';
+            const vinInvalid = key === 'chassis_no' && ropVinInvalid;
+            return (
+              <div key={key} className="text-left">
+                <label className={labelClass}>{label}</label>
+                <input
+                  className={vinInvalid ? `${fieldClass} border-red-400 focus:border-red-500` : fieldClass}
+                  value={value}
+                  onChange={(e) => updateRopForm(key, e.target.value)}
+                  placeholder={placeholder}
+                  maxLength={key === 'chassis_no' ? 17 : undefined}
+                />
+                {vinInvalid && (
+                  <p className="mt-1 text-[11.5px] text-red-500">
+                    VIN must be exactly 17 characters (letters and digits, excluding I, O, Q).
+                  </p>
+                )}
+              </div>
+            );
+          })}
           <div className="text-left">
             <label className={labelClass}>Reg Expiry</label>
             <input

@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 
 import type { AppointmentListRow } from '@/features/appointments/types';
 import type { UpdateAppointmentPayload } from '@/types/appointment.interface';
+import { isValidMulkiyaId } from '@/utils/validators';
 
 interface AppointmentCustomerModalProps {
   open: boolean;
@@ -66,13 +67,15 @@ export const AppointmentCustomerModal: React.FC<AppointmentCustomerModalProps> =
     setDriverNameEdited(true);
   };
 
+  const mulkiyaInvalid = mulkiyaId.trim().length > 0 && !isValidMulkiyaId(mulkiyaId);
+
   const missing = useMemo(
     () => ({
       customerName: !customerName.trim(),
       customerPhone: !customerPhone.trim(),
       driverName: !driverName.trim(),
       driverPhone: !driverPhone.trim(),
-      mulkiyaId: !mulkiyaId.trim(),
+      mulkiyaId: !mulkiyaId.trim() || !isValidMulkiyaId(mulkiyaId),
     }),
     [customerName, customerPhone, driverName, driverPhone, mulkiyaId],
   );
@@ -84,7 +87,11 @@ export const AppointmentCustomerModal: React.FC<AppointmentCustomerModalProps> =
   const handleSubmit = async () => {
     if (Object.values(missing).some(Boolean)) {
       setShowErrors(true);
-      toast.error('Please fill all required fields.');
+      if (mulkiyaInvalid) {
+        toast.error('Mulkiya ID must be 11 characters: 10 digits and 1 letter.');
+      } else {
+        toast.error('Please fill all required fields.');
+      }
       return;
     }
     const payload: UpdateAppointmentPayload = {
@@ -173,10 +180,16 @@ export const AppointmentCustomerModal: React.FC<AppointmentCustomerModalProps> =
             <input
               type="text"
               value={mulkiyaId}
-              onChange={(e) => setMulkiyaId(e.target.value)}
+              onChange={(e) => setMulkiyaId(e.target.value.slice(0, 11))}
               placeholder="10 digits + 1 letter"
+              maxLength={11}
               className={cls(missing.mulkiyaId)}
             />
+            {showErrors && mulkiyaInvalid && (
+              <p className="mt-1 text-[12px] text-rose-500">
+                Must be 11 characters: 10 digits and 1 letter.
+              </p>
+            )}
           </div>
         </div>
 
