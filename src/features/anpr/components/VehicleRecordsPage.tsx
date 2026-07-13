@@ -259,13 +259,23 @@ const VehicleRecordsPage: React.FC = () => {
     }
   };
 
-  // Lines belonging to the centre the selected camera is configured under
-  // (camera → line → centre). Empty until a camera is chosen.
+  // Line + Centre are both derived from the selected camera (camera → line
+  // → centre), not picked independently — a camera is physically installed
+  // on one line, which belongs to one centre. Empty until a camera is chosen.
+  // The API returns this as `lines` (plural, via the CameraLineMapping
+  // many-to-many join) even though a camera is only ever wired to one line
+  // in practice — there is no singular `line` field on ApiCamera.
   const selectedCamera = useMemo(
     () => cameras.find((c) => c.id === anprForm.cameraId),
     [cameras, anprForm.cameraId],
   );
-  const cameraCentreId = selectedCamera?.line?.centre_id;
+  const cameraLine = selectedCamera?.lines?.[0];
+  // The camera list endpoint's nested `lines[].centre` only carries
+  // {id, name, code} — it does NOT also include a flat `centre_id` on the
+  // line object itself (confirmed against the live API response), so the
+  // centre id must come from the nested object, not `cameraLine.centre_id`.
+  const cameraCentreId = cameraLine?.centre?.id ?? cameraLine?.centre_id;
+  const cameraCentreName = cameraLine?.centre?.name;
   const lineOptions = useMemo(
     () =>
       lines
@@ -273,6 +283,17 @@ const VehicleRecordsPage: React.FC = () => {
         .map((l) => ({ label: `${l.name} (${l.code})`, value: l.id })),
     [lines, cameraCentreId],
   );
+
+  // Auto-select the camera's own line the moment a camera is chosen — the
+  // mapping is already deterministic, no need to make the user pick it again.
+  // Only fills an EMPTY lineId — never overwrites a value already on the
+  // form (e.g. a row being edited may have been captured under a line the
+  // camera has since been remapped away from; that history must stay intact).
+  useEffect(() => {
+    if (cameraLine?.id) {
+      setAnprForm((prev) => (prev.lineId ? prev : { ...prev, lineId: cameraLine.id }));
+    }
+  }, [cameraLine?.id]);
 
   const openCreateDrawer = () => {
     setEditingId(null);
@@ -709,6 +730,15 @@ const VehicleRecordsPage: React.FC = () => {
             />
           </div>
 
+          {anprForm.cameraId && (
+            <div className="text-left">
+              <label className={labelClass}>Centre</label>
+              <div className={`${fieldClass} bg-neutral-50 text-neutral-500 flex items-center`}>
+                {cameraCentreName ?? '—'}
+              </div>
+            </div>
+          )}
+
           <div className="text-left">
             <label className={labelClass}>Capture Time <RequiredStar /></label>
             <input
@@ -880,7 +910,7 @@ const VehicleRecordsPage: React.FC = () => {
         {viewItem && (() => {
           const line = lines.find((l) => l.id === viewItem.line_id);
           const lineLabel = line ? `${line.name} (${line.code})` : (viewItem.line_id ?? '—');
-          const centre = viewItem.camera?.line?.centre;
+          const centre = line?.centre;
           const dash = (v?: string | null) => (v && String(v).trim() ? v : '—');
           const fmt = (v?: string) => (v ? formatDateTime(v) : '—');
           return (
