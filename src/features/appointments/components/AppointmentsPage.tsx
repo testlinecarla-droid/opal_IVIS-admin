@@ -72,11 +72,13 @@ const AppointmentsPage: React.FC = () => {
   };
 
   const [showConvertModal, setShowConvertModal] = useState(false);
-  const [convertTarget, setConvertTarget] = useState<AppointmentListRow | null>(null);
+  const [convertTarget, setConvertTarget] = useState<ApiAppointment | null>(null);
 
-  const openConvert = (row: AppointmentListRow) => {
-    setConvertTarget(row);
+  const openConvert = (appointment: ApiAppointment) => {
+    setConvertTarget(appointment);
     setShowConvertModal(true);
+    setShowViewDrawer(false);
+    setViewTarget(null);
   };
 
   return (
@@ -121,7 +123,7 @@ const AppointmentsPage: React.FC = () => {
           onView={(row) => openView(row.raw)}
           onDelete={openDelete}
           onEditCustomer={openCustomer}
-          onConvert={openConvert}
+          onConvert={(row) => openConvert(row.raw)}
         />
       )}
 
@@ -132,6 +134,7 @@ const AppointmentsPage: React.FC = () => {
           setShowViewDrawer(open);
           if (!open) setViewTarget(null);
         }}
+        onConvert={openConvert}
       />
 
       <ConfirmationModal
@@ -178,7 +181,7 @@ const AppointmentsPage: React.FC = () => {
       />
 
       <ConfirmationModal
-        variant="warning"
+        variant="info"
         isOpen={showConvertModal}
         confirmText="Yes, Convert"
         onClose={() => {

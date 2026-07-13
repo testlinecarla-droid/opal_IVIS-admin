@@ -57,11 +57,13 @@ export const AppointmentCustomerModal: React.FC<AppointmentCustomerModalProps> =
   }, [open, row]);
 
   // #2 — customer/owner name auto-populates driver name until it's edited by hand.
-  const handleCustomerName = (value: string) => {
+  const handleCustomerName = (rawVal: string) => {
+    const value = rawVal.replace(/[^A-Za-z\s.'-]/g, '');
     setCustomerName(value);
     if (!driverNameEdited) setDriverName(value);
   };
-  const handleDriverName = (value: string) => {
+  const handleDriverName = (rawVal: string) => {
+    const value = rawVal.replace(/[^A-Za-z\s.'-]/g, '');
     setDriverName(value);
     setDriverNameEdited(true);
   };
@@ -87,12 +89,46 @@ export const AppointmentCustomerModal: React.FC<AppointmentCustomerModalProps> =
       toast.error('Please fill all required fields.');
       return;
     }
+
+    const customerNameTrimmed = customerName.trim();
+    const nameRegex = /^[A-Za-z\s.'-]+$/;
+    if (!nameRegex.test(customerNameTrimmed)) {
+      toast.error('Customer / Owner Name must contain letters only.');
+      return;
+    }
+
+    const customerPhoneTrimmed = customerPhone.trim();
+    const phoneRegex = /^\d{8}$/;
+    if (!phoneRegex.test(customerPhoneTrimmed)) {
+      toast.error('Customer / Owner Phone Number must be exactly 8 digits (e.g. 91234567).');
+      return;
+    }
+
+    const driverNameTrimmed = driverName.trim();
+    if (!nameRegex.test(driverNameTrimmed)) {
+      toast.error('Driver Name must contain letters only.');
+      return;
+    }
+
+    const driverPhoneTrimmed = driverPhone.trim();
+    if (!phoneRegex.test(driverPhoneTrimmed)) {
+      toast.error('Driver Phone must be exactly 8 digits (e.g. 91234567).');
+      return;
+    }
+
+    const mulkiyaIdTrimmed = mulkiyaId.trim();
+    const mulkiyaRegex = /^\d{10}[A-Za-z]$/;
+    if (!mulkiyaRegex.test(mulkiyaIdTrimmed)) {
+      toast.error('Mulkiya ID must have 10 digits and 1 letter (e.g. 1234567890A).');
+      return;
+    }
+
     const payload: UpdateAppointmentPayload = {
-      customer_name: customerName.trim(),
-      customer_phone: customerPhone.trim(),
-      driver_name: driverName.trim(),
-      driver_phone: driverPhone.trim(),
-      mulkiya_id: mulkiyaId.trim(),
+      customer_name: customerNameTrimmed,
+      customer_phone: customerPhoneTrimmed,
+      driver_name: driverNameTrimmed,
+      driver_phone: driverPhoneTrimmed,
+      mulkiya_id: mulkiyaIdTrimmed,
     };
     const res = await onSave(row.id, payload);
     if (res.ok) {
@@ -105,7 +141,7 @@ export const AppointmentCustomerModal: React.FC<AppointmentCustomerModalProps> =
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 backdrop-blur-[2px]">
-      <div className="bg-white rounded-2xl w-120 p-6 shadow-2xl border border-neutral-100 max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-xl w-120 p-6 shadow-[4px_4px_0px_0px_#D6D6D6] border border-neutral-200 max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between mb-5">
           <div>
             <h3 className="text-[18px] font-bold text-slate-900">Customer Details</h3>
@@ -140,8 +176,13 @@ export const AppointmentCustomerModal: React.FC<AppointmentCustomerModalProps> =
             <input
               type="text"
               value={customerPhone}
-              onChange={(e) => setCustomerPhone(e.target.value)}
-              placeholder="+968 91234567"
+              onChange={(e) => {
+                const val = e.target.value.replace(/\D/g, '');
+                if (val.length <= 8) {
+                  setCustomerPhone(val);
+                }
+              }}
+              placeholder="Enter phone"
               className={cls(missing.customerPhone)}
             />
           </div>
@@ -162,8 +203,13 @@ export const AppointmentCustomerModal: React.FC<AppointmentCustomerModalProps> =
             <input
               type="text"
               value={driverPhone}
-              onChange={(e) => setDriverPhone(e.target.value)}
-              placeholder="+968 91234567"
+              onChange={(e) => {
+                const val = e.target.value.replace(/\D/g, '');
+                if (val.length <= 8) {
+                  setDriverPhone(val);
+                }
+              }}
+              placeholder="Enter driver phone"
               className={cls(missing.driverPhone)}
             />
           </div>
@@ -173,8 +219,13 @@ export const AppointmentCustomerModal: React.FC<AppointmentCustomerModalProps> =
             <input
               type="text"
               value={mulkiyaId}
-              onChange={(e) => setMulkiyaId(e.target.value)}
-              placeholder="10 digits + 1 letter"
+              onChange={(e) => {
+                const val = e.target.value.replace(/[^A-Za-z0-9]/g, '');
+                if (val.length <= 11) {
+                  setMulkiyaId(val.toUpperCase());
+                }
+              }}
+              placeholder="Enter Mulkiya ID"
               className={cls(missing.mulkiyaId)}
             />
           </div>
