@@ -23,6 +23,8 @@ interface AppointmentsToolbarProps {
   onBookingTypeFilterChange?: (value: BookingTypeFilter) => void;
   /** Hide the New Walk-in button (e.g. on an Online-locked page). */
   canCreateWalkIn?: boolean;
+  /** Optional toolbar actions rendered before New Walk-in (e.g. Log button). */
+  rightElement?: React.ReactNode;
 }
 
 export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
@@ -40,6 +42,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
   bookingTypeFilter = 'All',
   onBookingTypeFilterChange,
   canCreateWalkIn = false,
+  rightElement,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const years = Array.from({ length: 16 }, (_, i) => String(2020 + i));
@@ -266,6 +269,8 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
             )}
           </div>
         )}
+
+        {rightElement}
 
         <PermissionGate permission={PERMISSIONS.APPOINTMENTS_CREATE}>
           {canCreateWalkIn && onNewWalkIn && (

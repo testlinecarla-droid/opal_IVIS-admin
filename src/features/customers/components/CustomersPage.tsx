@@ -15,8 +15,14 @@ import { isValidMulkiyaId } from '@/utils/validators';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { shouldShowApiErrorToast } from '@/lib/apiResponse';
 import { emptyCustomerForm, type CustomerFormState, type CustomerListItem } from '../types';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 const CustomersPage: React.FC = () => {
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const {
     items: customers,
     createCustomer,
@@ -177,19 +183,26 @@ const CustomersPage: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col relative">
-      <DataTable
-        loading={isLoading}
-        data={customers}
-        columns={columns}
-        showColumnVisibility={false}
-        searchPlaceholder="Search By"
-        animatedSearchHints={['Name', 'Phone', 'Plate', 'Vehicle']}
-        rightElement={
-          <PermissionGate permission={PERMISSIONS.CUSTOMERS_CREATE}>
-            <CreateButton label="New Customer" onClick={() => setShowDrawer(true)} />
-          </PermissionGate>
-        }
-      />
+      {showLogs ? (
+        <EntityAuditLogView entityType="Customer" onBack={closeLogs} />
+      ) : (
+        <DataTable
+          loading={isLoading}
+          data={customers}
+          columns={columns}
+          showColumnVisibility={false}
+          searchPlaceholder="Search By"
+          animatedSearchHints={['Name', 'Phone', 'Plate', 'Vehicle']}
+          rightElement={
+            <div className="flex items-center gap-2">
+              <AuditLogToolbarButton onClick={openLogs} />
+              <PermissionGate permission={PERMISSIONS.CUSTOMERS_CREATE}>
+                <CreateButton label="New Customer" onClick={() => setShowDrawer(true)} />
+              </PermissionGate>
+            </div>
+          }
+        />
+      )}
 
       <CustomerDrawer
         open={showDrawer}

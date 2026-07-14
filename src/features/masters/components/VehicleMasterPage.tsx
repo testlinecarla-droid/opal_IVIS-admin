@@ -31,6 +31,11 @@ import { CreateButton } from '@/components/ui/CreateButton';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { isValidVin } from '@/utils/validators';
 import { generateVehicleCodePreview } from '@/utils/vehicleCode';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 const emptyForm = (): VehicleFormState => ({
   name: '',
@@ -75,6 +80,7 @@ const fieldInputClass = (error: boolean) =>
 
 const VehicleMasterPage: React.FC = () => {
   const pathname = usePathname();
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [vehicles, setVehicles] = useState<ApiVehicle[]>([]);
   const [categories, setCategories] = useState<ApiChargeCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -589,6 +595,9 @@ const VehicleMasterPage: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col relative">
+      {showLogs ? (
+        <EntityAuditLogView entityType="Vehicle" onBack={closeLogs} />
+      ) : (
       <DataTable
         data={vehicles}
         columns={columns}
@@ -604,11 +613,15 @@ const VehicleMasterPage: React.FC = () => {
         defaultPageSize={10}
         onRowClick={openView}
         rightElement={
-          <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
-            <CreateButton label="New Vehicle" onClick={openCreate} />
-          </PermissionGate>
+          <div className="flex items-center gap-2">
+            <AuditLogToolbarButton onClick={openLogs} />
+            <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
+              <CreateButton label="New Vehicle" onClick={openCreate} />
+            </PermissionGate>
+          </div>
         }
       />
+      )}
 
       <SideDrawer
         open={drawerOpen}

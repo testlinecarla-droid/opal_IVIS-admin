@@ -6,8 +6,14 @@ import { DataTable } from '@/components/ui/DataTable';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatDateTime } from '@/utils/format';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 const RopManagementPage: React.FC = () => {
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [activeTab, setActiveTab] = useState<'Vehicle Fetch' | 'Job Submission'>('Vehicle Fetch');
   const rop = useRopVerifications();
 
@@ -126,34 +132,43 @@ const RopManagementPage: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col relative">
-      <DataTable
-        loading={rop.isLoading}
-        data={rawData}
-        columns={columns}
-        showColumnVisibility={false}
-        searchPlaceholder="Search By"
-        animatedSearchHints={['Message', 'Status', 'ID']}
-        leftElement={
-          <div className="flex flex-row bg-white rounded-lg border border-neutral-200 overflow-hidden h-9.5 shrink-0 -ml-5">
-            {(['Vehicle Fetch', 'Job Submission'] as const).map((tab) => {
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setActiveTab(tab)}
-                  className={`px-4 py-2 text-sm cursor-pointer transition-all duration-200 ${activeTab === tab
-                    ? 'font-bold bg-[#E4E7EC] text-[#101828]'
-                    : 'font-medium text-[#475467] bg-white hover:bg-neutral-50'
-                    }`}
-                  style={{ whiteSpace: 'nowrap' }}
-                >
-                  {tab}
-                </button>
-              );
-            })}
-          </div>
-        }
-      />
+      {showLogs ? (
+        <EntityAuditLogView entityType="RopVerification" onBack={closeLogs} />
+      ) : (
+        <DataTable
+          loading={rop.isLoading}
+          data={rawData}
+          columns={columns}
+          showColumnVisibility={false}
+          searchPlaceholder="Search By"
+          animatedSearchHints={['Message', 'Status', 'ID']}
+          leftElement={
+            <div className="flex flex-row bg-white rounded-lg border border-neutral-200 overflow-hidden h-9.5 shrink-0 -ml-5">
+              {(['Vehicle Fetch', 'Job Submission'] as const).map((tab) => {
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setActiveTab(tab)}
+                    className={`px-4 py-2 text-sm cursor-pointer transition-all duration-200 ${activeTab === tab
+                      ? 'font-bold bg-[#E4E7EC] text-[#101828]'
+                      : 'font-medium text-[#475467] bg-white hover:bg-neutral-50'
+                      }`}
+                    style={{ whiteSpace: 'nowrap' }}
+                  >
+                    {tab}
+                  </button>
+                );
+              })}
+            </div>
+          }
+          rightElement={
+            <div className="flex items-center gap-2">
+              <AuditLogToolbarButton onClick={openLogs} />
+            </div>
+          }
+        />
+      )}
     </div>
   );
 };

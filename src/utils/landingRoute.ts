@@ -30,6 +30,10 @@ export function canAccessMenu(
   if (!entry) {
     return true;
   }
+  // No permission keys → available to every authenticated user.
+  if (entry.permissions.length === 0) {
+    return true;
+  }
   if (entry.match === 'all') {
     return hasAll(permissions, entry.permissions);
   }

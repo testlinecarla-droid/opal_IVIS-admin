@@ -27,10 +27,16 @@ export const MENU_PERMISSIONS: Record<string, NavPermissionEntry> = {
   'File Processing': { permissions: [PERMISSIONS.FILE_PROCESSING_VIEW] },
   'ROP Management': { permissions: [PERMISSIONS.ROP_VIEW] },
   'User Management': {
-    permissions: [PERMISSIONS.USER_VIEW, PERMISSIONS.PERMISSIONS_VIEW],
+    permissions: [
+      PERMISSIONS.USER_VIEW,
+      PERMISSIONS.PERMISSIONS_VIEW,
+      PERMISSIONS.AUDIT_VIEW,
+    ],
   },
   Users: { permissions: [PERMISSIONS.USER_VIEW] },
   Roles: { permissions: [PERMISSIONS.PERMISSIONS_VIEW] },
+  // Empty list → every authenticated user can open Audit Log (see canAccessMenu).
+  'Audit Log': { permissions: [] },
   Configuration: { permissions: [PERMISSIONS.CONFIGURATION_VIEW] },
   Vehicle: { permissions: [PERMISSIONS.MASTERS_VIEW] },
   Center: { permissions: [PERMISSIONS.MASTERS_VIEW] },
@@ -60,6 +66,7 @@ export const ROUTE_PERMISSIONS: Record<string, NavPermissionEntry> = {
   [ROUTES.ROP_MANAGEMENT]: MENU_PERMISSIONS['ROP Management'],
   [ROUTES.USERS_MANAGEMENT]: MENU_PERMISSIONS.Users,
   [ROUTES.USERS_ROLES]: MENU_PERMISSIONS.Roles,
+  [ROUTES.AUDIT_LOG]: MENU_PERMISSIONS['Audit Log'],
   [ROUTES.CONFIGURATION]: MENU_PERMISSIONS.Configuration,
   [ROUTES.MASTER_CHARGES]: MENU_PERMISSIONS.Charges,
 };
@@ -86,6 +93,9 @@ export function canAccessNavEntry(
   hasAll: (permissions: Permission[]) => boolean,
 ): boolean {
   if (!entry) {
+    return true;
+  }
+  if (entry.permissions.length === 0) {
     return true;
   }
   if (entry.match === 'all') {

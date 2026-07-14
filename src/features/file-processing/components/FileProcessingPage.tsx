@@ -4,6 +4,7 @@ import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import type { ColumnDef } from '@/types/ui.interfaces';
+import { formatDateOnly } from '@/utils/format';
 
 interface FileLog {
   id: string;
@@ -72,7 +73,7 @@ const FileProcessingPage: React.FC = () => {
             fileName: name,
             fileSize: sizeStr,
             uploadedBy: 'Operator',
-            dateUploaded: new Date().toISOString().split('T')[0],
+            dateUploaded: formatDateOnly(new Date().toISOString()),
             totalRecords: Math.floor(100 + Math.random() * 5000),
             status: 'Processed'
           };

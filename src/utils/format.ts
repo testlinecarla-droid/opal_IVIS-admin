@@ -27,14 +27,28 @@ export function formatRoleName(name: string): string {
 }
 
 /**
- * App-wide display timezone. All dates are shown in Oman time (UTC+4, no DST)
- * regardless of the viewer's machine timezone.
+ * App-wide display timezone: Oman Gulf Standard Time (GST = UTC+4, no DST).
+ * Backend stores UTC; the UI always renders Asia/Muscat regardless of the viewer's machine.
  */
 export const APP_TIME_ZONE = 'Asia/Muscat';
 const OMAN_UTC_OFFSET = '+04:00';
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** Calendar/clock parts of an instant, expressed in Oman time. */
+/**
+ * Parse API timestamps as UTC instants. Strings without Z/offset are treated as UTC
+ * (matches Postgres TIMESTAMP + TimeZone=UTC), avoiding host-local misreads.
+ */
+function parseUtcInstant(iso: string): Date {
+  const raw = iso.trim();
+  if (!raw) return new Date(NaN);
+  if (/[zZ]$|[+-]\d{2}:?\d{2}$/.test(raw)) {
+    return new Date(raw);
+  }
+  const normalized = raw.includes('T') ? raw : raw.replace(' ', 'T');
+  return new Date(`${normalized}Z`);
+}
+
+/** Calendar/clock parts of an instant, expressed in Oman GST. */
 function omanParts(d: Date): Record<'year' | 'month' | 'day' | 'hour' | 'minute' | 'second', string> {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: APP_TIME_ZONE,
@@ -51,34 +65,38 @@ function omanParts(d: Date): Record<'year' | 'month' | 'day' | 'hour' | 'minute'
   return m as Record<'year' | 'month' | 'day' | 'hour' | 'minute' | 'second', string>;
 }
 
-export function formatDateTime(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const m = omanParts(d);
-  return `${m.year}-${m.month}-${m.day} ${m.hour}:${m.minute}`;
-}
-
-export function formatDateShort(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const m = omanParts(d);
-  return `${m.day} ${MONTHS_SHORT[Number(m.month) - 1]} ${m.year} ${m.hour}:${m.minute}`;
-}
-
-export function formatTime12h(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const m = omanParts(d);
+function formatOmanClock12h(m: Record<'hour' | 'minute', string>): string {
   const h24 = Number(m.hour);
   const ampm = h24 >= 12 ? 'PM' : 'AM';
   const hours = h24 % 12 || 12;
   return `${hours}:${m.minute} ${ampm}`;
 }
 
-/** Date-only (YYYY-MM-DD) in Oman time. */
+export function formatDateTime(iso: string): string {
+  const d = parseUtcInstant(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const m = omanParts(d);
+  return `${m.year}-${m.month}-${m.day} ${formatOmanClock12h(m)}`;
+}
+
+/** Audit-log / table style: `14 Jul 2026 7:31 PM` (Oman Gulf Standard Time). */
+export function formatDateShort(iso: string): string {
+  const d = parseUtcInstant(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const m = omanParts(d);
+  return `${m.day} ${MONTHS_SHORT[Number(m.month) - 1]} ${m.year} ${formatOmanClock12h(m)}`;
+}
+
+export function formatTime12h(iso: string): string {
+  const d = parseUtcInstant(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return formatOmanClock12h(omanParts(d));
+}
+
+/** Date-only (YYYY-MM-DD) in Oman GST. */
 export function formatDateOnly(iso?: string | null): string {
   if (!iso) return '—';
-  const d = new Date(iso);
+  const d = parseUtcInstant(iso);
   if (Number.isNaN(d.getTime())) return String(iso);
   const m = omanParts(d);
   return `${m.year}-${m.month}-${m.day}`;
@@ -93,7 +111,7 @@ export function nowOmanInput(): string {
 /** Convert an ISO instant to a `datetime-local` value (YYYY-MM-DDTHH:mm) in Oman wall-clock. */
 export function isoToOmanInput(iso: string): string {
   if (!iso) return '';
-  const d = new Date(iso);
+  const d = parseUtcInstant(iso);
   if (Number.isNaN(d.getTime())) return '';
   const m = omanParts(d);
   return `${m.year}-${m.month}-${m.day}T${m.hour}:${m.minute}`;

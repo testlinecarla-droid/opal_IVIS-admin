@@ -14,6 +14,11 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 
 import { cn } from '@/utils/cn';
 import type { JobTabFilter, JobListItem } from '../types';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 function CustomSelect({
   label,
@@ -177,6 +182,7 @@ function CustomSelect({
 const JobManagementPage: React.FC = () => {
   const router = useRouter();
   const navigate = (path: string) => router.push(path);
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [activeTab, setActiveTab] = useState<JobTabFilter>('Job Queue');
   const jobsApi = useJobs(activeTab);
 
@@ -295,82 +301,89 @@ const JobManagementPage: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-4 pt-1.5 pb-8 w-full">
-      <DataTable
-        data={filteredJobs}
-        columns={columns}
-        loading={jobsApi.isLoading}
-        showColumnVisibility={false}
-        searchPlaceholder="Search by"
-        animatedSearchHints={['Vehicle', 'Customer', 'Center', 'Line', 'Source']}
-        onRowClick={(job: JobListItem) => {
-          navigate(ROUTES.JOB_DETAIL.replace(':id', job.id));
-        }}
-        leftElement={
-          <div className="flex rounded-lg border border-[#D0D5DD] overflow-hidden bg-white">
-            {(['Job Queue', 'In Progress', 'Redo Test', 'Completed'] as const).map(
-              (tab) => {
-                return (
-                  <button
-                    key={tab}
-                    onClick={() => setActiveTab(tab)}
-                    className={`px-5 py-2.5 text-sm transition-all cursor-pointer border-r border-[#D0D5DD] last:border-r-0 ${activeTab === tab
-                      ? 'bg-[#E4E7EC] text-[#101828] font-medium'
-                      : 'bg-white text-[#344054] hover:bg-[#F9FAFB] font-medium'
-                      }`}
+      {showLogs ? (
+        <EntityAuditLogView entityType="Job" onBack={closeLogs} />
+      ) : (
+        <DataTable
+          data={filteredJobs}
+          columns={columns}
+          loading={jobsApi.isLoading}
+          showColumnVisibility={false}
+          searchPlaceholder="Search by"
+          animatedSearchHints={['Vehicle', 'Customer', 'Center', 'Line', 'Source']}
+          onRowClick={(job: JobListItem) => {
+            navigate(ROUTES.JOB_DETAIL.replace(':id', job.id));
+          }}
+          leftElement={
+            <div className="flex rounded-lg border border-[#D0D5DD] overflow-hidden bg-white">
+              {(['Job Queue', 'In Progress', 'Redo Test', 'Completed'] as const).map(
+                (tab) => {
+                  return (
+                    <button
+                      key={tab}
+                      onClick={() => setActiveTab(tab)}
+                      className={`px-5 py-2.5 text-sm transition-all cursor-pointer border-r border-[#D0D5DD] last:border-r-0 ${activeTab === tab
+                        ? 'bg-[#E4E7EC] text-[#101828] font-medium'
+                        : 'bg-white text-[#344054] hover:bg-[#F9FAFB] font-medium'
+                        }`}
+                    >
+                      {tab}
+                    </button>
+                  );
+                }
+              )}
+            </div>
+          }
+          rightElement={
+            <div className="flex items-center gap-2">
+              <AuditLogToolbarButton onClick={openLogs} />
+              <div className="flex items-center gap-3">
+                <div className="w-52 shrink-0">
+                  <CustomSelect
+                    label="Select Center"
+                    value={centerFilter}
+                    onChange={(val) => {
+                      setCenterFilter(val);
+                      setLineFilter('');
+                    }}
+                    options={centerFilterOptions}
+                  />
+                </div>
+                <div className="w-48 shrink-0">
+                  <CustomSelect
+                    label="Select Line"
+                    value={lineFilter}
+                    onChange={setLineFilter}
+                    options={lineFilterOptions}
+                  />
+                </div>
+                <button
+                  onClick={() => {
+                    void jobsApi.fetchList();
+                    toast.success('Queue refreshed');
+                  }}
+                  className="group inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-neutral-200 text-[#344054] hover:bg-neutral-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer shadow-sm shrink-0"
+                >
+                  <svg
+                    className="w-4.5 h-4.5 text-slate-500 group-hover:rotate-180 transition-transform duration-500 ease-out"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    viewBox="0 0 24 24"
                   >
-                    {tab}
-                  </button>
-                );
-              }
-            )}
-          </div>
-        }
-        rightElement={
-          <div className="flex items-center gap-3">
-            <div className="w-52 shrink-0">
-              <CustomSelect
-                label="Select Center"
-                value={centerFilter}
-                onChange={(val) => {
-                  setCenterFilter(val);
-                  setLineFilter('');
-                }}
-                options={centerFilterOptions}
-              />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
+                    />
+                  </svg>
+                  <span>Refresh now</span>
+                </button>
+              </div>
             </div>
-            <div className="w-48 shrink-0">
-              <CustomSelect
-                label="Select Line"
-                value={lineFilter}
-                onChange={setLineFilter}
-                options={lineFilterOptions}
-              />
-            </div>
-            <button
-              onClick={() => {
-                void jobsApi.fetchList();
-                toast.success('Queue refreshed');
-              }}
-              className="group inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-neutral-200 text-[#344054] hover:bg-neutral-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer shadow-sm shrink-0"
-            >
-              <svg
-                className="w-4.5 h-4.5 text-slate-500 group-hover:rotate-180 transition-transform duration-500 ease-out"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
-                />
-              </svg>
-              <span>Refresh now</span>
-            </button>
-          </div>
-        }
-      />
+          }
+        />
+      )}
     </div>
   );
 };

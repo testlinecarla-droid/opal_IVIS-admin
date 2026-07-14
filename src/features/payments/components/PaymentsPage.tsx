@@ -18,8 +18,14 @@ import { PaymentTransactionDrawer } from '@/features/payments/components/Payment
 import { DataTable } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { CreateButton } from '@/components/ui/CreateButton';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 const PaymentsPage: React.FC = () => {
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [showNewDrawer, setShowNewDrawer] = useState(false);
   const [paymentForm, setPaymentForm] = useState<PaymentFormState>(emptyPaymentForm);
 
@@ -187,31 +193,38 @@ const PaymentsPage: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col relative">
-      <DataTable
-        loading={paymentsApi.isLoading}
-        data={filteredPayments}
-        columns={columns}
-        showControls={true}
-        showPagination={true}
-        serverSidePagination={true}
-        totalRows={paymentsApi.total}
-        totalPages={paymentsApi.totalPages}
-        currentPage={paymentsApi.page}
-        onPageChange={paymentsApi.setPage}
-        searchValue={paymentsApi.searchQuery}
-        onSearchChange={(val) => {
-          paymentsApi.setSearchQuery(val);
-          paymentsApi.setPage(1);
-        }}
-        showColumnVisibility={false}
-        searchPlaceholder="Search By"
-        animatedSearchHints={['Customer', 'Vehicle', 'Payment ID', 'Mode', 'Type']}
-        rightElement={
-          <PermissionGate permission={PERMISSIONS.PAYMENTS_CREATE}>
-            <CreateButton label="New Payment" onClick={handleOpenDrawer} />
-          </PermissionGate>
-        }
-      />
+      {showLogs ? (
+        <EntityAuditLogView entityType="Payments" onBack={closeLogs} />
+      ) : (
+        <DataTable
+          loading={paymentsApi.isLoading}
+          data={filteredPayments}
+          columns={columns}
+          showControls={true}
+          showPagination={true}
+          serverSidePagination={true}
+          totalRows={paymentsApi.total}
+          totalPages={paymentsApi.totalPages}
+          currentPage={paymentsApi.page}
+          onPageChange={paymentsApi.setPage}
+          searchValue={paymentsApi.searchQuery}
+          onSearchChange={(val) => {
+            paymentsApi.setSearchQuery(val);
+            paymentsApi.setPage(1);
+          }}
+          showColumnVisibility={false}
+          searchPlaceholder="Search By"
+          animatedSearchHints={['Customer', 'Vehicle', 'Payment ID', 'Mode', 'Type']}
+          rightElement={
+            <div className="flex items-center gap-2">
+              <AuditLogToolbarButton onClick={openLogs} />
+              <PermissionGate permission={PERMISSIONS.PAYMENTS_CREATE}>
+                <CreateButton label="New Payment" onClick={handleOpenDrawer} />
+              </PermissionGate>
+            </div>
+          }
+        />
+      )}
       <PaymentTransactionDrawer
         open={showNewDrawer}
         onOpenChange={handleDrawerOpenChange}

@@ -29,7 +29,7 @@ export type ModuleWithSubmodules<S extends string> = ModuleCrudFlags & {
 export type AppointmentsSubmodule     = 'list_view' | 'calendar_view';
 export type MasterManagementSubmodule = 'vehicle' | 'center' | 'line' | 'admin_pc' | 'camera_anpr' | 'charges';
 export type TransactionsSubmodule     = 'payments' | 'vehicle_records' | 'customers' | 'file_processing' | 'rop_management';
-export type UserManagementSubmodule   = 'users' | 'roles' | 'permissions';
+export type UserManagementSubmodule   = 'users' | 'roles' | 'permissions' | 'audit_logs';
 
 export type RoleAccessMatrix = {
   dashboard:         ModuleCrudFlags;
@@ -45,7 +45,7 @@ export type RoleAccessMatrix = {
 export const APPOINTMENTS_SUBMODULES: AppointmentsSubmodule[]         = ['list_view', 'calendar_view'];
 export const MASTER_MANAGEMENT_SUBMODULES: MasterManagementSubmodule[] = ['vehicle', 'center', 'line', 'admin_pc', 'camera_anpr', 'charges'];
 export const TRANSACTIONS_SUBMODULES: TransactionsSubmodule[]          = ['payments', 'vehicle_records', 'customers', 'file_processing', 'rop_management'];
-export const USER_MANAGEMENT_SUBMODULES: UserManagementSubmodule[]     = ['users', 'roles', 'permissions'];
+export const USER_MANAGEMENT_SUBMODULES: UserManagementSubmodule[]     = ['users', 'roles', 'permissions', 'audit_logs'];
 
 export const FLAT_MODULES     = ['dashboard', 'job_management', 'reports_analytics', 'configuration'] as const;
 export const SUBMODULE_MODULES = ['appointments', 'master_management', 'transactions', 'user_management'] as const;
@@ -83,6 +83,7 @@ export const PERMISSION_GRID_MODULES: GridModule[] = [
     { key: 'users',       label: 'Users' },
     { key: 'roles',       label: 'Roles' },
     { key: 'permissions', label: 'Permissions' },
+    { key: 'audit_logs',  label: 'Audit Log' },
   ]},
 ];
 
@@ -133,6 +134,7 @@ export const MODULE_PERMISSION_MAP: Record<string, FlatModulePermissionMap | Sub
       users:       { view: ['USER_VIEW'],        create: ['USER_CREATE'],        edit: ['USER_EDIT', 'USER_DELETE'] },
       roles:       { view: ['ROLES_VIEW'],       create: ['ROLES_CREATE'],       edit: ['ROLES_UPSERT', 'ROLES_DELETE'] },
       permissions: { view: ['PERMISSIONS_VIEW'], create: ['PERMISSIONS_CREATE'], edit: ['PERMISSIONS_UPSERT', 'PERMISSIONS_DELETE'] },
+      audit_logs:  { view: ['AUDIT_VIEW'],       create: [],                     edit: [] },
     },
   },
 };

@@ -53,6 +53,7 @@ export const PERMISSIONS = {
   FILE_PROCESSING_VIEW: 'FILE_PROCESSING_VIEW',
   SYNC_VIEW: 'SYNC_VIEW',
   SYNC_TRIGGER: 'SYNC_TRIGGER',
+  AUDIT_VIEW: 'AUDIT_VIEW',
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

@@ -20,8 +20,14 @@ import { PermissionGate } from '@/components/PermissionGate';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { CreateButton } from '@/components/ui/CreateButton';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 const PaymentTypeMasterPage: React.FC = () => {
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [paymentTypes, setPaymentTypes] = useState<ApiPaymentType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -386,6 +392,9 @@ const PaymentTypeMasterPage: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col relative">
+      {showLogs ? (
+        <EntityAuditLogView entityType="PaymentType" onBack={closeLogs} />
+      ) : (
       <DataTable
         data={paymentTypes}
         columns={columns}
@@ -397,11 +406,15 @@ const PaymentTypeMasterPage: React.FC = () => {
         defaultPageSize={8}
         onRowClick={handleOpenView}
         rightElement={
-          <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
-            <CreateButton label="Add Payment Type" onClick={handleOpenAddModal} />
-          </PermissionGate>
+          <div className="flex items-center gap-2">
+            <AuditLogToolbarButton onClick={openLogs} />
+            <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
+              <CreateButton label="Add Payment Type" onClick={handleOpenAddModal} />
+            </PermissionGate>
+          </div>
         }
       />
+      )}
 
       <SideDrawer
         open={drawerOpen}

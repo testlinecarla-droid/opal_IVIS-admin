@@ -29,6 +29,7 @@ export const ROUTES = {
   MASTER_TESTS: '/master-management/tests',
   USERS_MANAGEMENT: '/users-management',
   USERS_ROLES: '/users-management/roles',
+  AUDIT_LOG: '/users-management/audit-log',
   USER_DETAIL: '/users-management/:id',
   CONFIGURATION: '/configuration',
   FILE_PROCESSING: '/transactions/file-processing',

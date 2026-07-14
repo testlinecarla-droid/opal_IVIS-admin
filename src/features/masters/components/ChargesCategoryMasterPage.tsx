@@ -20,8 +20,14 @@ import { PermissionGate } from '@/components/PermissionGate';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { CreateButton } from '@/components/ui/CreateButton';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 const ChargesCategoryMasterPage: React.FC = () => {
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [categories, setCategories] = useState<ApiChargeCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -425,6 +431,9 @@ const ChargesCategoryMasterPage: React.FC = () => {
 
   return (
     <div className="w-full">
+      {showLogs ? (
+        <EntityAuditLogView entityType="ChargeCategory" onBack={closeLogs} />
+      ) : (
       <DataTable
         data={categories}
         columns={columns}
@@ -436,11 +445,15 @@ const ChargesCategoryMasterPage: React.FC = () => {
         defaultPageSize={8}
         onRowClick={handleOpenView}
         rightElement={
-          <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
-            <CreateButton label="Add Category" onClick={handleOpenAddModal} />
-          </PermissionGate>
+          <div className="flex items-center gap-2">
+            <AuditLogToolbarButton onClick={openLogs} />
+            <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
+              <CreateButton label="Add Category" onClick={handleOpenAddModal} />
+            </PermissionGate>
+          </div>
         }
       />
+      )}
 
       <SideDrawer
         open={drawerOpen}

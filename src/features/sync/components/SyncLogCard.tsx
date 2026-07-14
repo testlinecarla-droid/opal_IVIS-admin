@@ -2,6 +2,7 @@
 
 import { RefreshCw } from 'lucide-react';
 import type { ApiSyncRun } from '@/features/sync/types';
+import { formatDateShort } from '@/utils/format';
 
 interface SyncLogCardProps {
   runs: ApiSyncRun[];
@@ -12,15 +13,7 @@ interface SyncLogCardProps {
 
 function formatDate(value?: string | null): string {
   if (!value) return 'Never';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Never';
-  return date.toLocaleString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+  return formatDateShort(value);
 }
 
 const STATUS_DOT: Record<ApiSyncRun['status'], string> = {

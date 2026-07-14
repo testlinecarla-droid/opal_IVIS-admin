@@ -11,10 +11,16 @@ import { AppointmentWalkInModal } from '@/features/appointments/components/Appoi
 import { AppointmentCustomerModal } from '@/features/appointments/components/AppointmentCustomerModal';
 import type { ApiAppointment } from '@/types/appointment.interface';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 type BookingTypeFilter = 'All' | 'Walk-in' | 'Online';
 
 const AppointmentsPage: React.FC = () => {
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
 
   const [bookingTypeFilter, setBookingTypeFilter] = useState<BookingTypeFilter>('All');
   const effectiveBookingType = bookingTypeFilter === 'All' ? undefined : bookingTypeFilter;
@@ -91,40 +97,47 @@ const AppointmentsPage: React.FC = () => {
         marginTop: '6px',
       }}
     >
-      <AppointmentsToolbar
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        currentMonth={currentMonth}
-        currentYear={currentYear}
-        onPrevMonth={handlePrevMonth}
-        onNextMonth={handleNextMonth}
-        onYearChange={setCurrentYear}
-        searchQuery={appointmentsApi.searchQuery}
-        onSearchChange={appointmentsApi.setSearchQuery}
-        showBookingTypeFilter={true}
-        bookingTypeFilter={bookingTypeFilter}
-        onBookingTypeFilterChange={setBookingTypeFilter}
-        canCreateWalkIn={bookingTypeFilter !== 'Online'}
-        onNewWalkIn={() => setShowWalkInModal(true)}
-      />
-
-      {viewMode === 'calendar' ? (
-        <AppointmentsCalendarView
-          currentMonth={currentMonth}
-          currentYear={currentYear}
-          appointments={appointmentsApi.calendarItems}
-          onAppointmentClick={(appt) => openView(appt.raw)}
-        />
+      {showLogs ? (
+        <EntityAuditLogView entityType="Appointment" onBack={closeLogs} />
       ) : (
-        <AppointmentsListView
-          rows={appointmentsApi.listRows}
-          searchQuery={appointmentsApi.searchQuery}
-          isLoading={appointmentsApi.isLoading}
-          onView={(row) => openView(row.raw)}
-          onDelete={openDelete}
-          onEditCustomer={openCustomer}
-          onConvert={(row) => openConvert(row.raw)}
-        />
+        <>
+          <AppointmentsToolbar
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+            currentMonth={currentMonth}
+            currentYear={currentYear}
+            onPrevMonth={handlePrevMonth}
+            onNextMonth={handleNextMonth}
+            onYearChange={setCurrentYear}
+            searchQuery={appointmentsApi.searchQuery}
+            onSearchChange={appointmentsApi.setSearchQuery}
+            showBookingTypeFilter={true}
+            bookingTypeFilter={bookingTypeFilter}
+            onBookingTypeFilterChange={setBookingTypeFilter}
+            canCreateWalkIn={bookingTypeFilter !== 'Online'}
+            onNewWalkIn={() => setShowWalkInModal(true)}
+            rightElement={<AuditLogToolbarButton onClick={openLogs} />}
+          />
+
+          {viewMode === 'calendar' ? (
+            <AppointmentsCalendarView
+              currentMonth={currentMonth}
+              currentYear={currentYear}
+              appointments={appointmentsApi.calendarItems}
+              onAppointmentClick={(appt) => openView(appt.raw)}
+            />
+          ) : (
+            <AppointmentsListView
+              rows={appointmentsApi.listRows}
+              searchQuery={appointmentsApi.searchQuery}
+              isLoading={appointmentsApi.isLoading}
+              onView={(row) => openView(row.raw)}
+              onDelete={openDelete}
+              onEditCustomer={openCustomer}
+              onConvert={(row) => openConvert(row.raw)}
+            />
+          )}
+        </>
       )}
 
       <AppointmentViewDrawer

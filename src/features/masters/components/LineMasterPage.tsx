@@ -18,6 +18,11 @@ import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { CreateButton } from '@/components/ui/CreateButton';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 
 function CustomSelect({ label, options, value, onChange, disabled, error }: {
@@ -110,6 +115,7 @@ const fieldInputClass = (error: boolean) =>
   }`;
 
 const LineMasterPage: React.FC = () => {
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [lines, setLines] = useState<ApiLine[]>([]);
   const [centres, setCentres] = useState<ApiCentre[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -591,6 +597,9 @@ const LineMasterPage: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col relative">
+      {showLogs ? (
+        <EntityAuditLogView entityType="Line" onBack={closeLogs} />
+      ) : (
       <DataTable
         data={lines}
         columns={columns}
@@ -602,11 +611,15 @@ const LineMasterPage: React.FC = () => {
         defaultPageSize={8}
         onRowClick={handleOpenView}
         rightElement={
-          <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
-            <CreateButton label="Add Line" onClick={handleOpenAddModal} />
-          </PermissionGate>
+          <div className="flex items-center gap-2">
+            <AuditLogToolbarButton onClick={openLogs} />
+            <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
+              <CreateButton label="Add Line" onClick={handleOpenAddModal} />
+            </PermissionGate>
+          </div>
         }
       />
+      )}
 
       <SideDrawer
         open={drawerOpen}

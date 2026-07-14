@@ -26,6 +26,11 @@ import { CreateButton } from '@/components/ui/CreateButton';
 import { PermissionGate } from '@/components/PermissionGate';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 
 function CustomMultiSelect({ label, options, value, onChange, disabled, error }: {
@@ -214,6 +219,7 @@ const fieldInputClass = (error: boolean) =>
   }`;
 
 const AdminPcMasterPage: React.FC = () => {
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [pcs, setPcs] = useState<ApiAdminPc[]>([]);
   const [lines, setLines] = useState<ApiLine[]>([]);
   const [centres, setCentres] = useState<ApiCentre[]>([]);
@@ -861,6 +867,9 @@ const AdminPcMasterPage: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col relative animate-fadeIn">
+      {showLogs ? (
+        <EntityAuditLogView entityType="AdminPc" onBack={closeLogs} />
+      ) : (
       <DataTable
         data={pcs}
         columns={columns}
@@ -872,11 +881,15 @@ const AdminPcMasterPage: React.FC = () => {
         defaultPageSize={8}
         onRowClick={handleOpenView}
         rightElement={
-          <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
-            <CreateButton label="Add Admin PC" onClick={handleOpenAddModal} />
-          </PermissionGate>
+          <div className="flex items-center gap-2">
+            <AuditLogToolbarButton onClick={openLogs} />
+            <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
+              <CreateButton label="Add Admin PC" onClick={handleOpenAddModal} />
+            </PermissionGate>
+          </div>
         }
       />
+      )}
 
       <SideDrawer
         open={drawerOpen}

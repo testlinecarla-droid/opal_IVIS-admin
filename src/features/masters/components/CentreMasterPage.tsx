@@ -17,10 +17,16 @@ import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { nextCentreCodePreview } from '@/utils/centreCode';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 type DrawerMode = 'create' | 'edit' | 'view' | null;
 
 const CentreMasterPage: React.FC = () => {
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [centres, setCentres] = useState<ApiCentre[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -451,6 +457,9 @@ const CentreMasterPage: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col relative">
+      {showLogs ? (
+        <EntityAuditLogView entityType="Centre" onBack={closeLogs} />
+      ) : (
       <DataTable
         data={centres}
         columns={columns}
@@ -462,11 +471,15 @@ const CentreMasterPage: React.FC = () => {
         defaultPageSize={8}
         onRowClick={handleOpenView}
         rightElement={
-          <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
-            <CreateButton label="Add Center" onClick={handleOpenAddModal} />
-          </PermissionGate>
+          <div className="flex items-center gap-2">
+            <AuditLogToolbarButton onClick={openLogs} />
+            <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
+              <CreateButton label="Add Center" onClick={handleOpenAddModal} />
+            </PermissionGate>
+          </div>
         }
       />
+      )}
 
       <SideDrawer
         open={drawerOpen}

@@ -6,6 +6,7 @@ import { masterService } from '@/features/masters/api/masters.api';
 import { paymentTransactionService } from '@/features/payments/api/payments.api';
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { DownloadIcon, DownloadIconHandle } from '@/components/icons/DownloadIcon';
+import { formatDateShort } from '@/utils/format';
 
 interface JobPaymentFormProps {
   job: JobDetailView;
@@ -341,7 +342,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
               <div>
                 <span className="text-gray-400 block font-semibold text-[9px] uppercase tracking-wider mb-0.5">Date</span>
                 <span className="text-gray-800 font-bold text-[13px]">
-                  {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  {formatDateShort(new Date().toISOString())}
                 </span>
               </div>
               <div>

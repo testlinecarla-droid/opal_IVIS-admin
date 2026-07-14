@@ -52,6 +52,7 @@ const routeToTitle: Record<string, string> = {
   [ROUTES.MASTER_TESTS]: 'Visual Test Master',
   [ROUTES.USERS_MANAGEMENT]: 'User Management',
   [ROUTES.USERS_ROLES]: 'Role & Permissions Management',
+  [ROUTES.AUDIT_LOG]: 'Audit Log',
   [ROUTES.CONFIGURATION]: 'Configuration',
   [ROUTES.FILE_PROCESSING]: 'File Processing',
 };
@@ -77,6 +78,7 @@ const routeToSubtitle: Record<string, string> = {
   [ROUTES.MASTER_TESTS]: 'Manage visual inspection parameters, categories, and ROP check definitions',
   [ROUTES.USERS_MANAGEMENT]: 'Manage system administrators, receptionists, and technical staff',
   [ROUTES.USERS_ROLES]: 'Manage access control, permissions, and roles',
+  [ROUTES.AUDIT_LOG]: 'History of important user actions across the application',
   [ROUTES.CONFIGURATION]: 'System-wide settings and module configuration',
   [ROUTES.FILE_PROCESSING]: 'Import, validate, and process external data files and ANPR logs',
 };
@@ -108,11 +110,15 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const activeMenu = getActiveMenu();
 
   const isRolesPage = pathname === ROUTES.USERS_ROLES;
+  const isAuditLogPage = pathname === ROUTES.AUDIT_LOG;
   const isUsersManagementPage =
-    pathname.startsWith(ROUTES.USERS_MANAGEMENT) && !isRolesPage;
+    pathname.startsWith(ROUTES.USERS_MANAGEMENT) &&
+    !isRolesPage &&
+    !isAuditLogPage;
 
   const getPageTitle = () => {
     if (isRolesPage) return routeToTitle[ROUTES.USERS_ROLES];
+    if (isAuditLogPage) return routeToTitle[ROUTES.AUDIT_LOG];
     if (isUsersManagementPage) return routeToTitle[ROUTES.USERS_MANAGEMENT];
     
     const path = pathname;
@@ -125,6 +131,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
 
   const getPageSubtitle = () => {
     if (isRolesPage) return routeToSubtitle[ROUTES.USERS_ROLES];
+    if (isAuditLogPage) return routeToSubtitle[ROUTES.AUDIT_LOG];
     if (isUsersManagementPage) return routeToSubtitle[ROUTES.USERS_MANAGEMENT];
     
     const path = pathname;

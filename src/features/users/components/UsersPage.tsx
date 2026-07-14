@@ -32,6 +32,11 @@ import {
 } from '@/features/auth/components/ImpersonateSessionPage';
 import { AccessScopeSelector, type RoleScopeValue } from './AccessScopeSelector';
 import { createFullRoleAccessMatrix } from '@/constants/roleAccessMatrix';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 import { UserFormFieldKey } from '@/enum/users.enum';
 import type { ColumnDef } from '@/types/ui.interfaces';
@@ -215,6 +220,7 @@ const UsersPage: React.FC = () => {
   const rolesHook = useRoles();
   const { user } = useAuth();
   const pathname = usePathname() || '';
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
 
   const activeTab = pathname === ROUTES.USERS_ROLES ? 'roles' : 'users';
 
@@ -825,14 +831,17 @@ const UsersPage: React.FC = () => {
 
   const tabSwitcher = null;
 
-  const primaryActionButton = activeTab === 'users' ? (
-    canCreateUsers && (
-      <CreateButton label="Create User" onClick={handleOpenAdd} disabled={isSubmitting} />
-    )
-  ) : (
-    canManageRoles && (
-      <CreateButton label="Create Role" onClick={handleOpenNewRole} disabled={isSubmitting} />
-    )
+  const primaryActionButton = (
+    <div className="flex items-center gap-2">
+      <AuditLogToolbarButton onClick={openLogs} />
+      {activeTab === 'users'
+        ? canCreateUsers && (
+            <CreateButton label="Create User" onClick={handleOpenAdd} disabled={isSubmitting} />
+          )
+        : canManageRoles && (
+            <CreateButton label="Create Role" onClick={handleOpenNewRole} disabled={isSubmitting} />
+          )}
+    </div>
   );
 
 
@@ -841,7 +850,12 @@ const UsersPage: React.FC = () => {
       {/* Title Header Row */}
 
 
-      {activeTab === 'users' ? (
+      {showLogs ? (
+        <EntityAuditLogView
+          entityType={activeTab === 'users' ? 'User' : 'Role'}
+          onBack={closeLogs}
+        />
+      ) : activeTab === 'users' ? (
         <DataTable
           data={filteredUsers}
           columns={userColumns}

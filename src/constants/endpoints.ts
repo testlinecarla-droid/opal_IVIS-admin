@@ -16,6 +16,9 @@ export const ENDPOINTS = {
     BASE: '/users',
     BY_ID: (id: string) => `/users/${id}`,
   },
+  AUDIT_LOGS: {
+    BASE: '/audit-logs',
+  },
   /** Permission access profiles (core.permissions) — create before roles */
   PERMISSIONS: {
     BASE: '/permissions',

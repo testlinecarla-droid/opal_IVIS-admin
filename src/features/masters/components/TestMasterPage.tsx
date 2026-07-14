@@ -25,6 +25,11 @@ import type { ColumnDef } from '@/types/ui.interfaces';
 import type { ApiTest, TestFormState, TestMasterStatus } from '@/types/test.interface';
 
 import { masterService } from '@/features/masters/api/masters.api';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 const emptyForm = (): TestFormState => ({
   name: '',
@@ -56,6 +61,7 @@ const fieldInputClass = (error: boolean) =>
 
 const TestMasterPage: React.FC = () => {
   const pathname = usePathname();
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [tests, setTests] = useState<ApiTest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -389,6 +395,9 @@ const TestMasterPage: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col relative">
+      {showLogs ? (
+        <EntityAuditLogView entityType="Test" onBack={closeLogs} />
+      ) : (
       <DataTable
         data={tests}
         columns={columns}
@@ -400,11 +409,15 @@ const TestMasterPage: React.FC = () => {
         defaultPageSize={10}
         onRowClick={openView}
         rightElement={
-          <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
-            <CreateButton label="Add Test" onClick={openCreate} />
-          </PermissionGate>
+          <div className="flex items-center gap-2">
+            <AuditLogToolbarButton onClick={openLogs} />
+            <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
+              <CreateButton label="Add Test" onClick={openCreate} />
+            </PermissionGate>
+          </div>
         }
       />
+      )}
 
       <SideDrawer
         open={drawerOpen}

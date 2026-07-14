@@ -25,6 +25,11 @@ import { PermissionGate } from '@/components/PermissionGate';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { CreateButton } from '@/components/ui/CreateButton';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 
 export interface Charge {
@@ -137,6 +142,7 @@ const fieldInputClass = (error: boolean) =>
   }`;
 
 const ChargesMasterPage: React.FC = () => {
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [charges, setCharges] = useState<ApiCharge[]>([]);
   const [centres, setCentres] = useState<ApiCentre[]>([]);
   const [categories, setCategories] = useState<ApiChargeCategory[]>([]);
@@ -770,6 +776,9 @@ const ChargesMasterPage: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col relative animate-fadeIn">
+      {showLogs ? (
+        <EntityAuditLogView entityType="Charge" onBack={closeLogs} />
+      ) : (
       <DataTable
         data={charges}
         columns={columns}
@@ -783,11 +792,15 @@ const ChargesMasterPage: React.FC = () => {
         defaultPageSize={8}
         onRowClick={handleOpenView}
         rightElement={
-          <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
-            <CreateButton label="Add Charge" onClick={handleOpenAddModal} />
-          </PermissionGate>
+          <div className="flex items-center gap-2">
+            <AuditLogToolbarButton onClick={openLogs} />
+            <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
+              <CreateButton label="Add Charge" onClick={handleOpenAddModal} />
+            </PermissionGate>
+          </div>
         }
       />
+      )}
 
       <SideDrawer
         open={drawerOpen}

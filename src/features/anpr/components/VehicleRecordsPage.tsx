@@ -26,6 +26,11 @@ import { PlateBadge } from '@/components/ui/PlateBadge';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { CreateButton } from '@/components/ui/CreateButton';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 const fieldClass =
   'w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400';
@@ -166,6 +171,7 @@ function DetailSection({ title, rows }: { title: string; rows: [string, React.Re
 }
 
 const VehicleRecordsPage: React.FC = () => {
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [activeTab, setActiveTab] = useState<'ANPR capture' | 'ROP verification'>('ANPR capture');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -617,75 +623,82 @@ const VehicleRecordsPage: React.FC = () => {
   }, [anpr.error]);
   return (
     <div className="w-full flex flex-col relative">
-      <DataTable
-        loading={activeTab === 'ANPR capture' ? anpr.isLoading : rop.isLoading}
-        data={activeTab === 'ANPR capture' ? records : ropItems}
-        columns={activeTab === 'ANPR capture' ? anprColumns : ropColumns}
-        onRowClick={
-          activeTab === 'ANPR capture'
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            ? (row: any) => setViewItem(row.raw as ApiAnprCapture)
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            : (row: any) => setViewRop(row.raw as ApiRopVerification)
-        }
-        showColumnVisibility={false}
-        searchPlaceholder="Search By"
-        animatedSearchHints={['Plate', 'Camera', 'Status']}
-        leftElement={
-          <div
-            className="shrink-0"
-            style={{
-              backgroundColor: '#f1f3f5',
-              padding: '4px',
-              borderRadius: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              height: '38px',
-              boxSizing: 'border-box',
-              marginLeft: '-18px',
-            }}
-          >
-            {(['ANPR capture', 'ROP verification'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setActiveTab(tab)}
-                className="transition-all cursor-pointer"
-                style={
-                  activeTab === tab
-                    ? {
-                      backgroundColor: '#ffffff',
-                      border: '1px solid #cbd5e1',
-                      borderRadius: '6px',
-                      boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-                      color: '#1e293b',
-                      fontWeight: 'bold',
-                      padding: '6px 16px',
-                      fontSize: '13px',
-                      whiteSpace: 'nowrap',
-                    }
-                    : {
-                      backgroundColor: 'transparent',
-                      border: '1px solid transparent',
-                      color: '#64748b',
-                      fontWeight: '600',
-                      padding: '6px 16px',
-                      fontSize: '13px',
-                      whiteSpace: 'nowrap',
-                    }
-                }
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
-        }
-        rightElement={
-          activeTab === 'ANPR capture' ? (
-            <CreateButton label="New ANPR Capture" onClick={openCreateDrawer} />
-          ) : undefined
-        }
-      />
+      {showLogs ? (
+        <EntityAuditLogView entityType="VehicleRecord" onBack={closeLogs} />
+      ) : (
+        <DataTable
+          loading={activeTab === 'ANPR capture' ? anpr.isLoading : rop.isLoading}
+          data={activeTab === 'ANPR capture' ? records : ropItems}
+          columns={activeTab === 'ANPR capture' ? anprColumns : ropColumns}
+          onRowClick={
+            activeTab === 'ANPR capture'
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              ? (row: any) => setViewItem(row.raw as ApiAnprCapture)
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              : (row: any) => setViewRop(row.raw as ApiRopVerification)
+          }
+          showColumnVisibility={false}
+          searchPlaceholder="Search By"
+          animatedSearchHints={['Plate', 'Camera', 'Status']}
+          leftElement={
+            <div
+              className="shrink-0"
+              style={{
+                backgroundColor: '#f1f3f5',
+                padding: '4px',
+                borderRadius: '8px',
+                display: 'flex',
+                alignItems: 'center',
+                height: '38px',
+                boxSizing: 'border-box',
+                marginLeft: '-18px',
+              }}
+            >
+              {(['ANPR capture', 'ROP verification'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setActiveTab(tab)}
+                  className="transition-all cursor-pointer"
+                  style={
+                    activeTab === tab
+                      ? {
+                        backgroundColor: '#ffffff',
+                        border: '1px solid #cbd5e1',
+                        borderRadius: '6px',
+                        boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+                        color: '#1e293b',
+                        fontWeight: 'bold',
+                        padding: '6px 16px',
+                        fontSize: '13px',
+                        whiteSpace: 'nowrap',
+                      }
+                      : {
+                        backgroundColor: 'transparent',
+                        border: '1px solid transparent',
+                        color: '#64748b',
+                        fontWeight: '600',
+                        padding: '6px 16px',
+                        fontSize: '13px',
+                        whiteSpace: 'nowrap',
+                      }
+                  }
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+          }
+          rightElement={
+            <div className="flex items-center gap-2">
+              <AuditLogToolbarButton onClick={openLogs} />
+              {activeTab === 'ANPR capture' ? (
+                <CreateButton label="New ANPR Capture" onClick={openCreateDrawer} />
+              ) : null}
+            </div>
+          }
+        />
+      )}
 
       <SideDrawer
         open={showCreateModal}

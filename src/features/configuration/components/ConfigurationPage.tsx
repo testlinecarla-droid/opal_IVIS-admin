@@ -16,8 +16,24 @@ import type { ApiSyncRun } from '@/features/sync/types';
 import { useSyncActivityStream } from '@/features/sync/hooks/useSyncActivityStream';
 import { SyncProgressPanel } from '@/features/sync/components/SyncProgressPanel';
 import { SyncLogCard } from '@/features/sync/components/SyncLogCard';
+import {
+  AuditLogToolbarButton,
+  EntityAuditLogView,
+  useEntityAuditLogToggle,
+} from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
+
+type ConfigSection = 'centre' | 'admin_pc' | 'lines' | 'cameras' | 'sync_log';
+
+const CONFIG_SECTION_ENTITY: Record<ConfigSection, string> = {
+  centre: 'Configurations',
+  admin_pc: 'AdminPc',
+  lines: 'Line',
+  cameras: 'Camera',
+  sync_log: 'Configurations',
+};
 
 const CentreSetupForm: React.FC = () => {
+  const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [adminPcConfigs, setAdminPcConfigs] = useState<
     { id: string; name: string; in_file_path: string; out_file_path: string }[]
   >([]);
@@ -41,9 +57,6 @@ const CentreSetupForm: React.FC = () => {
   const [syncRuns, setSyncRuns] = useState<ApiSyncRun[]>([]);
   const [syncing, setSyncing] = useState(false);
 
-  // Left sub-nav: which section is shown on the right.
-  type ConfigSection = 'centre' | 'admin_pc' | 'lines' | 'cameras' | 'sync_log';
-
   // Super admins (org/system level) can pick any centre; a centre-scoped user
   // is locked to their own assigned centre.
   const { user } = useAuth();
@@ -62,6 +75,11 @@ const CentreSetupForm: React.FC = () => {
     { key: 'cameras', label: 'Camera Details' },
     ...(canUseSync ? [{ key: 'sync_log' as ConfigSection, label: 'Sync Log' }] : []),
   ];
+
+  const selectSection = (key: ConfigSection) => {
+    setActiveSection(key);
+    closeLogs();
+  };
 
   // Default to the user's own assigned centre on load — for centre-scoped users
   // AND super admins who have a centre. Super admins can still switch via the
@@ -359,16 +377,27 @@ const CentreSetupForm: React.FC = () => {
     value: centre.id,
   }));
 
+  if (showLogs) {
+    return (
+      <div className="w-full border border-neutral-200 rounded-xl bg-white shadow-sm flex flex-col min-h-140 p-4">
+        <EntityAuditLogView
+          entityType={CONFIG_SECTION_ENTITY[activeSection]}
+          onBack={closeLogs}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="w-full border border-neutral-200 rounded-xl bg-white shadow-sm flex flex-col min-h-140">
-      {/* Top bar: section tabs (left) + global centre filter (right — applies to all tabs) */}
+      {/* Top bar: section tabs (left) + Log + global centre filter (right) */}
       <div className="flex items-center justify-between gap-4 px-4 py-3 border-b border-neutral-100">
         <div className="flex items-center gap-1 flex-wrap">
           {SECTIONS.map((s) => (
             <button
               key={s.key}
               type="button"
-              onClick={() => setActiveSection(s.key)}
+              onClick={() => selectSection(s.key)}
               className={`px-4 py-2 rounded-lg text-[14.5px] font-medium transition-colors cursor-pointer ${activeSection === s.key
                   ? 'bg-neutral-100 text-[#111827]'
                   : 'text-slate-600 hover:bg-neutral-50'
@@ -378,22 +407,25 @@ const CentreSetupForm: React.FC = () => {
             </button>
           ))}
         </div>
-        {isSuperAdmin ? (
-          <div className="w-64 shrink-0">
-            <CustomSelect
-              label="Select Center"
-              value={selectedCenterId}
-              onChange={setSelectedCenterId}
-              options={centerSelectOptions}
-            />
-          </div>
-        ) : (
-          selectedCenter?.name && (
-            <span className="shrink-0 text-[13px] font-medium text-slate-600 bg-neutral-50 border border-neutral-200 rounded-lg px-3.5 py-2">
-              {selectedCenter.name}
-            </span>
-          )
-        )}
+        <div className="flex items-center gap-3 shrink-0">
+          <AuditLogToolbarButton onClick={openLogs} />
+          {isSuperAdmin ? (
+            <div className="w-64">
+              <CustomSelect
+                label="Select Center"
+                value={selectedCenterId}
+                onChange={setSelectedCenterId}
+                options={centerSelectOptions}
+              />
+            </div>
+          ) : (
+            selectedCenter?.name && (
+              <span className="text-[13px] font-medium text-slate-600 bg-neutral-50 border border-neutral-200 rounded-lg px-3.5 py-2">
+                {selectedCenter.name}
+              </span>
+            )
+          )}
+        </div>
       </div>
 
       {/* Section content */}
