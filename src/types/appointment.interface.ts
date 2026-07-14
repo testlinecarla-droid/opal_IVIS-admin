@@ -86,6 +86,8 @@ export interface CreateAppointmentPayload {
   booking_type?: 'Walk-in' | 'Online';
   vehicle_type?: string;
   charge_category_id?: string;
+  vehicle_color?: string;
+  camera_id?: string;
   amount?: number;
 }
 

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import ReactDOM from 'react-dom';
 import { cn } from '@/utils/cn';
 
 export interface CustomSelectOption {
@@ -26,11 +27,34 @@ export function CustomSelect({
   buttonClassName,
 }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Position the portal dropdown relative to the trigger button
+  const updatePosition = () => {
+    if (!buttonRef.current) return;
+    const rect = buttonRef.current.getBoundingClientRect();
+    setDropdownStyle({
+      position: 'fixed',
+      top: rect.bottom + 6,
+      left: rect.left,
+      width: rect.width,
+      zIndex: 9999,
+    });
+  };
 
   useEffect(() => {
+    if (isOpen) updatePosition();
+  }, [isOpen]);
+
+  // Close on click outside (handles both button and portal dropdown)
+  useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      const clickedButton = buttonRef.current?.contains(target);
+      const clickedDropdown = dropdownRef.current?.contains(target);
+      if (!clickedButton && !clickedDropdown) {
         setIsOpen(false);
       }
     };
@@ -38,14 +62,74 @@ export function CustomSelect({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Reposition on scroll or resize so dropdown tracks the button
+  useEffect(() => {
+    if (!isOpen) return;
+    const handler = () => updatePosition();
+    window.addEventListener('scroll', handler, true);
+    window.addEventListener('resize', handler);
+    return () => {
+      window.removeEventListener('scroll', handler, true);
+      window.removeEventListener('resize', handler);
+    };
+  }, [isOpen]);
+
   const selectedOption = options.find((opt) => opt.value === value);
 
+  const dropdown = isOpen && !disabled ? (
+    <div
+      ref={dropdownRef}
+      style={dropdownStyle}
+      className="bg-white border border-neutral-200 rounded-lg shadow-lg py-1.5 animate-fadeInMenu text-left max-h-60 overflow-y-auto"
+    >
+      {options.length > 0 ? (
+        options.map((opt) => {
+          const isSelected = opt.value === value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => {
+                onChange(opt.value);
+                setIsOpen(false);
+              }}
+              className={cn(
+                'flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left first:rounded-t-lg last:rounded-b-lg',
+                isSelected
+                  ? 'bg-neutral-100 text-[#101828]'
+                  : 'text-[#344054] hover:bg-neutral-50',
+              )}
+            >
+              <span>{opt.label}</span>
+              {isSelected && (
+                <svg
+                  className="w-4 h-4 text-neutral-800"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              )}
+            </button>
+          );
+        })
+      ) : (
+        <div className="px-4 py-3.5 text-sm font-medium text-neutral-400 text-center">
+          No data
+        </div>
+      )}
+    </div>
+  ) : null;
+
   return (
-    <div className="relative w-full text-left" ref={ref}>
+    <div className="relative w-full text-left">
       <button
+        ref={buttonRef}
         type="button"
         disabled={disabled}
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => setIsOpen((prev) => !prev)}
         className={cn(
           'flex items-center justify-between w-full bg-white border border-[#D0D5DD] text-[#101828] text-sm font-normal rounded-lg px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer',
           buttonClassName,
@@ -65,49 +149,8 @@ export function CustomSelect({
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
       </button>
- 
-      {isOpen && !disabled && (
-        <div className="absolute left-0 mt-1.5 w-full bg-white border border-neutral-200 rounded-lg shadow-lg py-1.5 z-50 animate-fadeInMenu text-left max-h-60 overflow-y-auto">
-          {options.length > 0 ? (
-            options.map((opt) => {
-              const isSelected = opt.value === value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => {
-                    onChange(opt.value);
-                    setIsOpen(false);
-                  }}
-                  className={cn(
-                    'flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left first:rounded-t-lg last:rounded-b-lg',
-                    isSelected
-                      ? 'bg-neutral-100 text-[#101828]'
-                      : 'text-[#344054] hover:bg-neutral-50',
-                  )}
-                >
-                  <span>{opt.label}</span>
-                  {isSelected && (
-                    <svg
-                      className="w-4 h-4 text-neutral-800"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      viewBox="0 0 24 24"
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
-                </button>
-              );
-            })
-          ) : (
-            <div className="px-4 py-3.5 text-sm font-medium text-neutral-400 text-center">
-              No data
-            </div>
-          )}
-        </div>
-      )}
+
+      {typeof window !== 'undefined' && ReactDOM.createPortal(dropdown, document.body)}
     </div>
   );
 }
