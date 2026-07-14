@@ -39,6 +39,18 @@ const PaymentTypeMasterPage: React.FC = () => {
     code: '',
     status: 'Active' as 'Active' | 'Inactive',
   });
+  const [fieldErrors, setFieldErrors] = useState<{ name?: boolean; code?: boolean }>({});
+
+  const clearFieldError = (field: 'name' | 'code') => {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: false } : prev));
+  };
+
+  const fieldInputClass = (error: boolean) =>
+    `w-full px-3.5 py-2.5 border rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none transition-all shadow-sm disabled:bg-neutral-50 ${
+      error
+        ? 'border-red-300 ring-1 ring-red-200 focus:border-red-300 focus:ring-red-200'
+        : 'border-[#d0d5dd] focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400'
+    }`;
 
   const fetchPaymentTypes = async () => {
     setIsLoading(true);
@@ -56,6 +68,7 @@ const PaymentTypeMasterPage: React.FC = () => {
 
   const resetForm = () => {
     setFormData({ name: '', code: '', status: 'Active' });
+    setFieldErrors({});
   };
 
   const closeDrawer = () => {
@@ -72,23 +85,29 @@ const PaymentTypeMasterPage: React.FC = () => {
   const handleOpenEdit = (item: ApiPaymentType) => {
     setSelectedItem(item);
     setFormData({ name: item.name, code: item.code, status: item.status });
+    setFieldErrors({});
     setDrawerMode(DrawerMode.EDIT);
   };
 
   const handleOpenView = (item: ApiPaymentType) => {
     setSelectedItem(item);
+    setFormData({ name: item.name, code: item.code, status: item.status });
+    setFieldErrors({});
     setDrawerMode(DrawerMode.VIEW);
   };
 
   const validateForm = (): boolean => {
-    if (!formData.name.trim()) {
-      toast.error('Name is required.');
+    const errors: { name?: boolean; code?: boolean } = {};
+    if (!formData.name.trim()) errors.name = true;
+    if (!formData.code.trim()) errors.code = true;
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      toast.error(!formData.name.trim() ? 'Name is required.' : 'Code is required.');
       return false;
     }
-    if (!formData.code.trim()) {
-      toast.error('Code is required.');
-      return false;
-    }
+
+    setFieldErrors({});
     return true;
   };
 
@@ -301,12 +320,14 @@ const PaymentTypeMasterPage: React.FC = () => {
         </label>
         <input
           type="text"
-          required
           readOnly={isReadOnly}
           placeholder="Enter name"
           value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z\s]/g, '') })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+          onChange={(e) => {
+            clearFieldError('name');
+            setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z\s]/g, '') });
+          }}
+          className={fieldInputClass(!!fieldErrors.name)}
         />
       </div>
 
@@ -316,12 +337,14 @@ const PaymentTypeMasterPage: React.FC = () => {
         </label>
         <input
           type="text"
-          required
           readOnly={isReadOnly}
           placeholder="Enter code"
           value={formData.code}
-          onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+          onChange={(e) => {
+            clearFieldError('code');
+            setFormData({ ...formData, code: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') });
+          }}
+          className={fieldInputClass(!!fieldErrors.code)}
         />
       </div>
 

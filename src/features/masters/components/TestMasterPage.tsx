@@ -44,6 +44,16 @@ function testToForm(item: ApiTest): TestFormState {
   };
 }
 
+type TestFieldKey = 'name' | 'code';
+type TestFieldErrors = Partial<Record<TestFieldKey, boolean>>;
+
+const fieldInputClass = (error: boolean) =>
+  `w-full px-3.5 py-2.5 border rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none transition-all shadow-sm ${
+    error
+      ? 'border-red-300 ring-1 ring-red-200 focus:border-red-300 focus:ring-red-200'
+      : 'border-[#d0d5dd] focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400'
+  }`;
+
 const TestMasterPage: React.FC = () => {
   const pathname = usePathname();
   const [tests, setTests] = useState<ApiTest[]>([]);
@@ -53,12 +63,17 @@ const TestMasterPage: React.FC = () => {
   const [drawerMode, setDrawerMode] = useState<DrawerMode | null>(null);
   const [selectedItem, setSelectedItem] = useState<ApiTest | null>(null);
   const [formData, setFormData] = useState<TestFormState>(emptyForm);
+  const [fieldErrors, setFieldErrors] = useState<TestFieldErrors>({});
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ApiTest | null>(null);
 
   const [showInactiveModal, setShowInactiveModal] = useState(false);
   const [inactiveTarget, setInactiveTarget] = useState<ApiTest | null>(null);
+
+  const clearFieldError = (field: TestFieldKey) => {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: false } : prev));
+  };
 
   const fetchTests = useCallback(async () => {
     setIsLoading(true);
@@ -73,16 +88,54 @@ const TestMasterPage: React.FC = () => {
   }, []);
 
   useEffect(() => { void fetchTests(); }, [fetchTests]);
-  useEffect(() => { setDrawerMode(null); setSelectedItem(null); setFormData(emptyForm()); }, [pathname]);
+  useEffect(() => {
+    setDrawerMode(null);
+    setSelectedItem(null);
+    setFormData(emptyForm());
+    setFieldErrors({});
+  }, [pathname]);
 
-  const closeDrawer = () => { setDrawerMode(null); setSelectedItem(null); setFormData(emptyForm()); };
-  const openCreate = () => { setSelectedItem(null); setFormData(emptyForm()); setDrawerMode(DrawerMode.CREATE); };
-  const openEdit = (item: ApiTest) => { setSelectedItem(item); setFormData(testToForm(item)); setDrawerMode(DrawerMode.EDIT); };
-  const openView = (item: ApiTest) => { setSelectedItem(item); setFormData(testToForm(item)); setDrawerMode(DrawerMode.VIEW); };
+  const closeDrawer = () => {
+    setDrawerMode(null);
+    setSelectedItem(null);
+    setFormData(emptyForm());
+    setFieldErrors({});
+  };
+  const openCreate = () => {
+    setSelectedItem(null);
+    setFormData(emptyForm());
+    setFieldErrors({});
+    setDrawerMode(DrawerMode.CREATE);
+  };
+  const openEdit = (item: ApiTest) => {
+    setSelectedItem(item);
+    setFormData(testToForm(item));
+    setFieldErrors({});
+    setDrawerMode(DrawerMode.EDIT);
+  };
+  const openView = (item: ApiTest) => {
+    setSelectedItem(item);
+    setFormData(testToForm(item));
+    setFieldErrors({});
+    setDrawerMode(DrawerMode.VIEW);
+  };
 
   const validateForm = (): boolean => {
-    if (!formData.name.trim()) { toast.error('Name is required.'); return false; }
-    if (!formData.code.trim()) { toast.error('Code is required.'); return false; }
+    const errors: TestFieldErrors = {};
+    if (!formData.name.trim()) errors.name = true;
+    if (!formData.code.trim()) errors.code = true;
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      if (!formData.name.trim()) {
+        toast.error('Name is required.');
+      } else {
+        toast.error('Code is required.');
+      }
+      return false;
+    }
+
+    setFieldErrors({});
     return true;
   };
 
@@ -279,12 +332,14 @@ const TestMasterPage: React.FC = () => {
         </label>
         <input
           type="text"
-          required
           readOnly={isReadOnly}
           placeholder="Enter"
           value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z\s]/g, '') })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm"
+          onChange={(e) => {
+            clearFieldError('name');
+            setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z\s]/g, '') });
+          }}
+          className={fieldInputClass(!!fieldErrors.name)}
         />
       </div>
       <div>
@@ -293,12 +348,14 @@ const TestMasterPage: React.FC = () => {
         </label>
         <input
           type="text"
-          required
           readOnly={isReadOnly}
           placeholder="Enter"
           value={formData.code}
-          onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm"
+          onChange={(e) => {
+            clearFieldError('code');
+            setFormData({ ...formData, code: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') });
+          }}
+          className={fieldInputClass(!!fieldErrors.code)}
         />
       </div>
 

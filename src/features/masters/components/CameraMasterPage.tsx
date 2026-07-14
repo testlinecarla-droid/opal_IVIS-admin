@@ -19,19 +19,22 @@ import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { toastLoadApiError } from '@/utils/apiErrorToast';
+import { formatIpv4Input, isValidIpv4 } from '@/utils/validators';
 import { masterService } from '@/features/masters/api/masters.api';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { CreateButton } from '@/components/ui/CreateButton';
 import { PermissionGate } from '@/components/PermissionGate';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { useRef } from 'react';
+import { cn } from '@/utils/cn';
 
-function CustomMultiSelect({ label, options, value, onChange, disabled }: {
+function CustomMultiSelect({ label, options, value, onChange, disabled, error }: {
   label: string;
   options: { label: string, value: string }[];
   value: string[];
   onChange: (val: string[]) => void;
   disabled?: boolean;
+  error?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -65,7 +68,10 @@ function CustomMultiSelect({ label, options, value, onChange, disabled }: {
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full bg-white border border-[#d0d5dd] text-[#101828] text-sm font-normal rounded-xl px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed"
+        className={cn(
+          'flex items-center justify-between w-full bg-white border text-[#101828] text-sm font-normal rounded-xl px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed',
+          error ? 'border-red-300 ring-1 ring-red-200' : 'border-[#d0d5dd]',
+        )}
       >
         <span className="truncate">{displayText}</span>
         <svg className="w-4 h-4 ml-2 text-gray-500 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -103,6 +109,23 @@ function CustomMultiSelect({ label, options, value, onChange, disabled }: {
   );
 }
 
+type CameraFieldKey =
+  | 'camera_name'
+  | 'code'
+  | 'center_id'
+  | 'line_ids'
+  | 'ip_address'
+  | 'port'
+  | 'ftp_directory';
+type CameraFieldErrors = Partial<Record<CameraFieldKey, boolean>>;
+
+const fieldInputClass = (error: boolean) =>
+  `w-full px-3.5 py-2.5 border rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none transition-all shadow-sm disabled:bg-neutral-50 read-only:bg-neutral-50 ${
+    error
+      ? 'border-red-300 ring-1 ring-red-200 focus:border-red-300 focus:ring-red-200'
+      : 'border-[#d0d5dd] focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400'
+  }`;
+
 const CameraMasterPage: React.FC = () => {
   const [cameras, setCameras] = useState<ApiCamera[]>([]);
   const [lines, setLines] = useState<ApiLine[]>([]);
@@ -135,6 +158,11 @@ const CameraMasterPage: React.FC = () => {
     status: 'Active' as 'Active' | 'Inactive',
     center_id: '',
   });
+  const [fieldErrors, setFieldErrors] = useState<CameraFieldErrors>({});
+
+  const clearFieldError = (field: CameraFieldKey) => {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: false } : prev));
+  };
 
   // Get all line IDs that are already assigned to other active cameras
   const assignedLineIds = useMemo(() => {
@@ -169,6 +197,8 @@ const CameraMasterPage: React.FC = () => {
   ];
 
   const handleCenterChange = (centerId: string) => {
+    clearFieldError('center_id');
+    clearFieldError('line_ids');
     setFormData((prev) => ({
       ...prev,
       center_id: centerId,
@@ -227,6 +257,7 @@ const CameraMasterPage: React.FC = () => {
       status: 'Active',
       center_id: isGlobalActor ? '' : (user?.center_id || ''),
     });
+    setFieldErrors({});
   };
 
   const closeDrawer = () => {
@@ -257,6 +288,7 @@ const CameraMasterPage: React.FC = () => {
       status: item.status,
       center_id: itemCenterId,
     });
+    setFieldErrors({});
     setDrawerMode(DrawerMode.EDIT);
   };
 
@@ -277,34 +309,48 @@ const CameraMasterPage: React.FC = () => {
       status: item.status,
       center_id: itemCenterId,
     });
+    setFieldErrors({});
     setDrawerMode(DrawerMode.VIEW);
   };
 
   const validateForm = (): boolean => {
-    if (!formData.camera_name.trim()) {
-      toast.error('Camera Name is required.');
-      return false;
-    }
-    if (!formData.code.trim()) {
-      toast.error('Camera Code is required.');
-      return false;
-    }
-    if (isGlobalActor && !formData.center_id) {
-      toast.error('Please select a center.');
-      return false;
-    }
-    if (!formData.line_ids || formData.line_ids.length === 0) {
-      toast.error('Please assign at least one line.');
-      return false;
-    }
-    if (!formData.ip_address.trim()) {
-      toast.error('IP Address is required.');
-      return false;
-    }
+    const errors: CameraFieldErrors = {};
+    const ipAddress = formData.ip_address.trim();
+    const port = Number(formData.port);
+
+    if (!formData.camera_name.trim()) errors.camera_name = true;
+    if (!formData.code.trim()) errors.code = true;
+    if (isGlobalActor && !formData.center_id) errors.center_id = true;
+    if (!formData.line_ids || formData.line_ids.length === 0) errors.line_ids = true;
+    if (!isValidIpv4(ipAddress)) errors.ip_address = true;
+    if (isNaN(port) || port < 1 || port > 65535) errors.port = true;
     if (formData.integration_method === 'ftp' && !formData.ftp_directory.trim()) {
-      toast.error('FTP Directory is required when integration method is FTP.');
+      errors.ftp_directory = true;
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      if (!formData.camera_name.trim()) {
+        toast.error('Camera Name is required.');
+      } else if (!formData.code.trim()) {
+        toast.error('Camera Code is required.');
+      } else if (isGlobalActor && !formData.center_id) {
+        toast.error('Please select a center.');
+      } else if (!formData.line_ids || formData.line_ids.length === 0) {
+        toast.error('Please assign at least one line.');
+      } else if (!ipAddress) {
+        toast.error('IP Address is required.');
+      } else if (!isValidIpv4(ipAddress)) {
+        toast.error('Enter a valid IPv4 address (e.g. 192.168.1.100).');
+      } else if (isNaN(port) || port < 1 || port > 65535) {
+        toast.error('Port must be a number between 1 and 65535.');
+      } else {
+        toast.error('FTP Directory is required when integration method is FTP.');
+      }
       return false;
     }
+
+    setFieldErrors({});
     return true;
   };
 
@@ -550,24 +596,28 @@ const CameraMasterPage: React.FC = () => {
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
         <input
           type="text"
-          required
           readOnly={isReadOnly}
           placeholder="Enter name"
           value={formData.camera_name}
-          onChange={(e) => setFormData({ ...formData, camera_name: e.target.value.replace(/[^a-zA-Z0-9\s-_]/g, '') })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+          onChange={(e) => {
+            clearFieldError('camera_name');
+            setFormData({ ...formData, camera_name: e.target.value.replace(/[^a-zA-Z0-9\s-_]/g, '') });
+          }}
+          className={fieldInputClass(!!fieldErrors.camera_name)}
         />
       </div>
       <div>
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code <RequiredStar /></label>
         <input
           type="text"
-          required
           readOnly={isReadOnly}
           placeholder="Enter code"
           value={formData.code}
-          onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+          onChange={(e) => {
+            clearFieldError('code');
+            setFormData({ ...formData, code: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') });
+          }}
+          className={fieldInputClass(!!fieldErrors.code)}
         />
       </div>
 
@@ -579,6 +629,7 @@ const CameraMasterPage: React.FC = () => {
             value={formData.center_id || user?.center_id || ''}
             onChange={() => {}}
             disabled={true}
+            error={!!fieldErrors.center_id}
             options={centres.map((c) => ({
               label: c.name,
               value: c.id,
@@ -589,6 +640,7 @@ const CameraMasterPage: React.FC = () => {
             label="Select Center"
             value={formData.center_id}
             onChange={(val) => handleCenterChange(val)}
+            error={!!fieldErrors.center_id}
             options={centres.map((c) => ({
               label: c.name,
               value: c.id,
@@ -626,7 +678,11 @@ const CameraMasterPage: React.FC = () => {
           <CustomMultiSelect
             label="Select Line(s)"
             value={formData.line_ids}
-            onChange={(val) => setFormData({ ...formData, line_ids: val })}
+            error={!!fieldErrors.line_ids}
+            onChange={(val) => {
+              clearFieldError('line_ids');
+              setFormData({ ...formData, line_ids: val });
+            }}
             options={availableLineOptions}
           />
         )}
@@ -640,9 +696,13 @@ const CameraMasterPage: React.FC = () => {
             type="text"
             readOnly={isReadOnly}
             placeholder="192.168.1.100"
+            maxLength={15}
             value={formData.ip_address}
-            onChange={(e) => setFormData({ ...formData, ip_address: e.target.value })}
-            className={`${inputClass} read-only:bg-neutral-50`}
+            onChange={(e) => {
+              clearFieldError('ip_address');
+              setFormData({ ...formData, ip_address: formatIpv4Input(e.target.value) });
+            }}
+            className={fieldInputClass(!!fieldErrors.ip_address)}
           />
         </div>
         <div>
@@ -654,8 +714,11 @@ const CameraMasterPage: React.FC = () => {
             readOnly={isReadOnly}
             placeholder="80"
             value={formData.port}
-            onChange={(e) => setFormData({ ...formData, port: Number(e.target.value) })}
-            className={`${inputClass} read-only:bg-neutral-50`}
+            onChange={(e) => {
+              clearFieldError('port');
+              setFormData({ ...formData, port: Number(e.target.value) });
+            }}
+            className={fieldInputClass(!!fieldErrors.port)}
           />
         </div>
       </div>
@@ -707,11 +770,14 @@ const CameraMasterPage: React.FC = () => {
             label="Integration Method"
             options={INTEGRATION_METHOD_OPTIONS}
             value={formData.integration_method}
-            onChange={(val) => setFormData({
-              ...formData,
-              integration_method: val as 'ftp' | 'http',
-              ftp_directory: val === 'http' ? '' : formData.ftp_directory,
-            })}
+            onChange={(val) => {
+              clearFieldError('ftp_directory');
+              setFormData({
+                ...formData,
+                integration_method: val as 'ftp' | 'http',
+                ftp_directory: val === 'http' ? '' : formData.ftp_directory,
+              });
+            }}
           />
         )}
       </div>
@@ -727,8 +793,11 @@ const CameraMasterPage: React.FC = () => {
             readOnly={isReadOnly}
             placeholder={isReadOnly ? '' : '/cameras/gate1'}
             value={formData.ftp_directory}
-            onChange={(e) => setFormData({ ...formData, ftp_directory: e.target.value })}
-            className={isReadOnly ? readOnlyClass : inputClass}
+            onChange={(e) => {
+              clearFieldError('ftp_directory');
+              setFormData({ ...formData, ftp_directory: e.target.value });
+            }}
+            className={isReadOnly ? readOnlyClass : fieldInputClass(!!fieldErrors.ftp_directory)}
           />
         </div>
       )}

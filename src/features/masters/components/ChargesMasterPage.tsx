@@ -46,12 +46,13 @@ const chargeCategoryLabel = (c: Pick<ApiChargeCategory, 'vehicle_weight' | 'engi
   c.engine_capacity ? `${c.vehicle_weight} – ${c.engine_capacity}` : c.vehicle_weight;
 
 
-function CustomSelect({ label, options, value, onChange, disabled }: {
+function CustomSelect({ label, options, value, onChange, disabled, error }: {
   label: string;
   options: { label: string; value: string }[];
   value: string;
   onChange: (val: string) => void;
   disabled?: boolean;
+  error?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -73,7 +74,10 @@ function CustomSelect({ label, options, value, onChange, disabled }: {
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full bg-white border border-[#d0d5dd] text-[#101828] text-sm font-normal rounded-lg px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed"
+        className={cn(
+          'flex items-center justify-between w-full bg-white border text-[#101828] text-sm font-normal rounded-lg px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed',
+          error ? 'border-red-300 ring-1 ring-red-200' : 'border-[#d0d5dd]',
+        )}
       >
         <span className={cn('truncate', !selectedOption && 'font-normal text-slate-400')}>
           {selectedOption ? selectedOption.label : label}
@@ -116,6 +120,22 @@ function CustomSelect({ label, options, value, onChange, disabled }: {
   );
 }
 
+type ChargeFieldKey =
+  | 'vehicle_type'
+  | 'charge_category_id'
+  | 'center_charges'
+  | 'rop_charges'
+  | 'vat_percent'
+  | 'validate_to';
+type ChargeFieldErrors = Partial<Record<ChargeFieldKey, boolean>>;
+
+const fieldInputClass = (error: boolean) =>
+  `w-full px-3.5 py-2.5 border rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none transition-all shadow-sm read-only:bg-neutral-50 ${
+    error
+      ? 'border-red-300 ring-1 ring-red-200 focus:border-red-300 focus:ring-red-200'
+      : 'border-[#d0d5dd] focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400'
+  }`;
+
 const ChargesMasterPage: React.FC = () => {
   const [charges, setCharges] = useState<ApiCharge[]>([]);
   const [centres, setCentres] = useState<ApiCentre[]>([]);
@@ -142,6 +162,11 @@ const ChargesMasterPage: React.FC = () => {
     status: 'Active' as 'Active' | 'Inactive',
     is_enabled: 'true',
   });
+  const [fieldErrors, setFieldErrors] = useState<ChargeFieldErrors>({});
+
+  const clearFieldError = (field: ChargeFieldKey) => {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: false } : prev));
+  };
 
   const fetchCharges = async () => {
     setIsLoading(true);
@@ -194,6 +219,7 @@ const ChargesMasterPage: React.FC = () => {
       status: 'Active',
       is_enabled: 'true',
     });
+    setFieldErrors({});
   };
 
   const closeDrawer = () => {
@@ -220,6 +246,7 @@ const ChargesMasterPage: React.FC = () => {
       status: item.status,
       is_enabled: String(item.is_enabled),
     });
+    setFieldErrors({});
     setDrawerMode(DrawerMode.EDIT);
   };
 
@@ -236,53 +263,54 @@ const ChargesMasterPage: React.FC = () => {
       status: item.status,
       is_enabled: String(item.is_enabled),
     });
+    setFieldErrors({});
     setDrawerMode(DrawerMode.VIEW);
   };
 
   const validateForm = (): boolean => {
-    if (!formData.centre_id) {
-      toast.error('Testing Center is required.');
-      return false;
-    }
-    if (!formData.vehicle_type.trim()) {
-      toast.error('Vehicle Type is required.');
-      return false;
-    }
-    if (!formData.charge_category_id) {
-      toast.error('Charge Category is required.');
-      return false;
-    }
-    if (formData.center_charges.trim() === '') {
-      toast.error('Center Charges is required.');
-      return false;
-    }
+    const errors: ChargeFieldErrors = {};
     const centerVal = parseFloat(formData.center_charges);
-    if (isNaN(centerVal) || centerVal < 0) {
-      toast.error('Center Charges must be a valid positive number.');
-      return false;
-    }
-    if (formData.rop_charges.trim() === '') {
-      toast.error('ROP Charges is required.');
-      return false;
-    }
     const ropVal = parseFloat(formData.rop_charges);
-    if (isNaN(ropVal) || ropVal < 0) {
-      toast.error('ROP Charges must be a valid positive number.');
-      return false;
-    }
-    if (formData.vat_percent.trim() === '') {
-      toast.error('VAT Percent is required.');
-      return false;
-    }
     const vatVal = parseFloat(formData.vat_percent);
-    if (isNaN(vatVal) || vatVal < 0) {
-      toast.error('VAT Percent must be a valid positive number.');
+
+    if (!formData.vehicle_type.trim()) errors.vehicle_type = true;
+    if (!formData.charge_category_id) errors.charge_category_id = true;
+    if (formData.center_charges.trim() === '' || isNaN(centerVal) || centerVal < 0) {
+      errors.center_charges = true;
+    }
+    if (formData.rop_charges.trim() === '' || isNaN(ropVal) || ropVal < 0) {
+      errors.rop_charges = true;
+    }
+    if (formData.vat_percent.trim() === '' || isNaN(vatVal) || vatVal < 0) {
+      errors.vat_percent = true;
+    }
+    if (!formData.validate_to) errors.validate_to = true;
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      if (!formData.vehicle_type.trim()) {
+        toast.error('Vehicle Type is required.');
+      } else if (!formData.charge_category_id) {
+        toast.error('Charge Category is required.');
+      } else if (formData.center_charges.trim() === '') {
+        toast.error('Center Charges is required.');
+      } else if (isNaN(centerVal) || centerVal < 0) {
+        toast.error('Center Charges must be a valid positive number.');
+      } else if (formData.rop_charges.trim() === '') {
+        toast.error('ROP Charges is required.');
+      } else if (isNaN(ropVal) || ropVal < 0) {
+        toast.error('ROP Charges must be a valid positive number.');
+      } else if (formData.vat_percent.trim() === '') {
+        toast.error('VAT Percent is required.');
+      } else if (isNaN(vatVal) || vatVal < 0) {
+        toast.error('VAT Percent must be a valid positive number.');
+      } else {
+        toast.error('Validation Period (Validate To) is required.');
+      }
       return false;
     }
-    if (!formData.validate_to) {
-      toast.error('Validation Period (Validate To) is required.');
-      return false;
-    }
+
+    setFieldErrors({});
     return true;
   };
 
@@ -560,11 +588,13 @@ const ChargesMasterPage: React.FC = () => {
         ) : (
           <input
             type="text"
-            required
             placeholder="e.g. Sedan, SUV, Truck"
             value={formData.vehicle_type}
-            onChange={(e) => setFormData({ ...formData, vehicle_type: e.target.value.replace(/[^a-zA-Z\s]/g, '') })}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm"
+            onChange={(e) => {
+              clearFieldError('vehicle_type');
+              setFormData({ ...formData, vehicle_type: e.target.value.replace(/[^a-zA-Z\s]/g, '') });
+            }}
+            className={fieldInputClass(!!fieldErrors.vehicle_type)}
           />
         )}
       </div>
@@ -584,7 +614,11 @@ const ChargesMasterPage: React.FC = () => {
           <CustomSelect
             label="Select Category"
             value={formData.charge_category_id}
-            onChange={(val) => setFormData({ ...formData, charge_category_id: val })}
+            error={!!fieldErrors.charge_category_id}
+            onChange={(val) => {
+              clearFieldError('charge_category_id');
+              setFormData({ ...formData, charge_category_id: val });
+            }}
             options={categoryOptions}
           />
         )}
@@ -598,12 +632,14 @@ const ChargesMasterPage: React.FC = () => {
           type="number"
           step="0.001"
           min="0"
-          required
           readOnly={isReadOnly}
           placeholder="0.000"
           value={formData.center_charges}
-          onChange={(e) => setFormData({ ...formData, center_charges: e.target.value })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
+          onChange={(e) => {
+            clearFieldError('center_charges');
+            setFormData({ ...formData, center_charges: e.target.value });
+          }}
+          className={fieldInputClass(!!fieldErrors.center_charges)}
         />
       </div>
 
@@ -615,12 +651,14 @@ const ChargesMasterPage: React.FC = () => {
           type="number"
           step="0.001"
           min="0"
-          required
           readOnly={isReadOnly}
           placeholder="0.000"
           value={formData.rop_charges}
-          onChange={(e) => setFormData({ ...formData, rop_charges: e.target.value })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
+          onChange={(e) => {
+            clearFieldError('rop_charges');
+            setFormData({ ...formData, rop_charges: e.target.value });
+          }}
+          className={fieldInputClass(!!fieldErrors.rop_charges)}
         />
       </div>
 
@@ -633,12 +671,14 @@ const ChargesMasterPage: React.FC = () => {
           step="0.1"
           min="0"
           max="100"
-          required
           readOnly={isReadOnly}
           placeholder="5.0"
           value={formData.vat_percent}
-          onChange={(e) => setFormData({ ...formData, vat_percent: e.target.value })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
+          onChange={(e) => {
+            clearFieldError('vat_percent');
+            setFormData({ ...formData, vat_percent: e.target.value });
+          }}
+          className={fieldInputClass(!!fieldErrors.vat_percent)}
         />
       </div>
 
@@ -656,11 +696,13 @@ const ChargesMasterPage: React.FC = () => {
         ) : (
           <input
             type="date"
-            required
             value={formData.validate_to}
-            onChange={(e) => setFormData({ ...formData, validate_to: e.target.value })}
+            onChange={(e) => {
+              clearFieldError('validate_to');
+              setFormData({ ...formData, validate_to: e.target.value });
+            }}
             onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* already open */ } }}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm cursor-pointer [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+            className={`${fieldInputClass(!!fieldErrors.validate_to)} cursor-pointer [&::-webkit-calendar-picker-indicator]:cursor-pointer`}
           />
         )}
       </div>

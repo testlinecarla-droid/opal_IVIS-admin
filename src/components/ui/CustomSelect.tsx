@@ -15,6 +15,7 @@ export interface CustomSelectProps {
   onChange: (value: string) => void;
   disabled?: boolean;
   buttonClassName?: string;
+  error?: boolean;
 }
 
 export function CustomSelect({
@@ -24,6 +25,7 @@ export function CustomSelect({
   onChange,
   disabled = false,
   buttonClassName,
+  error = false,
 }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -47,7 +49,8 @@ export function CustomSelect({
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          'flex items-center justify-between w-full bg-white border border-[#D0D5DD] text-[#101828] text-sm font-normal rounded-lg px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer',
+          'flex items-center justify-between w-full bg-white border text-[#101828] text-sm font-normal rounded-lg px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer',
+          error ? 'border-red-300 ring-1 ring-red-200' : 'border-[#D0D5DD]',
           buttonClassName,
           disabled && 'bg-neutral-50 text-neutral-400 cursor-not-allowed hover:bg-neutral-50',
         )}
