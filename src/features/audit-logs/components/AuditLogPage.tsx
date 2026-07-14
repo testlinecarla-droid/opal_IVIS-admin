@@ -1,0 +1,143 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Eye } from 'lucide-react';
+
+import { DataTable } from '@/components/ui/DataTable';
+import { SideDrawer } from '@/components/ui/SideDrawer';
+import { RowActions } from '@/components/ui/RowActions';
+import { formatDateShort } from '@/utils/format';
+import { toastLoadApiError } from '@/utils/apiErrorToast';
+
+import type { ColumnDef } from '@/types/ui.interfaces';
+import type { ApiAuditLog } from '@/types/audit-log.interface';
+import { auditLogService } from '../api/audit-logs.api';
+import { AuditLogDetailsPanel } from './AuditLogDetailsPanel';
+
+function entityLabel(row: ApiAuditLog): string {
+  if (!row.entity_type) return '—';
+  return row.entity_type;
+}
+
+export default function AuditLogPage() {
+  const [rows, setRows] = useState<ApiAuditLog[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit] = useState(10);
+  const [totalRows, setTotalRows] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [selected, setSelected] = useState<ApiAuditLog | null>(null);
+
+  const fetchLogs = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const result = await auditLogService.getAll({
+        page,
+        limit,
+        search: search.trim() || undefined,
+        sortBy: 'created_at',
+        sortOrder: 'DESC',
+      });
+      setRows(result.data);
+      setTotalRows(result.meta.total);
+      setTotalPages(result.meta.totalPages);
+    } catch (error) {
+      toastLoadApiError(error, 'Failed to load audit logs');
+      setRows([]);
+      setTotalRows(0);
+      setTotalPages(0);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [page, limit, search]);
+
+  useEffect(() => {
+    void fetchLogs();
+  }, [fetchLogs]);
+
+  const columns: ColumnDef<ApiAuditLog>[] = useMemo(
+    () => [
+      {
+        accessorKey: 'user_name',
+        header: 'Performed by',
+        cell: ({ row }) => row.user_name || 'System',
+      },
+      {
+        accessorKey: 'description',
+        header: 'Action',
+        cell: ({ row }) => row.description,
+      },
+      {
+        accessorKey: 'entity_type',
+        header: 'Entity',
+        cell: ({ row }) => (
+          <span className="text-sm text-[#344054]">{entityLabel(row)}</span>
+        ),
+      },
+      {
+        accessorKey: 'created_at',
+        header: 'Date & Time',
+        cell: ({ row }) => formatDateShort(row.created_at),
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        cell: ({ row }) => (
+          <RowActions
+            actions={[
+              {
+                id: 'view',
+                label: 'View details',
+                icon: <Eye size={16} />,
+                onClick: () => setSelected(row),
+              },
+            ]}
+          />
+        ),
+      },
+    ],
+    [],
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <DataTable
+        data={rows}
+        columns={columns}
+        loading={isLoading}
+        searchPlaceholder="Search user, action, entity…"
+        animatedSearchHints={[
+          'Search by user…',
+          'Search by action…',
+          'Search by entity…',
+        ]}
+        searchValue={search}
+        onSearchChange={(value) => {
+          setPage(1);
+          setSearch(value);
+        }}
+        serverSidePagination
+        totalRows={totalRows}
+        totalPages={totalPages}
+        currentPage={page}
+        onPageChange={setPage}
+        defaultPageSize={limit}
+        onRowClick={setSelected}
+      />
+
+      <SideDrawer
+        open={!!selected}
+        onOpenChange={(open) => {
+          if (!open) setSelected(null);
+        }}
+        title="Audit log details"
+        description={selected?.description}
+        size="md"
+        bodyClassName="pt-6"
+      >
+        {selected ? <AuditLogDetailsPanel log={selected} /> : null}
+      </SideDrawer>
+    </div>
+  );
+}
