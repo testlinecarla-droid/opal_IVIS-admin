@@ -41,6 +41,7 @@ const CentreMasterPage: React.FC = () => {
     status: 'Active' as 'Active' | 'Inactive',
     auto_submit: false,
   });
+  const [nameError, setNameError] = useState(false);
 
   // Fetch centres on component mount
   const fetchCentres = async () => {
@@ -69,6 +70,7 @@ const CentreMasterPage: React.FC = () => {
       status: 'Active',
       auto_submit: false,
     });
+    setNameError(false);
   };
 
   const closeDrawer = () => {
@@ -91,6 +93,7 @@ const CentreMasterPage: React.FC = () => {
       status: item.status,
       auto_submit: item.auto_submit ?? false,
     });
+    setNameError(false);
     setDrawerMode('edit');
   };
 
@@ -103,12 +106,14 @@ const CentreMasterPage: React.FC = () => {
       status: item.status,
       auto_submit: item.auto_submit ?? false,
     });
+    setNameError(false);
     setDrawerMode('view');
   };
 
   const validateForm = (): boolean => {
     const name = formData.name.trim();
     if (!name) {
+      setNameError(true);
       toast.error('Name is required.');
       return false;
     }
@@ -117,9 +122,11 @@ const CentreMasterPage: React.FC = () => {
       (c) => c.name.trim().toLowerCase() === name.toLowerCase() && c.id !== selectedItem?.id,
     );
     if (duplicate) {
+      setNameError(true);
       toast.error('A centre with this name already exists.');
       return false;
     }
+    setNameError(false);
     return true;
   };
 
@@ -350,12 +357,18 @@ const CentreMasterPage: React.FC = () => {
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
         <input
           type="text"
-          required
           readOnly={isReadOnly}
           placeholder="Enter name"
           value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z\s]/g, '') })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+          onChange={(e) => {
+            setNameError(false);
+            setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z\s]/g, '') });
+          }}
+          className={`w-full px-3.5 py-2.5 border rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none transition-all shadow-sm disabled:bg-neutral-50 ${
+            nameError
+              ? 'border-red-300 ring-1 ring-red-200 focus:border-red-300 focus:ring-red-200'
+              : 'border-[#d0d5dd] focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400'
+          }`}
         />
       </div>
       <div>

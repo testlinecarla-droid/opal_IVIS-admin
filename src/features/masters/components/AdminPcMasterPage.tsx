@@ -28,12 +28,13 @@ import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 
 
-function CustomMultiSelect({ label, options, value, onChange, disabled }: {
+function CustomMultiSelect({ label, options, value, onChange, disabled, error }: {
   label: string;
   options: { label: string, value: string }[];
   value: string[];
   onChange: (val: string[]) => void;
   disabled?: boolean;
+  error?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -67,7 +68,10 @@ function CustomMultiSelect({ label, options, value, onChange, disabled }: {
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full bg-white border border-[#d0d5dd] text-[#101828] text-sm font-normal rounded-xl px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed"
+        className={cn(
+          'flex items-center justify-between w-full bg-white border text-[#101828] text-sm font-normal rounded-xl px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed',
+          error ? 'border-red-300 ring-1 ring-red-200' : 'border-[#d0d5dd]',
+        )}
       >
         <span className="truncate">{displayText}</span>
         <svg className="w-4 h-4 ml-2 text-gray-500 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -116,12 +120,13 @@ function CustomMultiSelect({ label, options, value, onChange, disabled }: {
   );
 }
 
-function CustomSingleSelect({ label, options, value, onChange, disabled }: {
+function CustomSingleSelect({ label, options, value, onChange, disabled, error }: {
   label: string;
   options: { label: string, value: string }[];
   value: string;
   onChange: (val: string) => void;
   disabled?: boolean;
+  error?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -150,7 +155,10 @@ function CustomSingleSelect({ label, options, value, onChange, disabled }: {
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full bg-white border border-[#d0d5dd] text-[#101828] text-sm font-normal rounded-xl px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed"
+        className={cn(
+          'flex items-center justify-between w-full bg-white border text-[#101828] text-sm font-normal rounded-xl px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed',
+          error ? 'border-red-300 ring-1 ring-red-200' : 'border-[#d0d5dd]',
+        )}
       >
         <span className="truncate">{displayText}</span>
         <svg className="w-4 h-4 ml-2 text-gray-500 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -195,6 +203,16 @@ function CustomSingleSelect({ label, options, value, onChange, disabled }: {
   );
 }
 
+type AdminPcFieldKey = 'name' | 'ip_address' | 'center_id' | 'line_id';
+type AdminPcFieldErrors = Partial<Record<AdminPcFieldKey, boolean>>;
+
+const fieldInputClass = (error: boolean) =>
+  `w-full px-3.5 py-2.5 border rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none transition-all shadow-sm read-only:bg-neutral-50 ${
+    error
+      ? 'border-red-300 ring-1 ring-red-200 focus:border-red-300 focus:ring-red-200'
+      : 'border-[#d0d5dd] focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400'
+  }`;
+
 const AdminPcMasterPage: React.FC = () => {
   const [pcs, setPcs] = useState<ApiAdminPc[]>([]);
   const [lines, setLines] = useState<ApiLine[]>([]);
@@ -223,6 +241,11 @@ const AdminPcMasterPage: React.FC = () => {
     center_id: '',
     status: 'Active' as 'Active' | 'Inactive',
   });
+  const [fieldErrors, setFieldErrors] = useState<AdminPcFieldErrors>({});
+
+  const clearFieldError = (field: AdminPcFieldKey) => {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: false } : prev));
+  };
 
   // Get all line IDs that are already assigned to other active PCs
   const assignedLineIds = useMemo(() => {
@@ -298,6 +321,8 @@ const AdminPcMasterPage: React.FC = () => {
   }, []);
 
   const handleCenterChange = (centerId: string) => {
+    clearFieldError('center_id');
+    clearFieldError('line_id');
     setFormData((prev) => ({
       ...prev,
       center_id: centerId,
@@ -315,6 +340,7 @@ const AdminPcMasterPage: React.FC = () => {
       center_id: user?.center_id || '',
       status: 'Active',
     });
+    setFieldErrors({});
   };
 
   const closeDrawer = () => {
@@ -339,6 +365,7 @@ const AdminPcMasterPage: React.FC = () => {
       center_id: item.center_id || '',
       status: item.status,
     });
+    setFieldErrors({});
     setDrawerMode(DrawerMode.EDIT);
   };
 
@@ -353,27 +380,36 @@ const AdminPcMasterPage: React.FC = () => {
       center_id: item.center_id || '',
       status: item.status,
     });
+    setFieldErrors({});
     setDrawerMode(DrawerMode.VIEW);
   };
 
   const validateForm = (): boolean => {
-    if (!formData.name.trim()) {
-      toast.error('Name is required.');
-      return false;
-    }
-    if (isGlobalActor && !formData.center_id) {
-      toast.error('Please select a center.');
-      return false;
-    }
-    if (!formData.line_id || formData.line_id.length === 0) {
-      toast.error('Please assign at least one line.');
-      return false;
-    }
+    const errors: AdminPcFieldErrors = {};
     const ipAddress = formData.ip_address.trim();
-    if (!isValidIpv4(ipAddress)) {
-      toast.error('Enter a valid IPv4 address (e.g. 192.168.1.100).');
+
+    if (!formData.name.trim()) errors.name = true;
+    if (!isValidIpv4(ipAddress)) errors.ip_address = true;
+    if (isGlobalActor && !formData.center_id) errors.center_id = true;
+    if (!formData.line_id || formData.line_id.length === 0) errors.line_id = true;
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      if (!formData.name.trim()) {
+        toast.error('Name is required.');
+      } else if (!ipAddress) {
+        toast.error('IP Address is required.');
+      } else if (!isValidIpv4(ipAddress)) {
+        toast.error('Enter a valid IPv4 address (e.g. 192.168.1.100).');
+      } else if (isGlobalActor && !formData.center_id) {
+        toast.error('Please select a center.');
+      } else {
+        toast.error('Please assign at least one line.');
+      }
       return false;
     }
+
+    setFieldErrors({});
     return true;
   };
 
@@ -630,12 +666,14 @@ const AdminPcMasterPage: React.FC = () => {
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
         <input
           type="text"
-          required
           readOnly={isReadOnly}
           placeholder="Enter name"
           value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z0-9\s-_]/g, '') })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
+          onChange={(e) => {
+            clearFieldError('name');
+            setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z0-9\s-_]/g, '') });
+          }}
+          className={fieldInputClass(!!fieldErrors.name)}
         />
       </div>
 
@@ -655,17 +693,17 @@ const AdminPcMasterPage: React.FC = () => {
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">IP Address <RequiredStar /></label>
         <input
           type="text"
-          required
           readOnly={isReadOnly}
           inputMode="decimal"
           autoComplete="off"
           placeholder="192.168.1.100"
           maxLength={15}
           value={formData.ip_address}
-          onChange={(e) =>
-            setFormData({ ...formData, ip_address: formatIpv4Input(e.target.value) })
-          }
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] font-mono text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm read-only:bg-neutral-50"
+          onChange={(e) => {
+            clearFieldError('ip_address');
+            setFormData({ ...formData, ip_address: formatIpv4Input(e.target.value) });
+          }}
+          className={`${fieldInputClass(!!fieldErrors.ip_address)} font-mono`}
         />
       </div>
 
@@ -677,6 +715,7 @@ const AdminPcMasterPage: React.FC = () => {
             value={formData.center_id || user?.center_id || ''}
             onChange={() => {}}
             disabled={true}
+            error={!!fieldErrors.center_id}
             options={centres.map((c) => ({
               label: c.name,
               value: c.id,
@@ -687,6 +726,7 @@ const AdminPcMasterPage: React.FC = () => {
             label="Select Center"
             value={formData.center_id}
             onChange={(val) => handleCenterChange(val)}
+            error={!!fieldErrors.center_id}
             options={centres.map((c) => ({
               label: c.name,
               value: c.id,
@@ -725,7 +765,11 @@ const AdminPcMasterPage: React.FC = () => {
             <CustomMultiSelect
               label="Select Line(s)"
               value={formData.line_id as string[]}
-              onChange={(val) => setFormData({ ...formData, line_id: val })}
+              error={!!fieldErrors.line_id}
+              onChange={(val) => {
+                clearFieldError('line_id');
+                setFormData({ ...formData, line_id: val });
+              }}
               options={availableLineOptions}
             />
             {Array.isArray(formData.line_id) && formData.line_id.length > 0 && (

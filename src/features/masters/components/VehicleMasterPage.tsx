@@ -16,18 +16,21 @@ import { PermissionGate } from '@/components/PermissionGate';
 
 import { DrawerMode } from '@/enum/common.enum';
 import type { ColumnDef } from '@/types/ui.interfaces';
-import type { ApiVehicle, VehicleFormState, VehicleMasterStatus } from '@/types/vehicle.interface';
+import type {
+  ApiVehicle,
+  VehicleFormState,
+  VehicleMasterStatus,
+} from '@/types/vehicle.interface';
 import type { ApiChargeCategory } from '@/types/charge-category.interface';
-
 
 import { masterService } from '@/features/masters/api/masters.api';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { CreateButton } from '@/components/ui/CreateButton';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 import { isValidVin } from '@/utils/validators';
 import { generateVehicleCodePreview } from '@/utils/vehicleCode';
-
 
 const emptyForm = (): VehicleFormState => ({
   name: '',
@@ -39,7 +42,9 @@ const emptyForm = (): VehicleFormState => ({
   status: 'Active',
 });
 
-const categoryLabel = (c: Pick<ApiChargeCategory, 'vehicle_weight' | 'engine_capacity'>) =>
+const categoryLabel = (
+  c: Pick<ApiChargeCategory, 'vehicle_weight' | 'engine_capacity'>
+) =>
   c.engine_capacity ? `${c.vehicle_weight} – ${c.engine_capacity}` : c.vehicle_weight;
 
 function formatCreatedDate(iso: string): string {
@@ -58,6 +63,15 @@ function vehicleToForm(item: ApiVehicle): VehicleFormState {
   };
 }
 
+type VehicleFieldKey = 'name' | 'vin_no' | 'vehicle_type' | 'charge_category_id';
+type VehicleFieldErrors = Partial<Record<VehicleFieldKey, boolean>>;
+
+const fieldInputClass = (error: boolean) =>
+  `w-full px-3.5 py-2.5 border rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none transition-all shadow-sm disabled:bg-neutral-50 ${
+    error
+      ? 'border-red-300 ring-1 ring-red-200 focus:border-red-300 focus:ring-red-200'
+      : 'border-[#d0d5dd] focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400'
+  }`;
 
 const VehicleMasterPage: React.FC = () => {
   const pathname = usePathname();
@@ -69,12 +83,17 @@ const VehicleMasterPage: React.FC = () => {
   const [drawerMode, setDrawerMode] = useState<DrawerMode | null>(null);
   const [selectedItem, setSelectedItem] = useState<ApiVehicle | null>(null);
   const [formData, setFormData] = useState<VehicleFormState>(emptyForm);
+  const [fieldErrors, setFieldErrors] = useState<VehicleFieldErrors>({});
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ApiVehicle | null>(null);
 
   const [showInactiveModal, setShowInactiveModal] = useState(false);
   const [inactiveTarget, setInactiveTarget] = useState<ApiVehicle | null>(null);
+
+  const clearFieldError = (field: VehicleFieldKey) => {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: false } : prev));
+  };
 
   const fetchVehicles = useCallback(async () => {
     setIsLoading(true);
@@ -97,47 +116,76 @@ const VehicleMasterPage: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => { void fetchVehicles(); void fetchCategories() }, [fetchVehicles, fetchCategories]);
-  useEffect(() => { setDrawerMode(null); setSelectedItem(null); setFormData(emptyForm()) }, [pathname]);
+  useEffect(() => {
+    void fetchVehicles();
+    void fetchCategories();
+  }, [fetchVehicles, fetchCategories]);
+  useEffect(() => {
+    setDrawerMode(null);
+    setSelectedItem(null);
+    setFormData(emptyForm());
+    setFieldErrors({});
+  }, [pathname]);
 
-  const closeDrawer = () => { setDrawerMode(null); setSelectedItem(null); setFormData(emptyForm()) };
-  const openCreate = () => { setSelectedItem(null); setFormData(emptyForm()); setDrawerMode(DrawerMode.CREATE) };
-  const openEdit = (item: ApiVehicle) => { setSelectedItem(item); setFormData(vehicleToForm(item)); setDrawerMode(DrawerMode.EDIT) };
-  const openView = (item: ApiVehicle) => { setSelectedItem(item); setFormData(vehicleToForm(item)); setDrawerMode(DrawerMode.VIEW) };
+  const closeDrawer = () => {
+    setDrawerMode(null);
+    setSelectedItem(null);
+    setFormData(emptyForm());
+    setFieldErrors({});
+  };
+  const openCreate = () => {
+    setSelectedItem(null);
+    setFormData(emptyForm());
+    setFieldErrors({});
+    setDrawerMode(DrawerMode.CREATE);
+  };
+  const openEdit = (item: ApiVehicle) => {
+    setSelectedItem(item);
+    setFormData(vehicleToForm(item));
+    setFieldErrors({});
+    setDrawerMode(DrawerMode.EDIT);
+  };
+  const openView = (item: ApiVehicle) => {
+    setSelectedItem(item);
+    setFormData(vehicleToForm(item));
+    setFieldErrors({});
+    setDrawerMode(DrawerMode.VIEW);
+  };
 
   const validateForm = (): boolean => {
-    if (!formData.name.trim()) {
-      toast.error('Vehicle Model is required.');
-      return false;
-    }
-
-    if (!formData.vehicle_type.trim()) {
-      toast.error('Vehicle Type is required.');
-      return false;
-    }
-
-    if (!formData.charge_category_id) {
-      toast.error('Vehicle Category is required.');
-      return false;
-    }
-
+    const errors: VehicleFieldErrors = {};
     const vin = formData.vin_no.trim();
-    if (!vin) {
-      toast.error('VIN No/Chasis No is required.');
+
+    if (!formData.name.trim()) errors.name = true;
+    if (!vin || vin.length !== 17 || !isValidVin(vin)) errors.vin_no = true;
+    if (!formData.vehicle_type.trim()) errors.vehicle_type = true;
+    if (!formData.charge_category_id) errors.charge_category_id = true;
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      if (!formData.name.trim()) {
+        toast.error('Vehicle Model is required.');
+      } else if (!vin) {
+        toast.error('VIN No/Chasis No is required.');
+      } else if (vin.length !== 17 || !isValidVin(vin)) {
+        toast.error(
+          'VIN No/Chasis No must be exactly 17 characters (letters and digits, no I, O, Q).'
+        );
+      } else if (!formData.vehicle_type.trim()) {
+        toast.error('Vehicle Type is required.');
+      } else {
+        toast.error('Vehicle Category is required.');
+      }
       return false;
     }
 
-    if (!isValidVin(vin)) {
-      toast.error('VIN must be a valid 17-character VIN (letters and digits, no I, O, Q).');
-      return false;
-    }
+    setFieldErrors({});
 
     const vinDuplicate = vehicles.find(
-      (v) =>
-        v.vin_no?.toLowerCase() === vin.toLowerCase() &&
-        v.id !== selectedItem?.id
+      (v) => v.vin_no?.toLowerCase() === vin.toLowerCase() && v.id !== selectedItem?.id
     );
     if (vinDuplicate) {
+      setFieldErrors({ vin_no: true });
       toast.error('VIN No/Chasis No must be unique.');
       return false;
     }
@@ -145,11 +193,15 @@ const VehicleMasterPage: React.FC = () => {
     // A vehicle is identified by its type + category (its generated code); block
     // creating another with the same combination.
     const category = categories.find((c) => c.id === formData.charge_category_id);
-    const code = generateVehicleCodePreview(formData.vehicle_type, category?.vehicle_weight);
+    const code = generateVehicleCodePreview(
+      formData.vehicle_type,
+      category?.vehicle_weight
+    );
     const typeDuplicate = vehicles.find(
-      (v) => v.code?.toUpperCase() === code && v.id !== selectedItem?.id,
+      (v) => v.code?.toUpperCase() === code && v.id !== selectedItem?.id
     );
     if (typeDuplicate) {
+      setFieldErrors({ vehicle_type: true, charge_category_id: true });
       toast.error('A vehicle for this type and category already exists.');
       return false;
     }
@@ -250,39 +302,45 @@ const VehicleMasterPage: React.FC = () => {
     }
   };
 
-  const drawerTitle = drawerMode === 'create' ? 'Add Vehicle' : drawerMode === 'edit' ? 'Edit Vehicle' : 'Vehicle Details';
+  const drawerTitle =
+    drawerMode === 'create'
+      ? 'Add Vehicle'
+      : drawerMode === 'edit'
+        ? 'Edit Vehicle'
+        : 'Vehicle Details';
   const isReadOnly = drawerMode === 'view';
   const drawerOpen = drawerMode !== null;
 
-  const drawerFooter = drawerMode === 'view' ? (
-    <div className="flex items-center justify-end w-full">
-      <button
-        type="button"
-        onClick={closeDrawer}
-        className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
-      >
-        Close
-      </button>
-    </div>
-  ) : (
-    <div className="flex items-center justify-end gap-3 w-full">
-      <button
-        type="button"
-        onClick={closeDrawer}
-        className="px-6 py-2 border border-red-500 text-red-500 hover:bg-red-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
-      >
-        Cancel
-      </button>
-      <button
-        type="submit"
-        form="vehicle-master-form"
-        disabled={isSubmitting}
-        className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60"
-      >
-        {isSubmitting ? 'Saving...' : 'Save'}
-      </button>
-    </div>
-  );
+  const drawerFooter =
+    drawerMode === 'view' ? (
+      <div className="flex items-center justify-end w-full">
+        <button
+          type="button"
+          onClick={closeDrawer}
+          className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+    ) : (
+      <div className="flex items-center justify-end gap-3 w-full">
+        <button
+          type="button"
+          onClick={closeDrawer}
+          className="px-6 py-2 border border-red-500 text-red-500 hover:bg-red-50 font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          form="vehicle-master-form"
+          disabled={isSubmitting}
+          className="px-6 py-2 bg-[#1f2937] hover:bg-[#111827] text-white font-semibold text-[13.5px] rounded-lg transition-all cursor-pointer disabled:opacity-60"
+        >
+          {isSubmitting ? 'Saving...' : 'Save'}
+        </button>
+      </div>
+    );
 
   const columns = useMemo<ColumnDef<ApiVehicle>[]>(
     () => [
@@ -291,7 +349,9 @@ const VehicleMasterPage: React.FC = () => {
         header: 'Vehicle Model',
         accessorKey: 'name',
         cell: ({ value }) => (
-          <span className="font-semibold text-gray-900 text-[13.5px]">{String(value)}</span>
+          <span className="font-semibold text-gray-900 text-[13.5px]">
+            {String(value)}
+          </span>
         ),
         enableSorting: true,
       },
@@ -310,14 +370,20 @@ const VehicleMasterPage: React.FC = () => {
         id: 'code',
         header: 'Vehicle Code',
         accessorKey: 'code',
-        cell: ({ value }) => <span className="text-gray-900 font-bold">{String(value)}</span>,
+        cell: ({ value }) => (
+          <span className="text-gray-900 font-bold">{String(value)}</span>
+        ),
         enableSorting: true,
       },
       {
         id: 'vehicle_type',
         header: 'Vehicle Type',
         accessorKey: 'vehicle_type',
-        cell: ({ value }) => <span className="text-gray-700 text-[13.5px]">{value ? String(value) : '—'}</span>,
+        cell: ({ value }) => (
+          <span className="text-gray-700 text-[13.5px]">
+            {value ? String(value) : '—'}
+          </span>
+        ),
         enableSorting: true,
       },
       {
@@ -326,7 +392,11 @@ const VehicleMasterPage: React.FC = () => {
         accessorKey: 'charge_category_id',
         cell: ({ row: item }) => {
           const cat = categories.find((c) => c.id === item.charge_category_id);
-          return <span className="text-gray-700 text-[13.5px]">{cat ? categoryLabel(cat) : '—'}</span>;
+          return (
+            <span className="text-gray-700 text-[13.5px]">
+              {cat ? categoryLabel(cat) : '—'}
+            </span>
+          );
         },
         enableSorting: false,
       },
@@ -378,133 +448,142 @@ const VehicleMasterPage: React.FC = () => {
         ),
       },
     ],
-    [categories],
+    [categories]
   );
 
   const renderFormFields = () => {
-    const selectedCategory = categories.find((c) => c.id === formData.charge_category_id);
-    const previewCode = generateVehicleCodePreview(
-      formData.vehicle_type,
-      selectedCategory?.vehicle_weight,
-    );
     return (
-    <div className="space-y-5">
-      {/* Vehicle Model */}
-      <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
-          Vehicle Model <RequiredStar />
-        </label>
-        <input
-          type="text"
-          required
-          readOnly={isReadOnly}
-          placeholder="e.g. Toyota Camry"
-          value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z0-9\s-_]/g, '') })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
-        />
-      </div>
-
-      {/* Vehicle Code — auto-generated from Vehicle Type + Category (read-only) */}
-      <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
-          Vehicle Code
-          <span className="ml-1.5 text-[11.5px] font-normal text-slate-400">auto-generated</span>
-        </label>
-        <input
-          type="text"
-          readOnly
-          placeholder="Set Vehicle Type + Category below"
-          value={isReadOnly ? formData.code : previewCode}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] font-mono font-semibold text-[#101828] placeholder-[#98a2b3] bg-neutral-50 focus:outline-none shadow-sm"
-        />
-      </div>
-
-      {/* VIN No/Chasis No */}
-      <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
-          VIN No/Chasis No <RequiredStar />
-        </label>
-        <input
-          type="text"
-          required
-          readOnly={isReadOnly}
-          placeholder="17-char Alphanumeric"
-          value={formData.vin_no}
-          onChange={(e) => setFormData({ ...formData, vin_no: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
-        />
-      </div>
-
-      {/* Vehicle Type — free text (sourced from ANPR / ROP / appointment, not a fixed list) */}
-      <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
-          Vehicle Type <RequiredStar />
-        </label>
-        <input
-          type="text"
-          required
-          readOnly={isReadOnly}
-          value={formData.vehicle_type}
-          onChange={(e) => setFormData({ ...formData, vehicle_type: e.target.value.replace(/[^a-zA-Z\s]/g, '') })}
-          placeholder="e.g. sedan, suv, truck"
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] bg-white focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50 read-only:bg-neutral-50"
-        />
-      </div>
-
-      {/* Vehicle Category (Charge Category master) */}
-      <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
-          Vehicle Category <RequiredStar />
-        </label>
-        <select
-          disabled={isReadOnly}
-          value={formData.charge_category_id}
-          onChange={(e) => setFormData({ ...formData, charge_category_id: e.target.value })}
-          className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-white focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
-        >
-          <option value="">Select Vehicle Category</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>{categoryLabel(c)}</option>
-          ))}
-        </select>
-      </div>
-
-      {/* Active Status (Create & Edit modes only) */}
-      {!isReadOnly && (
-        <ToggleSwitch
-          label="Status"
-          checked={formData.status === 'Active'}
-          onChange={(val) =>
-            setFormData((prev) => ({
-              ...prev,
-              status: val ? 'Active' : 'Inactive',
-            }))
-          }
-        />
-      )}
-
-      {drawerMode === 'view' && selectedItem && (
-        <div className="pt-4 space-y-3 border-t border-neutral-100 text-[14px]">
-          <div className="flex justify-between gap-4">
-            <span className="text-gray-400">Record status</span>
-            <VehicleStatusBadge status={selectedItem.status} />
-          </div>
-          <div className="flex justify-between gap-4">
-            <span className="text-gray-400">Record ID</span>
-            <span className="font-mono font-bold text-neutral-800">{selectedItem.id}</span>
-          </div>
-          <div className="flex justify-between gap-4">
-            <span className="text-gray-400">Vehicle ID</span>
-            <span className="font-mono font-semibold text-neutral-800">#{selectedItem.vehicle_id}</span>
-          </div>
-          <div className="flex justify-between gap-4">
-            <span className="text-gray-400">Created</span>
-            <span className="text-neutral-700">{formatCreatedDate(selectedItem.created_at)}</span>
-          </div>
+      <div className="space-y-5">
+        {/* Vehicle Model */}
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+            Vehicle Model <RequiredStar />
+          </label>
+          <input
+            type="text"
+            readOnly={isReadOnly}
+            placeholder="e.g. Toyota Camry"
+            value={formData.name}
+            onChange={(e) => {
+              clearFieldError('name');
+              setFormData({
+                ...formData,
+                name: e.target.value.replace(/[^a-zA-Z0-9\s-_]/g, ''),
+              });
+            }}
+            className={fieldInputClass(!!fieldErrors.name)}
+          />
         </div>
-      )}
-    </div>
+
+        {/* VIN No/Chasis No — mandatory, exactly 17 chars (no I/O/Q) */}
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+            VIN No/Chasis No <RequiredStar />
+          </label>
+          <input
+            type="text"
+            readOnly={isReadOnly}
+            maxLength={17}
+            placeholder="Exactly 17 characters"
+            value={formData.vin_no}
+            onChange={(e) => {
+              clearFieldError('vin_no');
+              setFormData({
+                ...formData,
+                vin_no: e.target.value
+                  .toUpperCase()
+                  .replace(/[^A-HJ-NPR-Z0-9]/g, '')
+                  .slice(0, 17),
+              });
+            }}
+            className={fieldInputClass(!!fieldErrors.vin_no)}
+          />
+        </div>
+
+        {/* Vehicle Type — free text (sourced from ANPR / ROP / appointment, not a fixed list) */}
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+            Vehicle Type <RequiredStar />
+          </label>
+          <input
+            type="text"
+            readOnly={isReadOnly}
+            value={formData.vehicle_type}
+            onChange={(e) => {
+              clearFieldError('vehicle_type');
+              setFormData({
+                ...formData,
+                vehicle_type: e.target.value.replace(/[^a-zA-Z\s]/g, ''),
+              });
+            }}
+            placeholder="e.g. sedan, suv, truck"
+            className={`${fieldInputClass(!!fieldErrors.vehicle_type)} bg-white read-only:bg-neutral-50`}
+          />
+        </div>
+
+        {/* Vehicle Category (Charge Category master) */}
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+            Vehicle Category <RequiredStar />
+          </label>
+          <CustomSelect
+            label="Select Vehicle Category"
+            disabled={isReadOnly}
+            value={formData.charge_category_id}
+            error={!!fieldErrors.charge_category_id}
+            onChange={(val) => {
+              clearFieldError('charge_category_id');
+              setFormData({ ...formData, charge_category_id: val });
+            }}
+            options={categories.map((c) => ({
+              label: categoryLabel(c),
+              value: c.id,
+            }))}
+            buttonClassName="rounded-xl px-3.5 py-2.5"
+          />
+        </div>
+
+        {/* Active Status (Create & Edit modes only) */}
+        {!isReadOnly && (
+          <ToggleSwitch
+            label="Status"
+            checked={formData.status === 'Active'}
+            onChange={(val) =>
+              setFormData((prev) => ({
+                ...prev,
+                status: val ? 'Active' : 'Inactive',
+              }))
+            }
+          />
+        )}
+
+        {drawerMode === 'view' && selectedItem && (
+          <div className="pt-4 space-y-3 border-t border-neutral-100 text-[14px]">
+            <div className="flex justify-between gap-4">
+              <span className="text-gray-400">Record status</span>
+              <VehicleStatusBadge status={selectedItem.status} />
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="text-gray-400">Record ID</span>
+              <span className="font-mono font-bold text-neutral-800">
+                {selectedItem.id}
+              </span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="text-gray-400">Vehicle ID</span>
+              <span className="font-mono font-semibold text-neutral-800">
+                #{selectedItem.vehicle_id}
+              </span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="text-gray-400">Created</span>
+              <span className="text-neutral-700">
+                {formatCreatedDate(selectedItem.created_at)}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
     );
   };
 
@@ -516,7 +595,12 @@ const VehicleMasterPage: React.FC = () => {
         loading={isLoading}
         showColumnVisibility={false}
         searchPlaceholder="Search by"
-        animatedSearchHints={['Vehicle Model', 'Vehicle Code', 'VIN No/Chasis No', 'Status']}
+        animatedSearchHints={[
+          'Vehicle Model',
+          'Vehicle Code',
+          'VIN No/Chasis No',
+          'Status',
+        ]}
         defaultPageSize={10}
         onRowClick={openView}
         rightElement={

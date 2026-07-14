@@ -20,12 +20,13 @@ import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
 
-function CustomSelect({ label, options, value, onChange, disabled }: {
+function CustomSelect({ label, options, value, onChange, disabled, error }: {
   label: string;
   options: { label: string, value: string }[];
   value: string;
   onChange: (val: string) => void;
   disabled?: boolean;
+  error?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -48,7 +49,12 @@ function CustomSelect({ label, options, value, onChange, disabled }: {
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full bg-white border border-[#d0d5dd] text-[#101828] text-sm font-normal rounded-lg px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed"
+        className={cn(
+          'flex items-center justify-between w-full bg-white border text-[#101828] text-sm font-normal rounded-lg px-3.5 py-2.5 hover:bg-neutral-50 transition-all shadow-sm cursor-pointer disabled:bg-neutral-50 disabled:text-neutral-400 disabled:cursor-not-allowed',
+          error
+            ? 'border-red-300 ring-1 ring-red-200'
+            : 'border-[#d0d5dd]',
+        )}
       >
         <span className={cn('truncate', !selectedOption && 'font-normal text-slate-400')}>{selectedOption ? selectedOption.label : label}</span>
         <svg className="w-4 h-4 ml-2 text-gray-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -93,6 +99,15 @@ function CustomSelect({ label, options, value, onChange, disabled }: {
 }
 
 type DrawerMode = 'create' | 'edit' | 'view' | null;
+type LineFieldKey = 'name' | 'code' | 'centre_id';
+type LineFieldErrors = Partial<Record<LineFieldKey, boolean>>;
+
+const fieldInputClass = (error: boolean) =>
+  `w-full px-3.5 py-2.5 border rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none transition-all shadow-sm disabled:bg-neutral-50 ${
+    error
+      ? 'border-red-300 ring-1 ring-red-200 focus:border-red-300 focus:ring-red-200'
+      : 'border-[#d0d5dd] focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400'
+  }`;
 
 const LineMasterPage: React.FC = () => {
   const [lines, setLines] = useState<ApiLine[]>([]);
@@ -117,6 +132,11 @@ const LineMasterPage: React.FC = () => {
     description: '',
     status: 'Active' as 'Active' | 'Inactive',
   });
+  const [fieldErrors, setFieldErrors] = useState<LineFieldErrors>({});
+
+  const clearFieldError = (field: LineFieldKey) => {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: false } : prev));
+  };
 
   // Fetch lines on component mount
   const fetchLines = async () => {
@@ -151,11 +171,12 @@ const LineMasterPage: React.FC = () => {
     setFormData({
       name: '',
       code: '',
-      centre_id: centres[0]?.id || '',
+      centre_id: '',
       display_order: 1,
       description: '',
       status: 'Active',
     });
+    setFieldErrors({});
   };
 
   const closeDrawer = () => {
@@ -179,6 +200,7 @@ const LineMasterPage: React.FC = () => {
       description: item.description || '',
       status: item.status,
     });
+    setFieldErrors({});
     setDrawerMode('edit');
   };
 
@@ -192,24 +214,30 @@ const LineMasterPage: React.FC = () => {
       description: item.description || '',
       status: item.status,
     });
+    setFieldErrors({});
     setDrawerMode('view');
   };
 
-
-
   const validateForm = (): boolean => {
-    if (!formData.name.trim()) {
-      toast.error('Line Name is required.');
+    const errors: LineFieldErrors = {};
+    if (!formData.name.trim()) errors.name = true;
+    if (!formData.code.trim()) errors.code = true;
+    if (!formData.centre_id) errors.centre_id = true;
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      if (!formData.name.trim()) {
+        toast.error('Line Name is required.');
+      } else if (!formData.code.trim()) {
+        toast.error('Line Code is required.');
+      } else {
+        toast.error('Center selection is required.');
+      }
       return false;
     }
-    if (!formData.code.trim()) {
-      toast.error('Line Code is required.');
-      return false;
-    }
-    if (!formData.centre_id) {
-      toast.error('Center selection is required.');
-      return false;
-    }
+
+    setFieldErrors({});
+
     const order = Number(formData.display_order);
     if (isNaN(order) || order <= 0) {
       toast.error('Display Order must be a valid positive number.');
@@ -458,24 +486,28 @@ const LineMasterPage: React.FC = () => {
           <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Name <RequiredStar /></label>
           <input
             type="text"
-            required
             readOnly={isReadOnly}
             placeholder="Enter name"
             value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z0-9\s]/g, '') })}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+            onChange={(e) => {
+              clearFieldError('name');
+              setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z0-9\s]/g, '') });
+            }}
+            className={fieldInputClass(!!fieldErrors.name)}
           />
         </div>
         <div>
           <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Code <RequiredStar /></label>
           <input
             type="text"
-            required
             readOnly={isReadOnly}
             placeholder="Enter code"
             value={formData.code}
-            onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') })}
-            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
+            onChange={(e) => {
+              clearFieldError('code');
+              setFormData({ ...formData, code: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') });
+            }}
+            className={fieldInputClass(!!fieldErrors.code)}
           />
         </div>
       </div>
@@ -486,7 +518,11 @@ const LineMasterPage: React.FC = () => {
           disabled={isReadOnly || isSubmitting || centres.length === 0}
           label="Select center"
           value={formData.centre_id}
-          onChange={(val) => setFormData({ ...formData, centre_id: val })}
+          error={!!fieldErrors.centre_id}
+          onChange={(val) => {
+            clearFieldError('centre_id');
+            setFormData({ ...formData, centre_id: val });
+          }}
           options={(() => {
             const list = centres.map((center) => ({
               label: center.name,
