@@ -14,6 +14,7 @@ import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
 import { ROUTES } from '@/constants/routes';
 import { JobPaymentForm } from '@/features/jobs/components/JobPaymentForm';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { ScanEye } from '@animated-color-icons/lucide-react';
 
 
 
@@ -91,6 +92,30 @@ const JobDetailPage: React.FC = () => {
   ]);
   const [isVisualTestModalOpen, setIsVisualTestModalOpen] = useState(false);
   const [tempVisualTests, setTempVisualTests] = useState(visualTests);
+
+  // IN File Preview State
+  const [isInFilePreviewOpen, setIsInFilePreviewOpen] = useState(false);
+  const [inFileContent, setInFileContent] = useState<string>('');
+  const [previewLoading, setPreviewLoading] = useState(false);
+
+  const handlePreviewInFile = async () => {
+    if (!id) return;
+    setPreviewLoading(true);
+    setIsInFilePreviewOpen(true);
+    try {
+      if (id.startsWith('dummy-')) {
+        setInFileContent("MOCK FILE CONTENT:\nJob ID: 3\nVehicle Type: Sedan\nPlate No: 9876\nLine: 1\nResult: Pass\nTimestamp: 2026-07-13 20:16:41");
+      } else {
+        const content = await jobService.getInFile(id);
+        setInFileContent(content || 'No content found in file.');
+      }
+    } catch {
+      setInFileContent('Failed to load IN file contents from server.');
+      toast.error('Failed to load preview');
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
 
   const openVisualTestModal = () => {
     setTempVisualTests(visualTests);
@@ -285,8 +310,13 @@ const JobDetailPage: React.FC = () => {
       }
 
       // Keep step from URL if valid, otherwise default based on status & payment info
-      const urlStep = parseInt(searchParams.get('step') || '', 10);
-      if (urlStep >= 1 && urlStep <= 4) {
+      let urlStep: number | null = null;
+      if (typeof window !== 'undefined') {
+        const urlParams = new URLSearchParams(window.location.search);
+        urlStep = parseInt(urlParams.get('step') || '', 10);
+      }
+
+      if (urlStep && urlStep >= 1 && urlStep <= 4) {
         setCurrentStep(urlStep as 1 | 2 | 3 | 4);
       } else {
         const isPaid = resolvedPricing ? resolvedPricing.payable === 0 : false;
@@ -307,13 +337,21 @@ const JobDetailPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [searchParams]);
+  }, []);
 
   useEffect(() => {
     if (id) {
       void loadJobDetail(id);
     }
   }, [id, loadJobDetail]);
+
+  // Sync URL changes (e.g. browser back/forward) to state
+  useEffect(() => {
+    const urlStep = parseInt(searchParams.get('step') || '', 10);
+    if (urlStep >= 1 && urlStep <= 4 && urlStep !== currentStep) {
+      setCurrentStep(urlStep as 1 | 2 | 3 | 4);
+    }
+  }, [searchParams, currentStep]);
 
   // Created stage → save customer + driver details onto the customer record,
   // then advance to Invoice Details.
@@ -964,12 +1002,6 @@ const JobDetailPage: React.FC = () => {
 
             {/* Bottom Action Buttons Bar for Step 2 */}
             <div className="flex justify-end gap-3 w-full mt-5">
-              <button
-                onClick={() => toast('Printing invoice...')}
-                className="px-6 py-2.5 border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
-              >
-                Print
-              </button>
               {payableAmount > 0 ? (
                 <button
                   onClick={() => setCurrentStep(3)}
@@ -1016,6 +1048,18 @@ const JobDetailPage: React.FC = () => {
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded-full flex-none ${job.raw.infile_name ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
                       {job.raw.infile_name ? 'Ready' : 'Pending'}
                     </span>
+                    {job.raw.infile_name && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handlePreviewInFile();
+                        }}
+                        className="p-1 hover:bg-gray-100 text-gray-500 hover:text-gray-900 rounded-lg transition-colors flex items-center justify-center cursor-pointer ml-1"
+                        title="Preview"
+                      >
+                        <ScanEye size={20} primaryColor="currentColor" className="flex-none pointer-events-none" />
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -1552,6 +1596,65 @@ const JobDetailPage: React.FC = () => {
                 className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
               >
                 Update Test
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* IN File Preview Modal */}
+      {isInFilePreviewOpen && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center animate-fadeIn">
+          <div className="relative bg-white rounded-2xl p-6 w-full max-w-2xl shadow-2xl flex flex-col gap-5 text-left border border-gray-100 animate-scaleIn">
+            
+            {/* Close Button */}
+            <button
+              onClick={() => setIsInFilePreviewOpen(false)}
+              className="absolute top-5 right-5 p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+              title="Close Dialog"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+
+            {/* Header */}
+            <div>
+              <h2 className="text-lg font-bold text-gray-900">IN File Preview</h2>
+              <p className="text-xs text-gray-500 mt-1">Raw file content preview generated for the inspection machine</p>
+            </div>
+
+            {/* API Endpoint Info */}
+            <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono text-slate-700 flex items-center justify-between">
+              <div>
+                <span className="font-semibold text-slate-900">API Endpoint:</span> <code className="bg-slate-200/60 px-1.5 py-0.5 rounded text-blue-700">GET /jobs/{id}/in-file</code>
+              </div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Frontend Route</span>
+            </div>
+
+            {/* Content Container */}
+            <div className="flex flex-col gap-3 min-h-60 justify-center">
+              {previewLoading ? (
+                <div className="flex flex-col items-center justify-center py-12 gap-3">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-900"></div>
+                  <span className="text-xs text-slate-500 font-semibold">Loading file content...</span>
+                </div>
+              ) : (
+                <pre className="bg-slate-950 text-slate-50 border border-slate-800 rounded-xl p-4 overflow-auto max-h-96 font-mono text-[11px] leading-relaxed text-left whitespace-pre-wrap select-text">
+                  {inFileContent}
+                </pre>
+              )}
+            </div>
+
+            {/* Footer Buttons */}
+            <div className="flex justify-end gap-3 border-t border-gray-100 pt-4 w-full">
+              <button
+                type="button"
+                onClick={() => setIsInFilePreviewOpen(false)}
+                className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
+              >
+                Close Preview
               </button>
             </div>
 

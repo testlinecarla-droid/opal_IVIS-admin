@@ -49,6 +49,11 @@ export const jobService = {
     return unwrapData(response);
   },
 
+  getInFile: async (id: string): Promise<string> => {
+    const response = await axiosInstance.get<ApiEnvelope<string>>(ENDPOINTS.JOBS.IN_FILE(id));
+    return unwrapData(response);
+  },
+
   update: async (id: string, data: UpdateJobPayload): Promise<ApiJob> => {
     const response = await axiosInstance.patch<ApiEnvelope<ApiJob>>(
       ENDPOINTS.JOBS.BY_ID(id),
