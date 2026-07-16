@@ -23,6 +23,11 @@ const LOGIN_BG_URL = staticAssetUrl(loginRightBg);
 
 const RETRY_INTERVAL_MS = 2000;
 const RETRY_TIMEOUT_MS = 2 * 60 * 1000;
+// Repeated actual errors (not the expected "still in progress" wait) are
+// capped separately and much lower — no point silently spinning for the
+// full 2-minute timeout when the same request keeps failing outright.
+const MAX_ERROR_RETRIES = 6;
+const REDIRECT_AFTER_FAILURE_MS = 4000;
 
 function getHttpStatus(err: unknown): number | undefined {
   return err && typeof err === 'object' && 'response' in err
@@ -48,6 +53,9 @@ function isTerminalLoginError(err: unknown): boolean {
 const TIMEOUT_MESSAGE =
   "This is taking longer than expected. Please contact your administrator if this continues.";
 
+const REPEATED_ERROR_MESSAGE =
+  "We're sorry — centre onboarding is running into a repeated error. Please contact your administrator for further setup assistance.";
+
 const LoginPage: React.FC = () => {
   const { refreshSession } = useAuth();
   const [email, setEmail] = useState('');
@@ -65,12 +73,18 @@ const LoginPage: React.FC = () => {
   const [onboardingCentre, setOnboardingCentre] = useState<OnboardingCentreInfo | undefined>(undefined);
   const [syncError, setSyncError] = useState('');
   const [syncResolved, setSyncResolved] = useState(false);
+  const [syncRetryNotice, setSyncRetryNotice] = useState('');
   const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const redirectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastPayloadRef = useRef<LoginPayload | null>(null);
+  // Consecutive actual-error count across the onboarding handshake — reset on
+  // any non-throwing response, capped at MAX_ERROR_RETRIES (see failWithRepeatedErrors).
+  const errorRetryCountRef = useRef(0);
 
   useEffect(() => {
     return () => {
       if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current);
+      if (redirectTimeoutRef.current) clearTimeout(redirectTimeoutRef.current);
     };
   }, []);
 
@@ -78,6 +92,13 @@ const LoginPage: React.FC = () => {
     if (retryTimeoutRef.current) {
       clearTimeout(retryTimeoutRef.current);
       retryTimeoutRef.current = null;
+    }
+  };
+
+  const clearRedirectTimer = () => {
+    if (redirectTimeoutRef.current) {
+      clearTimeout(redirectTimeoutRef.current);
+      redirectTimeoutRef.current = null;
     }
   };
 
@@ -96,6 +117,32 @@ const LoginPage: React.FC = () => {
     setSyncError(TIMEOUT_MESSAGE);
   }, []);
 
+  const resetSyncState = useCallback(() => {
+    clearRetryTimer();
+    clearRedirectTimer();
+    setSyncPhase(null);
+    setSyncResolved(false);
+    setSyncError('');
+    setSyncRetryNotice('');
+    setOnboardingCentre(undefined);
+    setPassword('');
+    lastPayloadRef.current = null;
+    errorRetryCountRef.current = 0;
+  }, []);
+
+  // Same failure kept happening MAX_ERROR_RETRIES times in a row — stop
+  // silently retrying, tell the user plainly, and hand them back to the
+  // plain login form instead of leaving the wizard spinning forever.
+  const failWithRepeatedErrors = useCallback(() => {
+    clearRetryTimer();
+    setSyncPhase('error');
+    setSyncError(REPEATED_ERROR_MESSAGE);
+    setSyncRetryNotice('');
+    redirectTimeoutRef.current = setTimeout(() => {
+      resetSyncState();
+    }, REDIRECT_AFTER_FAILURE_MS);
+  }, [resetSyncState]);
+
   const pollOnboardingRef = useRef<((payload: LoginPayload, startedAt: number) => void) | null>(null);
 
   const pollOnboarding = useCallback(
@@ -105,6 +152,10 @@ const LoginPage: React.FC = () => {
 
         try {
           const result = await authService.login(payload, true);
+          // The request itself succeeded (whatever the status) — the error
+          // streak is over, drop back to the default "still working" copy.
+          errorRetryCountRef.current = 0;
+          setSyncRetryNotice('');
 
           if (result.status === 'SUCCESS') {
             setSyncError('');
@@ -135,14 +186,24 @@ const LoginPage: React.FC = () => {
             setSyncError(resolveLoginErrorMessage(err));
             return;
           }
-          // Transient error mid-sync — keep the loading state alive and
-          // retry quietly instead of interrupting with an error.
+
+          errorRetryCountRef.current += 1;
+          if (errorRetryCountRef.current >= MAX_ERROR_RETRIES) {
+            failWithRepeatedErrors();
+            return;
+          }
+          // Transient error mid-sync — keep the loading state alive, retry
+          // quietly, but let the on-screen copy reflect that something is
+          // being retried rather than looking stuck.
+          setSyncRetryNotice(
+            `Resolving a temporary issue… (attempt ${errorRetryCountRef.current}/${MAX_ERROR_RETRIES})`,
+          );
           if (timedOut) return failWithTimeout();
           pollOnboardingRef.current?.(payload, startedAt);
         }
       }, RETRY_INTERVAL_MS);
     },
-    [failWithTimeout],
+    [failWithTimeout, failWithRepeatedErrors],
   );
 
   useEffect(() => {
@@ -194,6 +255,8 @@ const LoginPage: React.FC = () => {
 
       // ONBOARDING_IN_PROGRESS — another request already confirmed the sync.
       lastPayloadRef.current = payload;
+      errorRetryCountRef.current = 0;
+      setSyncRetryNotice('');
       setOnboardingCentre(undefined);
       setSyncResolved(false);
       setSyncPhase('syncing');
@@ -215,7 +278,9 @@ const LoginPage: React.FC = () => {
       selectedSuperAdminIds,
     };
     lastPayloadRef.current = payload;
+    errorRetryCountRef.current = 0;
     setSyncError('');
+    setSyncRetryNotice('');
     setSyncResolved(false);
     setSyncPhase('syncing');
 
@@ -235,8 +300,17 @@ const LoginPage: React.FC = () => {
         setSyncError(resolveLoginErrorMessage(err));
         return;
       }
+
+      errorRetryCountRef.current += 1;
+      if (errorRetryCountRef.current >= MAX_ERROR_RETRIES) {
+        failWithRepeatedErrors();
+        return;
+      }
       // Transient failure on the confirm call itself — keep the loading
       // state alive and retry quietly rather than failing outright.
+      setSyncRetryNotice(
+        `Resolving a temporary issue… (attempt ${errorRetryCountRef.current}/${MAX_ERROR_RETRIES})`,
+      );
       pollOnboarding(payload, Date.now());
     }
   };
@@ -247,20 +321,17 @@ const LoginPage: React.FC = () => {
       setSyncPhase(null);
       return;
     }
+    clearRedirectTimer();
+    errorRetryCountRef.current = 0;
     setSyncError('');
+    setSyncRetryNotice('');
     setSyncResolved(false);
     setSyncPhase('syncing');
     pollOnboarding(payload, Date.now());
   };
 
   const handleCancelSync = () => {
-    clearRetryTimer();
-    setSyncPhase(null);
-    setSyncResolved(false);
-    setSyncError('');
-    setOnboardingCentre(undefined);
-    setPassword('');
-    lastPayloadRef.current = null;
+    resetSyncState();
   };
 
   return (
@@ -406,6 +477,7 @@ const LoginPage: React.FC = () => {
         phase={syncPhase ?? 'confirm'}
         centre={onboardingCentre}
         errorMessage={syncError}
+        statusNotice={syncRetryNotice}
         syncResolved={syncResolved}
         onConfirm={handleConfirmOnboarding}
         onRetry={handleRetrySync}

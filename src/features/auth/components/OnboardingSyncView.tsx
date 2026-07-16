@@ -17,6 +17,10 @@ interface OnboardingSyncViewProps {
   phase: OnboardingSyncPhase;
   centre?: OnboardingCentreInfo;
   errorMessage?: string;
+  /** Transient status line shown mid-sync (e.g. "retrying after an error") —
+   * replaces the default subtitle so the user sees something is actively
+   * being retried instead of a wizard that looks stuck. */
+  statusNotice?: string;
   /** Set true once the real API call has actually resolved successfully. */
   syncResolved?: boolean;
   onConfirm: (selectedSuperAdminIds: string[]) => void;
@@ -176,6 +180,7 @@ export const OnboardingSyncView: React.FC<OnboardingSyncViewProps> = ({
   phase,
   centre,
   errorMessage,
+  statusNotice,
   syncResolved = false,
   onConfirm,
   onRetry,
@@ -385,8 +390,13 @@ export const OnboardingSyncView: React.FC<OnboardingSyncViewProps> = ({
               <h1 className="mb-1.5 text-[20px] font-bold leading-[1.3] text-[#0F172A]">
                 Configuring {centre?.name ?? 'this device'}
               </h1>
-              <p className="text-sm leading-relaxed text-[#64748B]">
-                Registering device node, configuring local registers, and caching roles.
+              <p
+                className={cn(
+                  'text-sm leading-relaxed',
+                  statusNotice ? 'font-medium text-[#B54708]' : 'text-[#64748B]',
+                )}
+              >
+                {statusNotice || 'Registering device node, configuring local registers, and caching roles.'}
               </p>
             </div>
 

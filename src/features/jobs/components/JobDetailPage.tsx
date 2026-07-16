@@ -110,9 +110,10 @@ const JobDetailPage: React.FC = () => {
         const content = await jobService.getInFile(id);
         setInFileContent(content || 'No content found in file.');
       }
-    } catch {
-      setInFileContent('Failed to load IN file contents from server.');
-      toast.error('Failed to load preview');
+    } catch (err) {
+      const message = getApiErrorMessage(err, 'Failed to load IN file contents from server.');
+      setInFileContent(message);
+      toast.error(message);
     } finally {
       setPreviewLoading(false);
     }
@@ -1650,14 +1651,6 @@ const JobDetailPage: React.FC = () => {
             <div>
               <h2 className="text-lg font-bold text-gray-900">IN File Preview</h2>
               <p className="text-xs text-gray-500 mt-1">Raw file content preview generated for the inspection machine</p>
-            </div>
-
-            {/* API Endpoint Info */}
-            <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono text-slate-700 flex items-center justify-between">
-              <div>
-                <span className="font-semibold text-slate-900">API Endpoint:</span> <code className="bg-slate-200/60 px-1.5 py-0.5 rounded text-blue-700">GET /jobs/{id}/in-file</code>
-              </div>
-              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Frontend Route</span>
             </div>
 
             {/* Content Container */}
