@@ -109,6 +109,7 @@ export const ENDPOINTS = {
     BASE: '/jobs',
     BY_ID: (id: string) => `/jobs/${id}`,
     IMAGES: (id: string) => `/jobs/${id}/images`,
+    IMAGE_BY_ID: (id: string, imageId: string) => `/jobs/${id}/images/${imageId}`,
     FROM_APPOINTMENT: (appointmentId: string) => `/jobs/from-appointment/${appointmentId}`,
     PRICING: (id: string) => `/jobs/${id}/pricing`,
     START: (id: string) => `/jobs/${id}/start`,

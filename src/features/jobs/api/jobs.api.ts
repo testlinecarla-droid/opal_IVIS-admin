@@ -4,6 +4,7 @@ import { unwrapData, unwrapPaginated } from '@/lib/apiResponse';
 import type { ApiEnvelope, PaginatedResult } from '@/types/api.types';
 import type {
   ApiJob,
+  ApiJobImage,
   JobListParams,
   JobPricing,
   UpdateJobPayload,
@@ -52,6 +53,26 @@ export const jobService = {
   getInFile: async (id: string): Promise<string> => {
     const response = await axiosInstance.get<ApiEnvelope<string>>(ENDPOINTS.JOBS.IN_FILE(id));
     return unwrapData(response);
+  },
+
+  uploadImage: async (
+    id: string,
+    file: File,
+    source: 'UPLOAD' | 'CAPTURE',
+  ): Promise<ApiJobImage> => {
+    const formData = new FormData();
+    formData.append('image', file, file.name);
+    formData.append('source', source);
+    const response = await axiosInstance.post<ApiEnvelope<ApiJobImage>>(
+      ENDPOINTS.JOBS.IMAGES(id),
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    );
+    return unwrapData(response);
+  },
+
+  deleteImage: async (id: string, imageId: string): Promise<void> => {
+    await axiosInstance.delete(ENDPOINTS.JOBS.IMAGE_BY_ID(id, imageId));
   },
 
   update: async (id: string, data: UpdateJobPayload): Promise<ApiJob> => {

@@ -5,6 +5,14 @@ export type JobStatus =
   | 'In Progress'
   | 'Completed';
 
+export interface ApiJobImage {
+  id: string;
+  job_id: string;
+  image_url: string;
+  source: 'UPLOAD' | 'CAPTURE';
+  created_at: string;
+}
+
 export interface ApiJob {
   id: string;
   job_id: number;
@@ -59,8 +67,11 @@ export interface ApiJob {
   anprCapture?: {
     id: string;
     plate_number?: string;
+    image_url?: string;
+    scene_image_url?: string;
     currentRopVerification?: { id: string; fetch_status?: string };
   };
+  images?: ApiJobImage[];
 }
 
 export interface CreateJobPayload {
