@@ -98,6 +98,7 @@ export function toUpdateRolePayload(form: RoleFormData): UpdateRolePayload {
     // Global role → no centres; centre role → the picked centres. Backend
     // ignores this for centre-scoped actors (locked to their own centre).
     center_ids: form.access_scope === 'centre' ? form.center_ids : [],
+    access: form.access,
   };
 }
 

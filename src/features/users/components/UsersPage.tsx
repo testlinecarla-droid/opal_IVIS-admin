@@ -786,7 +786,6 @@ const UsersPage: React.FC = () => {
     const ok = await rolesHook.updateRole(
       roleToEdit.id,
       roleFormData,
-      roleToEdit.permissionId,
     );
     if (ok) {
       setShowEditRoleModal(false);

@@ -307,22 +307,26 @@ export function resolveFlatPermissionsFromMatrix(matrix: RoleAccessMatrix): stri
   for (const mod of FLAT_MODULES) {
     const flags = matrix[mod];
     const map   = MODULE_PERMISSION_MAP[mod] as FlatModulePermissionMap;
+    if (!flags || !map) continue;
     if (flags.view)   map.view.forEach((k) => resolved.add(k));
     if (flags.create) map.create.forEach((k) => resolved.add(k));
     if (flags.edit)   map.edit.forEach((k) => resolved.add(k));
   }
 
   for (const mod of SUBMODULE_MODULES) {
-    const modFlags = matrix[mod] as ModuleWithSubmodules<string>;
-    if (!modFlags.view) continue;
+    const modFlags = matrix[mod] as ModuleWithSubmodules<string> | undefined;
+    if (!modFlags?.view) continue;
 
     const entry = MODULE_PERMISSION_MAP[mod] as SubmodulePermissionMap;
+    if (!entry?.submodules) continue;
     if (modFlags.create) entry.create.forEach((k) => resolved.add(k));
     if (modFlags.edit)   entry.edit.forEach((k) => resolved.add(k));
 
     for (const sub of Object.keys(entry.submodules)) {
-      const sf = modFlags.submodules[sub];
+      // Persisted / partial matrices may omit newer submodule keys.
+      const sf = modFlags.submodules?.[sub];
       const sm = entry.submodules[sub];
+      if (!sf || !sm) continue;
       if (sf.view)   sm.view.forEach((k) => resolved.add(k));
       if (sf.create) sm.create.forEach((k) => resolved.add(k));
       if (sf.edit)   sm.edit.forEach((k) => resolved.add(k));

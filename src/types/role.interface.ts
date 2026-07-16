@@ -1,4 +1,5 @@
 import type { RoleAccessMatrix } from '../constants/roleAccessMatrix';
+import type { RoleAccessMatrix } from '../constants/roleAccessMatrix';
 import type { ApiPermissionProfile } from './permission-profile.interface';
 
 /** Data-access scope of a role: all centres vs a single centre. */
@@ -44,6 +45,8 @@ export interface UpdateRolePayload {
   is_center_admin?: boolean;
   center_ids?: string[];
   created_by?: string;
+  /** Permission grid; backend updates the linked profile and records it on the Role audit log. */
+  access?: RoleAccessMatrix;
 }
 
 export interface RoleListParams {

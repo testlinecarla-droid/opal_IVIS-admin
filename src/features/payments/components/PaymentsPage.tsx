@@ -103,11 +103,7 @@ const PaymentsPage: React.FC = () => {
   const handleOpenDrawer = () => {
     setPaymentForm({
       ...emptyPaymentForm(),
-      customerName: intake.customerName ?? '',
-      vehicleNumber: intake.plateNumber ?? '',
       paymentMode: paymentModeOptions[0] ?? 'Cash',
-      customerId: intake.customerId ?? undefined,
-      vehicleRecordId: intake.vehicleRecordId ?? undefined,
     });
     setShowNewDrawer(true);
   };
@@ -130,8 +126,8 @@ const PaymentsPage: React.FC = () => {
       return;
     }
 
-    let customerId = paymentForm.customerId || intake.customerId;
-    let vehicleRecordId = paymentForm.vehicleRecordId || intake.vehicleRecordId;
+    let customerId = paymentForm.customerId;
+    let vehicleRecordId = paymentForm.vehicleRecordId;
 
     if (!customerId || !vehicleRecordId) {
       try {

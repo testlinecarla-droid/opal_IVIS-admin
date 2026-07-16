@@ -8,7 +8,6 @@ import { useDebounce } from '@/hooks/useDebounce';
 import {
   toRoleListItem,
   toCreatePermissionProfilePayload,
-  toUpdatePermissionProfilePayload,
   toCreateRolePayload,
   toUpdateRolePayload,
 } from '../mappers';
@@ -59,16 +58,10 @@ export function useRoles() {
     mutationFn: async ({
       id,
       form,
-      permissionId,
     }: {
       id: string;
       form: RoleFormData;
-      permissionId: string;
     }) => {
-      await permissionProfileService.update(
-        permissionId,
-        toUpdatePermissionProfilePayload(form),
-      );
       await roleService.update(id, toUpdateRolePayload(form));
     },
     onSuccess: () => {
@@ -111,11 +104,10 @@ export function useRoles() {
   const updateRole = async (
     id: string,
     form: RoleFormData,
-    permissionId: string,
   ): Promise<boolean> => {
     setMutationError(null);
     try {
-      await updateMutation.mutateAsync({ id, form, permissionId });
+      await updateMutation.mutateAsync({ id, form });
       return true;
     } catch {
       return false;

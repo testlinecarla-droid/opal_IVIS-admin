@@ -41,7 +41,42 @@ export const anprCaptureService = {
     return unwrapData(response);
   },
 
-  validate: async (id: string, data?: UpdateAnprCapturePayload): Promise<ApiAnprCapture> => {
+  validate: async (
+    id: string,
+    data?: UpdateAnprCapturePayload,
+    media?: {
+      plate?: File | null;
+      scene?: File | null;
+      removePlate?: boolean;
+      removeScene?: boolean;
+    },
+  ): Promise<ApiAnprCapture> => {
+    const hasMedia =
+      media != null &&
+      (media.plate ||
+        media.scene ||
+        media.removePlate ||
+        media.removeScene);
+
+    if (hasMedia) {
+      const formData = new FormData();
+      formData.append('payload', JSON.stringify(data ?? {}));
+      if (media!.plate) formData.append('plate', media!.plate, media!.plate.name);
+      if (media!.scene) formData.append('scene', media!.scene, media!.scene.name);
+      const response = await axiosInstance.patch<ApiEnvelope<ApiAnprCapture>>(
+        ENDPOINTS.ANPR_CAPTURES.VALIDATE(id),
+        formData,
+        {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          params: {
+            ...(media!.removePlate ? { removePlate: true } : {}),
+            ...(media!.removeScene ? { removeScene: true } : {}),
+          },
+        },
+      );
+      return unwrapData(response);
+    }
+
     const response = await axiosInstance.patch<ApiEnvelope<ApiAnprCapture>>(
       ENDPOINTS.ANPR_CAPTURES.VALIDATE(id),
       data ?? {},
@@ -56,6 +91,7 @@ export const anprCaptureService = {
   uploadImages: async (
     id: string,
     images: { plate?: File | null; scene?: File | null },
+    options?: { skipAudit?: boolean },
   ): Promise<ApiAnprCapture> => {
     const formData = new FormData();
     if (images.plate) formData.append('plate', images.plate, images.plate.name);
@@ -63,7 +99,26 @@ export const anprCaptureService = {
     const response = await axiosInstance.post<ApiEnvelope<ApiAnprCapture>>(
       ENDPOINTS.ANPR_CAPTURES.IMAGES(id),
       formData,
-      { headers: { 'Content-Type': 'multipart/form-data' } },
+      {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        params: options?.skipAudit ? { skipAudit: true } : undefined,
+      },
+    );
+    return unwrapData(response);
+  },
+
+  removeImages: async (
+    id: string,
+    targets: { plate?: boolean; scene?: boolean },
+  ): Promise<ApiAnprCapture> => {
+    const response = await axiosInstance.delete<ApiEnvelope<ApiAnprCapture>>(
+      ENDPOINTS.ANPR_CAPTURES.IMAGES(id),
+      {
+        params: {
+          ...(targets.plate ? { plate: true } : {}),
+          ...(targets.scene ? { scene: true } : {}),
+        },
+      },
     );
     return unwrapData(response);
   },
