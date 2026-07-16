@@ -5,10 +5,11 @@ export interface ApiCharge {
   centre?: { id: string; name: string; code: string };
   vehicle_type: string;
   charge_category_id?: string;
-  chargeCategory?: { id: string; category_id: number; vehicle_weight: string; engine_capacity: string; fees: number };
+  chargeCategory?: { id: string; category_id: number; vehicle_weight: string; engine_capacity: string };
   category?: string;
   center_charges: number;
   rop_charges: number;
+  category_charges: number;
   vat_percent: number;
   grand_total: number;
   validate_to: string;
@@ -26,6 +27,7 @@ export interface CreateChargePayload {
   category?: string;
   center_charges: number;
   rop_charges: number;
+  category_charges: number;
   vat_percent: number;
   validate_to: string;
   status?: 'Active' | 'Inactive';
@@ -39,6 +41,7 @@ export interface UpdateChargePayload {
   category?: string;
   center_charges?: number;
   rop_charges?: number;
+  category_charges?: number;
   vat_percent?: number;
   validate_to?: string;
   status?: 'Active' | 'Inactive';

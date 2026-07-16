@@ -124,14 +124,14 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
     setIsSubmitting(true);
     setError(null);
     try {
-      await appointmentService.convertToJob(appointmentId);
+      const job = await appointmentService.convertToJob(appointmentId);
       await fetchList();
-      return true;
+      return job;
     } catch (err) {
       const msg = getApiErrorMessage(err, 'Failed to convert appointment to a job');
       setError(msg);
       toast.error(msg);
-      return false;
+      return null;
     } finally {
       setIsSubmitting(false);
     }

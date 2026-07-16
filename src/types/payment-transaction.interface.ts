@@ -19,7 +19,7 @@ export interface ApiPaymentTransaction {
   pay_date?: string | null;
   created_at: string;
   updated_at?: string;
-  customer?: { id: string; name: string; phone?: string };
+  customer?: { id: string; owner_name: string; owner_phone_number?: string };
   vehicleRecord?: { id: string; plate_number?: string };
   appointment?: { id: string; appointment_id?: number };
   paymentType?: { id: string; name: string; code?: string };

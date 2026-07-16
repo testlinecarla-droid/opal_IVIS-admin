@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { ROUTES } from '@/constants/routes';
 import { useAppointments } from '../hooks/useAppointments';
 import type { AppointmentListRow } from '../types';
 import { MONTH_NAMES } from '@/constants/appointments';
@@ -20,6 +22,7 @@ import {
 type BookingTypeFilter = 'All' | 'Walk-in' | 'Online';
 
 const AppointmentsPage: React.FC = () => {
+  const router = useRouter();
   const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
 
   const [bookingTypeFilter, setBookingTypeFilter] = useState<BookingTypeFilter>('All');
@@ -203,14 +206,15 @@ const AppointmentsPage: React.FC = () => {
         }}
         onConfirm={async () => {
           if (convertTarget) {
-            const success = await appointmentsApi.convertToJob(convertTarget.id);
-            if (success) {
+            const job = await appointmentsApi.convertToJob(convertTarget.id);
+            setShowConvertModal(false);
+            setConvertTarget(null);
+            if (job) {
               toast.success('Job created from appointment.');
+              router.push(ROUTES.JOB_DETAIL.replace(':id', job.id));
             } else {
               toast.error(appointmentsApi.error || 'Failed to convert appointment to a job.');
             }
-            setShowConvertModal(false);
-            setConvertTarget(null);
           }
         }}
         title="Convert to Job"

@@ -1,16 +1,21 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { jobService } from '@/features/jobs/api/jobs.api';
 import { customerTransactionService } from '@/features/customers/api/customers.api';
 import { masterService } from '@/features/masters/api/masters.api';
 import type { ApiCharge } from '@/types/charge.interface';
+import type { ApiLine } from '@/types/line.interface';
 import type { JobPricing } from '@/types/job.interface';
 import { toJobDetailView } from '../mappers';
 import type { JobDetailView } from '../types';
+import { queryKeys } from '@/lib/queryKeys';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
+import { formatDateOnly } from '@/utils/format';
+import { getUser } from '@/utils/storage';
 import { ROUTES } from '@/constants/routes';
 import { JobPaymentForm } from '@/features/jobs/components/JobPaymentForm';
 import { JobImagesSection } from '@/features/jobs/components/JobImagesSection';
@@ -34,9 +39,20 @@ const JobDetailPage: React.FC = () => {
 
   const [job, setJob] = useState<JobDetailView | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const user = useMemo(() => getUser(), []);
+  const isGlobalActor = useMemo(() => user?.access_scope === 'global', [user]);
+
   const searchParams = useSearchParams();
+  // Which job-list tab the user came from (see JobManagementPage's row click) —
+  // preserved through the step ?step= param so the back button restores it
+  // instead of always landing on the default "Job Queue" tab.
+  const fromTab = searchParams.get('from');
+  const backToListPath = fromTab
+    ? `${ROUTES.JOB_MANAGEMENT}?tab=${encodeURIComponent(fromTab)}`
+    : ROUTES.JOB_MANAGEMENT;
   const initialStepFromUrl = parseInt(searchParams.get('step') || '1', 10);
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(
     (initialStepFromUrl >= 1 && initialStepFromUrl <= 4) ? (initialStepFromUrl as 1 | 2 | 3 | 4) : 1
@@ -82,6 +98,46 @@ const JobDetailPage: React.FC = () => {
   const [selectedCategoryChargeId, setSelectedCategoryChargeId] = useState('');
   const [chargesList, setChargesList] = useState<ApiCharge[]>([]);
   const [pricing, setPricing] = useState<JobPricing | null>(null);
+
+  // Line editing (Job Info card) — centre stays fixed, only the line can change.
+  const [isEditingLine, setIsEditingLine] = useState(false);
+  const [linesForCentre, setLinesForCentre] = useState<ApiLine[]>([]);
+  const [selectedLineId, setSelectedLineId] = useState('');
+  const [isSavingLine, setIsSavingLine] = useState(false);
+
+  const handleOpenLineEdit = async () => {
+    const centreId = job?.raw.centre_id ?? job?.raw.center?.id;
+    if (!centreId) {
+      toast.error('This job has no centre assigned — cannot change the line.');
+      return;
+    }
+    setSelectedLineId(job?.raw.line_id ?? '');
+    setIsEditingLine(true);
+    try {
+      const result = await masterService.lines.getAll({ nonPaginated: true, centre_id: centreId });
+      setLinesForCentre(result.data);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to load lines for this centre'));
+    }
+  };
+
+  const handleSaveLine = async () => {
+    if (!id || !selectedLineId || selectedLineId === job?.raw.line_id) {
+      setIsEditingLine(false);
+      return;
+    }
+    setIsSavingLine(true);
+    try {
+      await jobService.update(id, { line_id: selectedLineId });
+      toast.success('Line updated successfully');
+      setIsEditingLine(false);
+      await loadJobDetail(id, { silent: true });
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to update line'));
+    } finally {
+      setIsSavingLine(false);
+    }
+  };
 
   const [visualTests, setVisualTests] = useState([
     { id: 'brake', label: 'Brake System', value: 'Safety', status: 'Pending' },
@@ -256,13 +312,17 @@ const JobDetailPage: React.FC = () => {
 
   // Advance / Payment Info tables — real data (advance from the payment API,
   // payments list not fetched on this screen → empty until added).
+  // pay_date isn't returned by the payment API for these preview rows, so we
+  // show today's date rather than a blank dash.
+  const todayDisplay = useMemo(() => formatDateOnly(new Date().toISOString()), []);
+
   const advanceRows = useMemo<PaymentRow[]>(() => {
     if (!advanceAmount) return [];
     const advVat = (advanceAmount * vatPercent) / (100 + vatPercent);
     return [
       {
         paymentId: '—',
-        payDate: '—',
+        payDate: todayDisplay,
         paymentType: '—',
         charges: (advanceAmount - advVat).toFixed(3),
         vat: advVat.toFixed(3),
@@ -279,14 +339,14 @@ const JobDetailPage: React.FC = () => {
     return [
       {
         paymentId: nextPaymentId ? `#${nextPaymentId}` : '—',
-        payDate: '—',
+        payDate: todayDisplay,
         paymentType: isWalkIn ? 'Walk-in' : '—',
         charges: baseCharges.toFixed(3),
         vat: vatVal.toFixed(3),
         grandTotal: grandTotal.toFixed(3),
       },
     ];
-  }, [chargeMissing, grandTotal, centerCharges, ropCharges, nextPaymentId, isWalkIn]);
+  }, [chargeMissing, grandTotal, centerCharges, ropCharges, nextPaymentId, isWalkIn, todayDisplay]);
 
   // Created stage requires customer + driver details before advancing.
   const createdComplete =
@@ -296,8 +356,13 @@ const JobDetailPage: React.FC = () => {
     driverContact.trim().length > 0 &&
     mulkiyaState.trim().length > 0;
 
-  const loadJobDetail = useCallback(async (jobId: string) => {
-    setLoading(true);
+  const loadJobDetail = useCallback(async (jobId: string, options?: { silent?: boolean }): Promise<boolean> => {
+    const silent = options?.silent ?? false;
+    if (silent) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     try {
       const data = await jobService.getById(jobId);
@@ -327,33 +392,53 @@ const JobDetailPage: React.FC = () => {
         }
       }
 
-      // Keep step from URL if valid, otherwise default based on status & payment info
-      let urlStep: number | null = null;
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        urlStep = parseInt(urlParams.get('step') || '', 10);
-      }
+      // Silent refresh (e.g. the Refresh button, or after an image upload) only
+      // updates the data on the step the user is already viewing — it never
+      // re-derives/jumps the step, unlike the initial load.
+      if (!silent) {
+        // Keep step from URL if valid, otherwise default based on status & payment info
+        let urlStep: number | null = null;
+        if (typeof window !== 'undefined') {
+          const urlParams = new URLSearchParams(window.location.search);
+          urlStep = parseInt(urlParams.get('step') || '', 10);
+        }
 
-      if (urlStep && urlStep >= 1 && urlStep <= 4) {
-        setCurrentStep(urlStep as 1 | 2 | 3 | 4);
-      } else {
-        const isPaid = resolvedPricing ? resolvedPricing.payable === 0 : false;
-        if (data.status === 'Completed') {
-          setCurrentStep(4);
-        } else if (data.status === 'In Progress') {
-          if (isPaid) {
-            setCurrentStep(4);
-          } else {
-            setCurrentStep(3);
-          }
+        if (urlStep && urlStep >= 1 && urlStep <= 4) {
+          setCurrentStep(urlStep as 1 | 2 | 3 | 4);
         } else {
-          setCurrentStep(1);
+          // Whether the job has actually been started (Start Test clicked) is
+          // what decides Payment vs. Test & Submit — not the payable amount,
+          // which can still show > 0 after a full payment due to pricing
+          // recalculation quirks and wrongly bounce a started job back to Payment.
+          const isStarted = Boolean(data.started_at || data.infile_name);
+          if (data.status === 'Completed') {
+            setCurrentStep(4);
+          } else if (data.status === 'In Progress') {
+            if (isStarted) {
+              setCurrentStep(4);
+            } else {
+              setCurrentStep(3);
+            }
+          } else {
+            setCurrentStep(1);
+          }
         }
       }
+      return true;
     } catch (err) {
-      setError(getLoadApiErrorMessage(err, 'Failed to load job details'));
+      const message = getLoadApiErrorMessage(err, 'Failed to load job details');
+      if (silent) {
+        toast.error(message);
+      } else {
+        setError(message);
+      }
+      return false;
     } finally {
-      setLoading(false);
+      if (silent) {
+        setRefreshing(false);
+      } else {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -362,6 +447,23 @@ const JobDetailPage: React.FC = () => {
       void loadJobDetail(id);
     }
   }, [id, loadJobDetail]);
+
+  // Background refresh — silently re-fetches this job every 30s so the page
+  // stays current (e.g. an OUT file landing, a payment posting elsewhere)
+  // without a visible loading state. Reuses the same silent path as the
+  // manual "Refresh now" button; the query itself is only a 30s trigger, the
+  // actual state updates still go through loadJobDetail.
+  useQuery({
+    queryKey: id ? queryKeys.jobs.detail(id) : ['jobs', 'detail', 'disabled'],
+    queryFn: async () => {
+      if (id) await loadJobDetail(id, { silent: true });
+      return null;
+    },
+    enabled: !!id,
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: false,
+  });
 
   // Sync URL changes (e.g. browser back/forward) to state
   useEffect(() => {
@@ -527,7 +629,7 @@ const JobDetailPage: React.FC = () => {
       <div className="flex flex-col items-center justify-center min-h-100 text-gray-900 gap-4" style={{ marginLeft: '20px', marginRight: '20px' }}>
         <p className="text-red-500 font-semibold">{error?.trim() || 'Job not found'}</p>
         <button
-          onClick={() => navigate(ROUTES.JOB_MANAGEMENT)}
+          onClick={() => navigate(backToListPath)}
           className="px-4 py-2 bg-gray-950 text-white rounded-lg text-sm font-semibold hover:bg-gray-800 transition-colors"
         >
           Back to Job Management
@@ -592,7 +694,7 @@ const JobDetailPage: React.FC = () => {
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-3.5">
           <button
-            onClick={() => navigate(ROUTES.JOB_MANAGEMENT)}
+            onClick={() => navigate(backToListPath)}
             className="p-2.5 flex items-center justify-center rounded-xl bg-white border border-neutral-200 text-[#475467] hover:text-[#101828] hover:bg-neutral-50 active:bg-neutral-100 transition-all cursor-pointer shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
             title="Back to Job Management"
           >
@@ -699,11 +801,16 @@ const JobDetailPage: React.FC = () => {
         {currentStep === 4 && (
           <div className="flex items-center gap-3">
             <button
-              onClick={() => window.location.reload()}
-              className="group flex items-center gap-2 px-4 py-2 bg-white border border-[#d0d5dd] hover:bg-neutral-50 text-[#344054] rounded-lg text-sm font-semibold transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] cursor-pointer"
+              onClick={() =>
+                void loadJobDetail(id, { silent: true }).then((success) => {
+                  if (success) toast.success('Job details refreshed successfully');
+                })
+              }
+              disabled={refreshing}
+              className="group flex items-center gap-2 px-4 py-2 bg-white border border-[#d0d5dd] hover:bg-neutral-50 text-[#344054] rounded-lg text-sm font-semibold transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <svg
-                className="w-4 h-4 text-slate-500 group-hover:rotate-180 transition-transform duration-500 ease-out"
+                className={`w-4 h-4 text-slate-500 transition-transform duration-500 ease-out ${refreshing ? 'animate-spin' : 'group-hover:rotate-180'}`}
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2.2"
@@ -711,7 +818,7 @@ const JobDetailPage: React.FC = () => {
               >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
               </svg>
-              <span>Refresh now</span>
+              <span>{refreshing ? 'Refreshing...' : 'Refresh now'}</span>
             </button>
           </div>
         )}
@@ -720,19 +827,6 @@ const JobDetailPage: React.FC = () => {
       {/* Customer Details Table Group (Only visible in Step 1) */}
       {currentStep === 1 && (
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden flex flex-col text-left mb-4">
-          <div className="flex justify-between items-center px-5 py-3.5 border-b border-gray-100 bg-[#F9FAFB]">
-            <h3 className="text-sm font-semibold text-gray-900">Customer Details</h3>
-            <button
-              type="button"
-              onClick={handleOpenEditModal}
-              className="px-3.5 py-1.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-xs font-semibold transition-colors cursor-pointer shadow-sm flex items-center gap-1.5"
-            >
-              <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.83 19.992a.75.75 0 01-.328.216l-3.58 1.074a.075.075 0 01-.093-.093l1.074-3.58a.75.75 0 01.216-.328L16.863 4.487zm0 0L19.5 7.125" />
-              </svg>
-              Edit
-            </button>
-          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left" style={{ borderCollapse: 'collapse' }}>
               <thead>
@@ -742,6 +836,7 @@ const JobDetailPage: React.FC = () => {
                   <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 tracking-wider">Driver Name</th>
                   <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 tracking-wider">Driver Phone</th>
                   <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 tracking-wider">Mulkiya ID</th>
+                  <th className="px-5 py-3 text-[10px] font-semibold text-gray-500 tracking-wider text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -751,6 +846,18 @@ const JobDetailPage: React.FC = () => {
                   <td className="px-5 py-4 font-semibold text-gray-900" style={{ fontSize: '16px' }}>{driverName || '—'}</td>
                   <td className="px-5 py-4 font-semibold text-gray-900" style={{ fontSize: '16px' }}>{driverContact || '—'}</td>
                   <td className="px-5 py-4 font-semibold text-gray-900" style={{ fontSize: '16px' }}>{mulkiyaId || '—'}</td>
+                  <td className="px-5 py-4 text-right">
+                    <button
+                      type="button"
+                      onClick={handleOpenEditModal}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-xs font-semibold transition-colors cursor-pointer shadow-sm"
+                    >
+                      <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.83 19.992a.75.75 0 01-.328.216l-3.58 1.074a.075.075 0 01-.093-.093l1.074-3.58a.75.75 0 01.216-.328L16.863 4.487zm0 0L19.5 7.125" />
+                      </svg>
+                      Edit
+                    </button>
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -779,8 +886,54 @@ const JobDetailPage: React.FC = () => {
                     <span className="text-gray-900 font-semibold">{job.status}</span>
                   </div>
                   <div className="px-5 py-3 flex justify-between items-center text-sm">
-                    <span className="text-gray-500 font-medium">Source</span>
+                    <span className="text-gray-500 font-medium">Center Name</span>
                     <span className="text-gray-900 font-semibold">{job.center}</span>
+                  </div>
+                  <div className="px-5 py-3 flex justify-between items-center text-sm">
+                    <span className="text-gray-500 font-medium">Line</span>
+                    {isEditingLine ? (
+                      <div className="flex items-center gap-2 flex-1 justify-end min-w-0">
+                        <div className="w-72 relative z-30">
+                          <CustomSelect
+                            label="Select line"
+                            options={linesForCentre.map((l) => ({ label: l.name, value: l.id }))}
+                            value={selectedLineId}
+                            onChange={setSelectedLineId}
+                            buttonClassName="py-1.5 px-3 whitespace-nowrap"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleSaveLine}
+                          disabled={isSavingLine}
+                          className="shrink-0 px-2.5 py-1.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
+                        >
+                          {isSavingLine ? '...' : 'Save'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsEditingLine(false)}
+                          disabled={isSavingLine}
+                          className="shrink-0 px-2.5 py-1.5 border border-gray-200 text-gray-600 hover:bg-gray-50 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <span className="text-gray-900 font-semibold">{job.line}</span>
+                        <button
+                          type="button"
+                          onClick={() => void handleOpenLineEdit()}
+                          className="p-1 hover:bg-gray-100 text-gray-500 hover:text-gray-900 rounded-lg transition-colors cursor-pointer"
+                          title="Change line"
+                        >
+                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.83 19.992a.75.75 0 01-.328.216l-3.58 1.074a.075.075 0 01-.093-.093l1.074-3.58a.75.75 0 01.216-.328L16.863 4.487zm0 0L19.5 7.125" />
+                          </svg>
+                        </button>
+                      </div>
+                    )}
                   </div>
                   <div className="px-5 py-3 flex justify-between items-center text-sm">
                     <span className="text-gray-500 font-medium">Created</span>
@@ -936,7 +1089,7 @@ const JobDetailPage: React.FC = () => {
                     )}
                   </div>
                   <div className="px-5 py-2 flex justify-between items-center text-sm">
-                    <span className="text-gray-500 font-semibold">Vehicle Category</span>
+                    <span className="text-gray-500 font-semibold">Vechicle Category / Invoice Type</span>
                     {categoryChargesForType.length > 0 ? (
                       <div className="w-100 relative z-30">
                         <CustomSelect
@@ -1206,7 +1359,7 @@ const JobDetailPage: React.FC = () => {
               anprPlateUrl={job.raw.anprCapture?.image_url}
               anprSceneUrl={job.raw.anprCapture?.scene_image_url}
               images={job.raw.images ?? []}
-              onImagesChanged={() => void loadJobDetail(id)}
+              onImagesChanged={() => void loadJobDetail(id, { silent: true })}
             />
 
             {/* ── Row 4: Visual Test ────────────────────────────────────────── */}
@@ -1262,25 +1415,35 @@ const JobDetailPage: React.FC = () => {
             </div>
 
             {/* ── Action Bar ────────────────────────────────────────────────── */}
-            <div className="flex justify-end gap-3 w-full mt-5">
+            <div className="flex justify-between items-center gap-3 w-full mt-5">
               <button
-                onClick={() => setCurrentStep(3)}
+                onClick={() => navigate(backToListPath)}
                 className="px-6 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
               >
-                ← Back
+                Go back to list
               </button>
-              <button
-                onClick={() => void handleRedo()}
-                className="px-6 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
-              >
-                Redo Test
-              </button>
-              <button
-                onClick={() => void handleSubmit()}
-                className="px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
-              >
-                Submit & Print
-              </button>
+              <div className="flex gap-3">
+                {isGlobalActor && (
+                  <button
+                    onClick={() => setCurrentStep(3)}
+                    className="px-6 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
+                  >
+                    ← Back
+                  </button>
+                )}
+                <button
+                  onClick={() => void handleRedo()}
+                  className="px-6 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
+                >
+                  Redo Test
+                </button>
+                <button
+                  onClick={() => void handleSubmit()}
+                  className="px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
+                >
+                  Submit & Print
+                </button>
+              </div>
             </div>
           </>
         )}
@@ -1325,8 +1488,8 @@ const JobDetailPage: React.FC = () => {
                     if (formErrors.customerName) setFormErrors(prev => ({ ...prev, customerName: '' }));
                   }}
                   className={`w-full bg-white border rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none font-medium placeholder-gray-400 shadow-sm transition-colors ${formErrors.customerName
-                      ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-400'
-                      : 'border-[#D0D5DD] focus:border-gray-950 focus:ring-1 focus:ring-gray-950'
+                    ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-400'
+                    : 'border-[#D0D5DD] focus:border-gray-950 focus:ring-1 focus:ring-gray-950'
                     }`}
                 />
                 {formErrors.customerName && (
@@ -1354,8 +1517,8 @@ const JobDetailPage: React.FC = () => {
                     if (formErrors.customerContact) setFormErrors(prev => ({ ...prev, customerContact: '' }));
                   }}
                   className={`w-full bg-white border rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none font-medium placeholder-gray-400 shadow-sm transition-colors ${formErrors.customerContact
-                      ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-400'
-                      : 'border-[#D0D5DD] focus:border-gray-950 focus:ring-1 focus:ring-gray-950'
+                    ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-400'
+                    : 'border-[#D0D5DD] focus:border-gray-950 focus:ring-1 focus:ring-gray-950'
                     }`}
                 />
                 {formErrors.customerContact && (
@@ -1381,8 +1544,8 @@ const JobDetailPage: React.FC = () => {
                     if (formErrors.driverName) setFormErrors(prev => ({ ...prev, driverName: '' }));
                   }}
                   className={`w-full bg-white border rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none font-medium placeholder-gray-400 shadow-sm transition-colors ${formErrors.driverName
-                      ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-400'
-                      : 'border-[#D0D5DD] focus:border-gray-950 focus:ring-1 focus:ring-gray-950'
+                    ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-400'
+                    : 'border-[#D0D5DD] focus:border-gray-950 focus:ring-1 focus:ring-gray-950'
                     }`}
                 />
                 {formErrors.driverName && (
@@ -1409,8 +1572,8 @@ const JobDetailPage: React.FC = () => {
                     if (formErrors.driverContact) setFormErrors(prev => ({ ...prev, driverContact: '' }));
                   }}
                   className={`w-full bg-white border rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none font-medium placeholder-gray-400 shadow-sm transition-colors ${formErrors.driverContact
-                      ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-400'
-                      : 'border-[#D0D5DD] focus:border-gray-950 focus:ring-1 focus:ring-gray-950'
+                    ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-400'
+                    : 'border-[#D0D5DD] focus:border-gray-950 focus:ring-1 focus:ring-gray-950'
                     }`}
                 />
                 {formErrors.driverContact && (
@@ -1439,8 +1602,8 @@ const JobDetailPage: React.FC = () => {
                     if (formErrors.mulkiyaState) setFormErrors(prev => ({ ...prev, mulkiyaState: '' }));
                   }}
                   className={`w-full bg-white border rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none font-medium placeholder-gray-400 shadow-sm transition-colors ${formErrors.mulkiyaState
-                      ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-400'
-                      : 'border-[#D0D5DD] focus:border-gray-950 focus:ring-1 focus:ring-gray-950'
+                    ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-400'
+                    : 'border-[#D0D5DD] focus:border-gray-950 focus:ring-1 focus:ring-gray-950'
                     }`}
                 />
                 {formErrors.mulkiyaState && (
@@ -1595,7 +1758,7 @@ const JobDetailPage: React.FC = () => {
       {isInFilePreviewOpen && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center animate-fadeIn">
           <div className="relative bg-white rounded-2xl p-6 w-full max-w-2xl shadow-2xl flex flex-col gap-5 text-left border border-gray-100 animate-scaleIn">
-            
+
             {/* Close Button */}
             <button
               onClick={() => setIsInFilePreviewOpen(false)}

@@ -130,6 +130,7 @@ type ChargeFieldKey =
   | 'charge_category_id'
   | 'center_charges'
   | 'rop_charges'
+  | 'category_charges'
   | 'vat_percent'
   | 'validate_to';
 type ChargeFieldErrors = Partial<Record<ChargeFieldKey, boolean>>;
@@ -163,6 +164,7 @@ const ChargesMasterPage: React.FC = () => {
     charge_category_id: '',
     center_charges: '',
     rop_charges: '',
+    category_charges: '',
     vat_percent: '5',
     validate_to: '',
     status: 'Active' as 'Active' | 'Inactive',
@@ -209,9 +211,10 @@ const ChargesMasterPage: React.FC = () => {
   const computedGrandTotal = useMemo(() => {
     const center = parseFloat(formData.center_charges) || 0;
     const rop = parseFloat(formData.rop_charges) || 0;
+    const categoryCharges = parseFloat(formData.category_charges) || 0;
     const vat = parseFloat(formData.vat_percent) || 0;
-    return ((center + rop) * (1 + vat / 100)).toFixed(3);
-  }, [formData.center_charges, formData.rop_charges, formData.vat_percent]);
+    return ((center + rop + categoryCharges) * (1 + vat / 100)).toFixed(3);
+  }, [formData.center_charges, formData.rop_charges, formData.category_charges, formData.vat_percent]);
 
   const resetForm = () => {
     setFormData({
@@ -220,6 +223,7 @@ const ChargesMasterPage: React.FC = () => {
       charge_category_id: '',
       center_charges: '',
       rop_charges: '',
+      category_charges: '',
       vat_percent: '5',
       validate_to: '',
       status: 'Active',
@@ -247,6 +251,7 @@ const ChargesMasterPage: React.FC = () => {
       charge_category_id: item.charge_category_id ?? '',
       center_charges: String(item.center_charges),
       rop_charges: String(item.rop_charges),
+      category_charges: String(item.category_charges),
       vat_percent: String(item.vat_percent),
       validate_to: item.validate_to.split('T')[0],
       status: item.status,
@@ -264,6 +269,7 @@ const ChargesMasterPage: React.FC = () => {
       charge_category_id: item.charge_category_id ?? '',
       center_charges: String(item.center_charges),
       rop_charges: String(item.rop_charges),
+      category_charges: String(item.category_charges),
       vat_percent: String(item.vat_percent),
       validate_to: item.validate_to.split('T')[0],
       status: item.status,
@@ -277,6 +283,7 @@ const ChargesMasterPage: React.FC = () => {
     const errors: ChargeFieldErrors = {};
     const centerVal = parseFloat(formData.center_charges);
     const ropVal = parseFloat(formData.rop_charges);
+    const categoryChargesVal = parseFloat(formData.category_charges);
     const vatVal = parseFloat(formData.vat_percent);
 
     if (!formData.vehicle_type.trim()) errors.vehicle_type = true;
@@ -286,6 +293,9 @@ const ChargesMasterPage: React.FC = () => {
     }
     if (formData.rop_charges.trim() === '' || isNaN(ropVal) || ropVal < 0) {
       errors.rop_charges = true;
+    }
+    if (formData.category_charges.trim() === '' || isNaN(categoryChargesVal) || categoryChargesVal < 0) {
+      errors.category_charges = true;
     }
     if (formData.vat_percent.trim() === '' || isNaN(vatVal) || vatVal < 0) {
       errors.vat_percent = true;
@@ -306,6 +316,10 @@ const ChargesMasterPage: React.FC = () => {
         toast.error('ROP Charges is required.');
       } else if (isNaN(ropVal) || ropVal < 0) {
         toast.error('ROP Charges must be a valid positive number.');
+      } else if (formData.category_charges.trim() === '') {
+        toast.error('Category Charges is required.');
+      } else if (isNaN(categoryChargesVal) || categoryChargesVal < 0) {
+        toast.error('Category Charges must be a valid positive number.');
       } else if (formData.vat_percent.trim() === '') {
         toast.error('VAT Percent is required.');
       } else if (isNaN(vatVal) || vatVal < 0) {
@@ -331,6 +345,7 @@ const ChargesMasterPage: React.FC = () => {
         charge_category_id: formData.charge_category_id,
         center_charges: parseFloat(formData.center_charges) || 0,
         rop_charges: parseFloat(formData.rop_charges) || 0,
+        category_charges: parseFloat(formData.category_charges) || 0,
         vat_percent: parseFloat(formData.vat_percent) || 0,
         validate_to: formData.validate_to,
         status: formData.status,
@@ -358,6 +373,7 @@ const ChargesMasterPage: React.FC = () => {
         charge_category_id: formData.charge_category_id,
         center_charges: parseFloat(formData.center_charges) || 0,
         rop_charges: parseFloat(formData.rop_charges) || 0,
+        category_charges: parseFloat(formData.category_charges) || 0,
         vat_percent: parseFloat(formData.vat_percent) || 0,
         validate_to: formData.validate_to,
         status: formData.status,
@@ -665,6 +681,25 @@ const ChargesMasterPage: React.FC = () => {
             setFormData({ ...formData, rop_charges: e.target.value });
           }}
           className={fieldInputClass(!!fieldErrors.rop_charges)}
+        />
+      </div>
+
+      <div>
+        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+          Category Charges (OMR) <RequiredStar />
+        </label>
+        <input
+          type="number"
+          step="0.001"
+          min="0"
+          readOnly={isReadOnly}
+          placeholder="0.000"
+          value={formData.category_charges}
+          onChange={(e) => {
+            clearFieldError('category_charges');
+            setFormData({ ...formData, category_charges: e.target.value });
+          }}
+          className={fieldInputClass(!!fieldErrors.category_charges)}
         />
       </div>
 

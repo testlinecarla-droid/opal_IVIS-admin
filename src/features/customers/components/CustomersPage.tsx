@@ -134,18 +134,14 @@ const CustomersPage: React.FC = () => {
       id: 'chassis',
       header: 'Chassis',
       accessorKey: 'chassis',
-      cell: ({ value }) => <span className="text-[#475467] font-mono text-[13px] tracking-tight">{value}</span>,
+      cell: ({ value }) => <span className="text-[#475467] font-medium">{value}</span>,
       enableSorting: false,
     },
     {
       id: 'vehicle',
-      header: 'Vehicle',
+      header: 'Vehicle Type',
       accessorKey: 'vehicle',
-      cell: ({ value }) => (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-[12px] font-bold bg-neutral-50 border border-neutral-100 text-neutral-700">
-          {value}
-        </span>
-      ),
+      cell: ({ value }) => <span className="text-[#475467] font-medium">{value}</span>,
       enableSorting: true,
     },
     {

@@ -43,11 +43,9 @@ const ChargesCategoryMasterPage: React.FC = () => {
   const [formData, setFormData] = useState({
     vehicle_weight: '',
     engine_capacity: '',
-    fees: '',
     status: 'Active' as 'Active' | 'Inactive',
   });
   const [weightError, setWeightError] = useState(false);
-  const [feesError, setFeesError] = useState(false);
 
   const fetchCategories = async () => {
     setIsLoading(true);
@@ -69,11 +67,9 @@ const ChargesCategoryMasterPage: React.FC = () => {
     setFormData({
       vehicle_weight: '',
       engine_capacity: '',
-      fees: '',
       status: 'Active',
     });
     setWeightError(false);
-    setFeesError(false);
   };
 
   const closeDrawer = () => {
@@ -92,11 +88,9 @@ const ChargesCategoryMasterPage: React.FC = () => {
     setFormData({
       vehicle_weight: item.vehicle_weight,
       engine_capacity: item.engine_capacity ?? '',
-      fees: String(item.fees),
       status: item.status,
     });
     setWeightError(false);
-    setFeesError(false);
     setDrawerMode(DrawerMode.EDIT);
   };
 
@@ -105,19 +99,15 @@ const ChargesCategoryMasterPage: React.FC = () => {
     setFormData({
       vehicle_weight: item.vehicle_weight,
       engine_capacity: item.engine_capacity ?? '',
-      fees: String(item.fees),
       status: item.status,
     });
     setWeightError(false);
-    setFeesError(false);
     setDrawerMode(DrawerMode.VIEW);
   };
 
   const validateForm = (): boolean => {
     const weight = formData.vehicle_weight.trim();
-    const feesVal = parseFloat(formData.fees);
     let weightInvalid = false;
-    let feesInvalid = false;
     let toastMessage = '';
 
     if (!weight) {
@@ -125,18 +115,9 @@ const ChargesCategoryMasterPage: React.FC = () => {
       toastMessage = 'Vehicle or Equipment Weight is required.';
     }
 
-    if (formData.fees.trim() === '') {
-      feesInvalid = true;
-      if (!toastMessage) toastMessage = 'Fees is required.';
-    } else if (isNaN(feesVal) || feesVal < 0) {
-      feesInvalid = true;
-      if (!toastMessage) toastMessage = 'Fees must be a valid positive number.';
-    }
-
     setWeightError(weightInvalid);
-    setFeesError(feesInvalid);
 
-    if (weightInvalid || feesInvalid) {
+    if (weightInvalid) {
       toast.error(toastMessage);
       return false;
     }
@@ -152,7 +133,6 @@ const ChargesCategoryMasterPage: React.FC = () => {
       await masterService.chargeCategories.create({
         vehicle_weight: formData.vehicle_weight.trim(),
         engine_capacity: formData.engine_capacity.trim() || undefined,
-        fees: parseFloat(formData.fees) || 0,
         status: formData.status,
       });
       closeDrawer();
@@ -174,7 +154,6 @@ const ChargesCategoryMasterPage: React.FC = () => {
       await masterService.chargeCategories.update(selectedItem.id, {
         vehicle_weight: formData.vehicle_weight.trim(),
         engine_capacity: formData.engine_capacity.trim() || undefined,
-        fees: parseFloat(formData.fees) || 0,
         status: formData.status,
       });
       closeDrawer();
@@ -256,13 +235,6 @@ const ChargesCategoryMasterPage: React.FC = () => {
       header: 'Engine Capacity / Equipment Type',
       accessorKey: 'engine_capacity',
       cell: ({ value }) => <span className="text-gray-600 font-medium">{value ? String(value) : '—'}</span>,
-      enableSorting: true,
-    },
-    {
-      id: 'fees',
-      header: 'Fees',
-      accessorKey: 'fees',
-      cell: ({ value }) => <span className="text-gray-800 font-bold font-mono">OMR {Number(value).toFixed(3)}</span>,
       enableSorting: true,
     },
     {
@@ -373,27 +345,6 @@ const ChargesCategoryMasterPage: React.FC = () => {
           value={formData.engine_capacity}
           onChange={(e) => setFormData({ ...formData, engine_capacity: e.target.value.replace(/[^a-zA-Z0-9\s-_]/g, '') })}
           className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50"
-        />
-      </div>
-
-      <div>
-        <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Fees (OMR) <RequiredStar /></label>
-        <input
-          type="number"
-          step="0.001"
-          min="0"
-          readOnly={isReadOnly}
-          placeholder="0.000"
-          value={formData.fees}
-          onChange={(e) => {
-            setFeesError(false);
-            setFormData({ ...formData, fees: e.target.value });
-          }}
-          className={`w-full px-3.5 py-2.5 border rounded-xl text-[14px] text-[#101828] placeholder-[#98a2b3] focus:outline-none transition-all shadow-sm disabled:bg-neutral-50 ${
-            feesError
-              ? 'border-red-300 ring-1 ring-red-200 focus:border-red-300 focus:ring-red-200'
-              : 'border-[#d0d5dd] focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400'
-          }`}
         />
       </div>
 

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 import { ROUTES } from '@/constants/routes';
 
@@ -179,12 +179,29 @@ function CustomSelect({
   );
 }
 
+const JOB_TABS: JobTabFilter[] = ['Job Queue', 'In Progress', 'Redo Test', 'Completed'];
+
 const JobManagementPage: React.FC = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const navigate = (path: string) => router.push(path);
   const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
-  const [activeTab, setActiveTab] = useState<JobTabFilter>('Job Queue');
+
+  const tabFromUrl = searchParams.get('tab');
+  const initialTab = (JOB_TABS as string[]).includes(tabFromUrl ?? '')
+    ? (tabFromUrl as JobTabFilter)
+    : 'Job Queue';
+  const [activeTab, setActiveTabState] = useState<JobTabFilter>(initialTab);
   const jobsApi = useJobs(activeTab);
+
+  // Keep the active tab in the URL so navigating into a job and back (via the
+  // job detail page's back button) restores the same filtered list view.
+  const setActiveTab = (tab: JobTabFilter) => {
+    setActiveTabState(tab);
+    const params = new URLSearchParams(window.location.search);
+    params.set('tab', tab);
+    router.replace(`${window.location.pathname}?${params.toString()}`);
+  };
 
   // Load master lookups for the toolbar Centre / Line filters
   const { centres, lines } = useMasterLookups({
@@ -312,7 +329,7 @@ const JobManagementPage: React.FC = () => {
           searchPlaceholder="Search by"
           animatedSearchHints={['Vehicle', 'Customer', 'Center', 'Line', 'Source']}
           onRowClick={(job: JobListItem) => {
-            navigate(ROUTES.JOB_DETAIL.replace(':id', job.id));
+            navigate(`${ROUTES.JOB_DETAIL.replace(':id', job.id)}?from=${encodeURIComponent(activeTab)}`);
           }}
           leftElement={
             <div className="flex rounded-lg border border-[#D0D5DD] overflow-hidden bg-white">

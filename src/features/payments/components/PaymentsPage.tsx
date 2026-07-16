@@ -54,7 +54,7 @@ const PaymentsPage: React.FC = () => {
     },
     {
       id: 'vehicle',
-      header: 'Vehicle',
+      header: 'Plate Number',
       accessorKey: 'vehicle',
       cell: ({ value }) => <span className="text-gray-900 font-semibold">{value}</span>,
       enableSorting: true,

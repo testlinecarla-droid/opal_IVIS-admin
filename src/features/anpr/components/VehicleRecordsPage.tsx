@@ -651,7 +651,6 @@ const VehicleRecordsPage: React.FC = () => {
                 alignItems: 'center',
                 height: '38px',
                 boxSizing: 'border-box',
-                marginLeft: '-18px',
               }}
             >
               {(['ANPR capture', 'ROP verification'] as const).map((tab) => (
