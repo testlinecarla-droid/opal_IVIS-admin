@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { appointmentService } from '@/features/appointments/api/appointments.api';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -73,7 +74,9 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
       await fetchList();
       return true;
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to delete appointment'));
+      const msg = getApiErrorMessage(err, 'Failed to delete appointment');
+      setError(msg);
+      toast.error(msg);
       return false;
     } finally {
       setIsSubmitting(false);
@@ -88,7 +91,9 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
       await fetchList();
       return true;
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to create appointment'));
+      const msg = getApiErrorMessage(err, 'Failed to create appointment');
+      setError(msg);
+      toast.error(msg);
       return false;
     } finally {
       setIsSubmitting(false);
@@ -108,6 +113,7 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
     } catch (err) {
       const message = getApiErrorMessage(err, 'Failed to update customer details');
       setError(message);
+      toast.error(message);
       return { ok: false, error: message };
     } finally {
       setIsSubmitting(false);
@@ -122,7 +128,9 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
       await fetchList();
       return true;
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to convert appointment to a job'));
+      const msg = getApiErrorMessage(err, 'Failed to convert appointment to a job');
+      setError(msg);
+      toast.error(msg);
       return false;
     } finally {
       setIsSubmitting(false);
