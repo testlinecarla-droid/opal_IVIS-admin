@@ -83,7 +83,7 @@ function buildDiffRows(
     if (action === 'DELETE' || action === 'RESTORE') {
       return rows.filter((r) => r.changed);
     }
-    return rows.filter((r) => r.changed || action === 'CREATE');
+    return rows.filter((r) => r.changed);
   }
 
   // Generic fallback for entities without a form map
