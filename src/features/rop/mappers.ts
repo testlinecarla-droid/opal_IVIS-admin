@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/utils/format';
 import type { ApiRopVerification } from '@/types/rop-verification.interface';
 import type { RopVerificationListItem } from './types';
 
@@ -8,10 +9,13 @@ export function toRopVerificationListItem(row: ApiRopVerification): RopVerificat
     make: row.vehicle_make ?? '—',
     model: row.vehicle_model ?? '—',
     regNo: row.reg_no ?? row.anpr_capture?.plate_number ?? '—',
+    plateColor: row.anpr_capture?.plate_color ?? '—',
     chassisNo: row.chassis_no ?? '—',
     insurance: row.insurance ?? '—',
     regExpiry: row.reg_expiry ? String(row.reg_expiry).slice(0, 10) : '—',
     fetchStatus: row.fetch_status,
+    fetchedAt: row.fetched_at ? formatDateTime(row.fetched_at) : '—',
+    rawResponse: row.raw_response ?? null,
     raw: row,
   };
 }

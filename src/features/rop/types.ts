@@ -6,9 +6,12 @@ export interface RopVerificationListItem {
   make: string;
   model: string;
   regNo: string;
+  plateColor: string;
   chassisNo: string;
   insurance: string;
   regExpiry: string;
   fetchStatus: string;
+  fetchedAt: string;
+  rawResponse: Record<string, unknown> | null;
   raw: ApiRopVerification;
 }

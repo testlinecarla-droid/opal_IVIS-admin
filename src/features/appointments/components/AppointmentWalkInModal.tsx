@@ -2,12 +2,15 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { X, Check } from 'lucide-react';
+import { X, Check, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { CameraCaptureModal } from '@/components/ui/CameraCaptureModal';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { masterService } from '@/features/masters/api/masters.api';
 import { nowOmanInput, omanInputToISO } from '@/utils/format';
+import { isValidMulkiyaId } from '@/utils/validators';
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import type {
   CreateAppointmentPayload,
@@ -52,24 +55,24 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
   const [direction, setDirection] = useState<'forward' | 'backward'>('forward');
   const [plate, setPlate] = useState('');
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
   const [ownerName, setOwnerName] = useState('');
+  const [ownerPhone, setOwnerPhone] = useState('');
+  const [driverName, setDriverName] = useState('');
+  const [driverPhone, setDriverPhone] = useState('');
+  const [mulkiyaId, setMulkiyaId] = useState('');
+  const [mulkiyaError, setMulkiyaError] = useState('');
   const [plateColor, setPlateColor] = useState('');
   const [vehicleColor, setVehicleColor] = useState('');
-  const [plateType, setPlateType] = useState('');
   const [vehicleType, setVehicleType] = useState('');
   const [chargeCategoryId, setChargeCategoryId] = useState('');
   const [chassisNo, setChassisNo] = useState('');
-  const [mulkiyaId, setMulkiyaId] = useState('');
-  const [driverPhone, setDriverPhone] = useState('');
 
   const [allCharges, setAllCharges] = useState<ApiCharge[]>([]);
   const [chargeCategories, setChargeCategories] = useState<{ label: string; value: string }[]>([]);
   const [plateFile, setPlateFile] = useState<File | null>(null);
   const [sceneFile, setSceneFile] = useState<File | null>(null);
-  const plateInputRef = useRef<HTMLInputElement>(null);
-  const sceneInputRef = useRef<HTMLInputElement>(null);
+  const [isPlateCameraOpen, setIsPlateCameraOpen] = useState(false);
+  const [isSceneCameraOpen, setIsSceneCameraOpen] = useState(false);
 
   const platePreview = useMemo(
     () => (plateFile ? URL.createObjectURL(plateFile) : undefined),
@@ -80,9 +83,15 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
     [sceneFile],
   );
   const [vehicleTypes, setVehicleTypes] = useState<{ label: string; value: string }[]>([]);
+  const [isCustomVehicleType, setIsCustomVehicleType] = useState(false);
+  const [customVehicleTypeInput, setCustomVehicleTypeInput] = useState('');
   const [looking, setLooking] = useState(false);
+  const [ropLookupAttempted, setRopLookupAttempted] = useState(false);
+  const [ropDataNotFound, setRopDataNotFound] = useState(false);
+  const lastLookedUpPlateRef = useRef('');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentSuccessResolved, setPaymentSuccessResolved] = useState(false);
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
   // Reset the form each time the modal opens.
   useEffect(() => {
@@ -90,21 +99,27 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
       setCurrentStep(1);
       setDirection('forward');
       setPlate('');
-      setCustomerName('');
-      setCustomerPhone('');
       setOwnerName('');
+      setOwnerPhone('');
+      setDriverName('');
+      setDriverPhone('');
+      setMulkiyaId('');
+      setMulkiyaError('');
       setPlateColor('');
       setVehicleColor('');
-      setPlateType('');
       setPlateFile(null);
       setSceneFile(null);
       setVehicleType('');
+      setIsCustomVehicleType(false);
+      setCustomVehicleTypeInput('');
       setChargeCategoryId('');
       setChassisNo('');
-      setMulkiyaId('');
-      setDriverPhone('');
       setIsProcessingPayment(false);
       setPaymentSuccessResolved(false);
+      setShowDiscardConfirm(false);
+      setRopLookupAttempted(false);
+      setRopDataNotFound(false);
+      lastLookedUpPlateRef.current = '';
     }
   }, [open]);
 
@@ -119,11 +134,11 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
         if (!active) return;
         setChargeCategories(
           res.data
-             .filter((cc) => cc.status === 'Active')
-             .map((cc) => ({
-                label: `${cc.vehicle_weight}${cc.engine_capacity ? ' - ' + cc.engine_capacity : ''}`,
-                value: cc.id,
-             })),
+            .filter((cc) => cc.status === 'Active')
+            .map((cc) => ({
+              label: `${cc.vehicle_weight}${cc.engine_capacity ? ' - ' + cc.engine_capacity : ''}`,
+              value: cc.id,
+            })),
         );
       })
       .catch((err) => toast.error(getApiErrorMessage(err, 'Failed to load charge categories')));
@@ -150,6 +165,43 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
     );
   }, [allCharges, vehicleType, chargeCategoryId]);
 
+  // Categories are scoped to whichever vehicle type is selected — a category
+  // only shows up here if Charges Master actually has a charge configured
+  // for that (vehicle_type, category) pair.
+  const chargeCategoriesForType = useMemo(() => {
+    if (!vehicleType) return [];
+    const categoryIds = new Set(
+      allCharges.filter((c) => c.vehicle_type === vehicleType).map((c) => c.charge_category_id),
+    );
+    return chargeCategories.filter((cc) => categoryIds.has(cc.value));
+  }, [allCharges, chargeCategories, vehicleType]);
+
+  const vehicleTypeHasNoCategories = Boolean(vehicleType) && chargeCategoriesForType.length === 0;
+
+  const isStep2Complete = Boolean(
+    plateColor.trim() && vehicleType && !vehicleTypeHasNoCategories && chargeCategoryId && selectedCharge,
+  );
+
+  const isStep1Complete = useMemo(() => {
+    const nameRegex = /^[A-Za-z\s.'-]+$/;
+    const phoneRegex = /^\d{8}$/;
+    const plateTrimmed = plate.trim();
+    const ownerNameTrimmed = ownerName.trim();
+    const ownerPhoneTrimmed = ownerPhone.trim();
+    const driverNameTrimmed = driverName.trim();
+    const driverPhoneTrimmed = driverPhone.trim();
+    const mulkiyaIdTrimmed = mulkiyaId.trim();
+
+    return Boolean(
+      plateTrimmed &&
+      ownerNameTrimmed && nameRegex.test(ownerNameTrimmed) &&
+      ownerPhoneTrimmed && phoneRegex.test(ownerPhoneTrimmed) &&
+      (!driverNameTrimmed || nameRegex.test(driverNameTrimmed)) &&
+      (!driverPhoneTrimmed || phoneRegex.test(driverPhoneTrimmed)) &&
+      mulkiyaIdTrimmed && isValidMulkiyaId(mulkiyaIdTrimmed),
+    );
+  }, [plate, ownerName, ownerPhone, driverName, driverPhone, mulkiyaId]);
+
   const categoryLabel = useMemo(() => {
     return chargeCategories.find((cc) => cc.value === chargeCategoryId)?.label ?? '—';
   }, [chargeCategories, chargeCategoryId]);
@@ -166,38 +218,133 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
     return isNaN(num) ? '0.000 OMR' : `${num.toFixed(3)} OMR`;
   };
 
+  // Whether the user has entered anything worth confirming before discarding.
+  const hasEnteredData = () =>
+    [plate, ownerName, ownerPhone, driverName, driverPhone, mulkiyaId, plateColor, vehicleColor, vehicleType, chargeCategoryId]
+      .some((v) => v.trim().length > 0) || !!plateFile || !!sceneFile;
+
+  const requestClose = () => {
+    if (currentStep < 4 && hasEnteredData()) {
+      setShowDiscardConfirm(true);
+      return;
+    }
+    onClose();
+  };
+
   if (!open) return null;
 
-  const handlePlateBlur = async () => {
-    const p = plate.trim();
-    if (!p) return;
+  const runPlateLookup = async (p: string) => {
     setLooking(true);
+    setRopDataNotFound(false);
     try {
       const result = await plateLookup(p);
+      lastLookedUpPlateRef.current = p;
+      setRopLookupAttempted(true);
       if (result) {
-        if (result.customer_name && !customerName) setCustomerName(result.customer_name);
-        if (result.customer_phone && !customerPhone) setCustomerPhone(result.customer_phone);
+        if (result.customer_name && !ownerName) setOwnerName(result.customer_name);
         if (result.owner_name && !ownerName) setOwnerName(result.owner_name);
+        if (result.owner_phone && !ownerPhone) setOwnerPhone(result.owner_phone);
+        if (result.customer_phone && !ownerPhone) setOwnerPhone(result.customer_phone);
         if (result.plate_color && !plateColor) setPlateColor(result.plate_color);
         if (result.vehicle_type && !vehicleType) setVehicleType(result.vehicle_type);
         if (result.charge_category_id && !chargeCategoryId) setChargeCategoryId(result.charge_category_id);
         if (result.chassis_no && !chassisNo) setChassisNo(result.chassis_no);
-        if (result.owner_phone && !driverPhone) setDriverPhone(result.owner_phone);
+      } else {
+        setRopDataNotFound(true);
       }
     } catch {
       // Lookup is best-effort; ignore failures (unknown plate is valid).
+      lastLookedUpPlateRef.current = p;
+      setRopLookupAttempted(true);
+      setRopDataNotFound(true);
     } finally {
       setLooking(false);
     }
   };
 
-  // Step 1: Vehicle Details
+  const handlePlateBlur = async () => {
+    const p = plate.trim();
+    if (!p) return;
+    // Only auto-fetch once per distinct plate value — a genuinely new plate
+    // gets one automatic lookup; re-blurring the same plate after a failed
+    // fetch does nothing (use the Refresh button instead).
+    if (ropLookupAttempted && lastLookedUpPlateRef.current === p) return;
+    await runPlateLookup(p);
+  };
+
+  const handlePlateRefresh = async () => {
+    const p = plate.trim();
+    if (!p || looking) return;
+    await runPlateLookup(p);
+  };
+
+  const handleMulkiyaBlur = () => {
+    const trimmed = mulkiyaId.trim();
+    if (!trimmed) {
+      setMulkiyaError('');
+      return;
+    }
+    setMulkiyaError(isValidMulkiyaId(trimmed) ? '' : 'Mulkiya ID must have 10 digits and 1 letter (e.g. 1234567890A).');
+  };
+
+  // Step 1: Customer Details (+ plate number, which drives the ROP lookup)
   const validateStep1 = (): boolean => {
     const plateTrimmed = plate.trim();
     if (!plateTrimmed) {
       toast.error('Plate number is required.');
       return false;
     }
+
+    const ownerNameTrimmed = ownerName.trim();
+    if (!ownerNameTrimmed) {
+      toast.error('Owner name is required.');
+      return false;
+    }
+    const nameRegex = /^[A-Za-z\s.'-]+$/;
+    if (!nameRegex.test(ownerNameTrimmed)) {
+      toast.error('Owner name must contain letters only.');
+      return false;
+    }
+
+    const ownerPhoneTrimmed = ownerPhone.trim();
+    if (!ownerPhoneTrimmed) {
+      toast.error('Owner phone number is required.');
+      return false;
+    }
+    const phoneRegex = /^\d{8}$/;
+    if (!phoneRegex.test(ownerPhoneTrimmed)) {
+      toast.error('Owner phone number must be exactly 8 digits (e.g. 91234567).');
+      return false;
+    }
+
+    const driverNameTrimmed = driverName.trim();
+    if (driverNameTrimmed && !nameRegex.test(driverNameTrimmed)) {
+      toast.error('Driver name must contain letters only.');
+      return false;
+    }
+
+    const driverPhoneTrimmed = driverPhone.trim();
+    if (driverPhoneTrimmed && !phoneRegex.test(driverPhoneTrimmed)) {
+      toast.error('Driver phone number must be exactly 8 digits (e.g. 91234567).');
+      return false;
+    }
+
+    const mulkiyaIdTrimmed = mulkiyaId.trim();
+    if (!mulkiyaIdTrimmed) {
+      toast.error('Mulkiya ID is required.');
+      return false;
+    }
+    if (!isValidMulkiyaId(mulkiyaIdTrimmed)) {
+      setMulkiyaError('Mulkiya ID must have 10 digits and 1 letter (e.g. 1234567890A).');
+      toast.error('Mulkiya ID must have 10 digits and 1 letter (e.g. 1234567890A).');
+      return false;
+    }
+
+    return true;
+  };
+
+  // Step 2: Vehicle Details
+  const validateStep2 = (): boolean => {
     const plateColorTrimmed = plateColor.trim();
     if (!plateColorTrimmed) {
       toast.error('Plate colour is required.');
@@ -207,67 +354,18 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
       toast.error('Vehicle type is required.');
       return false;
     }
+    if (vehicleTypeHasNoCategories) {
+      toast.error('This vehicle type is not configured in Charges Master — set up its category/pricing first, then try again.');
+      return false;
+    }
     if (!chargeCategoryId) {
       toast.error('Vehicle category is required.');
       return false;
     }
-    return true;
-  };
-
-  // Step 2: Customer Details
-  const validateStep2 = (): boolean => {
-    const customerNameTrimmed = customerName.trim();
-    if (!customerNameTrimmed) {
-      toast.error('Customer name is required.');
+    if (!selectedCharge) {
+      toast.error('No charge is configured for this vehicle type and category — add it in Charges Master first, then try again.');
       return false;
     }
-    const nameRegex = /^[A-Za-z\s.'-]+$/;
-    if (!nameRegex.test(customerNameTrimmed)) {
-      toast.error('Customer name must contain letters only.');
-      return false;
-    }
-
-    const customerPhoneTrimmed = customerPhone.trim();
-    if (!customerPhoneTrimmed) {
-      toast.error('Phone number is required.');
-      return false;
-    }
-    const phoneRegex = /^\d{8}$/;
-    if (!phoneRegex.test(customerPhoneTrimmed)) {
-      toast.error('Phone number must be exactly 8 digits (e.g. 91234567).');
-      return false;
-    }
-
-    const ownerNameTrimmed = ownerName.trim();
-    if (!ownerNameTrimmed) {
-      toast.error('Owner name is required.');
-      return false;
-    }
-    if (!nameRegex.test(ownerNameTrimmed)) {
-      toast.error('Owner name must contain letters only.');
-      return false;
-    }
-
-    const driverPhoneTrimmed = driverPhone.trim();
-    if (driverPhoneTrimmed) {
-      const driverPhoneRegex = /^\d{8}$/;
-      if (!driverPhoneRegex.test(driverPhoneTrimmed)) {
-        toast.error('Driver phone number must be exactly 8 digits (e.g. 91234567).');
-        return false;
-      }
-    }
-
-    const mulkiyaIdTrimmed = mulkiyaId.trim();
-    if (!mulkiyaIdTrimmed) {
-      toast.error('Mulkiya ID is required.');
-      return false;
-    }
-    const mulkiyaRegex = /^\d{10}[A-Za-z]$/;
-    if (!mulkiyaRegex.test(mulkiyaIdTrimmed)) {
-      toast.error('Mulkiya ID must have 10 digits and 1 letter (e.g. 1234567890A).');
-      return false;
-    }
-
     return true;
   };
 
@@ -301,6 +399,10 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
     return 'text-slate-400 font-semibold';
   };
 
+  const handlePrintReceipt = () => {
+    window.print();
+  };
+
   const handleSubmit = async () => {
     if (!validateStep1() || !validateStep2() || !validateStep3()) {
       return;
@@ -308,15 +410,18 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
 
     const payload: CreateAppointmentPayload = {
       plate_number: plate.trim(),
-      customer_name: customerName.trim(),
-      customer_phone: customerPhone.trim(),
+      customer_name: ownerName.trim(),
+      customer_phone: ownerPhone.trim(),
       owner_name: ownerName.trim(),
+      owner_phone: ownerPhone.trim(),
+      driver_name: driverName.trim() || undefined,
+      driver_phone: driverPhone.trim() || undefined,
       plate_color: plateColor.trim(),
+      vehicle_color: vehicleColor.trim() || undefined,
       vehicle_type: vehicleType,
       charge_category_id: chargeCategoryId,
       chassis_no: chassisNo.trim(),
       mulkiya_id: mulkiyaId.trim(),
-      driver_phone: driverPhone.trim() || undefined,
       booking_type: 'Walk-in',
       amount: selectedCharge?.grand_total,
       appointment_at: omanInputToISO(nowOmanInput()),
@@ -345,14 +450,14 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
           {/* Header */}
           <div className="flex items-start justify-between pb-3 border-b border-neutral-100">
             <div>
-              <h3 className="text-[17px] font-bold text-slate-900">New Walk-in Entry</h3>
+              <h3 className="text-[17px] font-bold text-slate-900">Create Appointment</h3>
               <p className="text-[12.5px] text-slate-500 mt-0.5 font-medium">
-                Manual Creation (Without Camera)
+                Enter the vehicle and customer details to create a new inspection appointment.
               </p>
             </div>
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               disabled={isProcessingPayment}
               className="text-slate-400 hover:text-slate-700 cursor-pointer p-1.5 rounded-lg hover:bg-slate-100 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -425,7 +530,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                   </AnimatePresence>
                 </div>
                 <span className={`text-[12px] mt-2 transition-colors duration-300 ${getLabelClasses(1)}`}>
-                  Vehicle
+                  Customer
                 </span>
               </div>
 
@@ -459,7 +564,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                   </AnimatePresence>
                 </div>
                 <span className={`text-[12px] mt-2 transition-colors duration-300 ${getLabelClasses(2)}`}>
-                  Customer
+                  Vehicle
                 </span>
               </div>
 
@@ -500,9 +605,8 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
               {/* Step 4 */}
               <div className="flex flex-col items-center w-[20%] text-center">
                 <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 relative z-10 border-2 border-white ${
-                    paymentSuccessResolved ? 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-600' : getCircleClasses(4)
-                  }`}
+                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 relative z-10 border-2 border-white ${paymentSuccessResolved ? 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-600' : getCircleClasses(4)
+                    }`}
                 >
                   <AnimatePresence mode="wait" initial={false}>
                     {paymentSuccessResolved ? (
@@ -538,7 +642,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
           {/* Form Body */}
           <div className="min-h-[16rem] relative overflow-hidden px-0.5">
             <AnimatePresence mode="wait" initial={false}>
-              {/* Step 1: Vehicle Details */}
+              {/* Step 1: Customer Details */}
               {currentStep === 1 && (
                 <motion.div
                   key="step1"
@@ -550,22 +654,184 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                   transition={{ duration: 0.22, ease: 'easeInOut' }}
                   className="space-y-4"
                 >
-                  <h4 className="text-[12px] font-bold text-slate-400 uppercase tracking-wider mb-3">Vehicle Details</h4>
+                  <h4 className="text-[12px] font-bold text-slate-400 uppercase tracking-wider mb-3">Customer Details</h4>
                   <div className="grid grid-cols-3 gap-x-4 gap-y-3.5">
                     <div>
                       <label className={fieldLabel}>Plate Number <span className="text-red-500">*</span></label>
                       <input
                         type="text"
                         value={plate}
-                        onChange={(e) => setPlate(e.target.value)}
+                        onChange={(e) => {
+                          setPlate(e.target.value);
+                          if (e.target.value.trim() !== lastLookedUpPlateRef.current) {
+                            setRopLookupAttempted(false);
+                            setRopDataNotFound(false);
+                          }
+                        }}
                         onBlur={handlePlateBlur}
                         placeholder="e.g. 5876 FR"
                         className={textInput}
                         required
                       />
-                      {looking && <p className="text-[11.5px] text-slate-400 mt-1 animate-pulse">Looking up vehicle details...</p>}
+                      <div className="flex items-center gap-2 mt-1">
+                        {looking && (
+                          <p className="text-[11.5px] text-slate-400 animate-pulse">Looking up vehicle details...</p>
+                        )}
+                        {!looking && ropDataNotFound && (
+                          <p className="text-[11.5px] text-amber-600">ROP data not found for this plate.</p>
+                        )}
+                        {!looking && plate.trim() && (
+                          <button
+                            type="button"
+                            onClick={handlePlateRefresh}
+                            className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-blue-600 hover:text-blue-700"
+                          >
+                            <RefreshCw className="w-3 h-3" />
+                            Refresh
+                          </button>
+                        )}
+                      </div>
                     </div>
 
+                    <div>
+                      <div className="flex items-center gap-1 mb-1">
+                        <label className="block text-[13px] font-semibold text-slate-700">Chassis / VIN No (ROP)</label>
+                        <span
+                          title="Auto-filled from ROP once you enter a plate number and move to the next field. Leave blank if ROP has no record for this plate."
+                          className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-slate-300 text-[9px] font-bold text-slate-400 cursor-help select-none"
+                        >
+                          i
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        value={chassisNo}
+                        disabled
+                        placeholder="Auto-fetched from ROP"
+                        className="w-full bg-slate-50 border border-slate-200 text-slate-500 text-sm rounded-xl px-3.5 py-2.5 cursor-not-allowed shadow-sm select-none font-semibold"
+                      />
+                    </div>
+
+                    <div />
+
+                    <div>
+                      <label className={fieldLabel}>Owner Name <span className="text-red-500">*</span></label>
+                      <input
+                        type="text"
+                        value={ownerName}
+                        onChange={(e) => setOwnerName(e.target.value.replace(/[^A-Za-z\s.'-]/g, ''))}
+                        placeholder="Enter owner name"
+                        className={textInput}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className={fieldLabel}>Owner Number <span className="text-red-500">*</span></label>
+                      <input
+                        type="text"
+                        value={ownerPhone}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/\D/g, '');
+                          if (val.length <= 8) setOwnerPhone(val);
+                        }}
+                        placeholder="Enter owner phone"
+                        className={textInput}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className={fieldLabel}>Driver Name</label>
+                      <input
+                        type="text"
+                        value={driverName}
+                        onChange={(e) => setDriverName(e.target.value.replace(/[^A-Za-z\s.'-]/g, ''))}
+                        placeholder="Enter driver name"
+                        className={textInput}
+                      />
+                    </div>
+                    <div>
+                      <label className={fieldLabel}>Driver Phone</label>
+                      <input
+                        type="text"
+                        value={driverPhone}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/\D/g, '');
+                          if (val.length <= 8) setDriverPhone(val);
+                        }}
+                        placeholder="Enter driver phone"
+                        className={textInput}
+                      />
+                    </div>
+                    <div>
+                      <label className={fieldLabel}>Mulkiya ID <span className="text-red-500">*</span></label>
+                      <input
+                        type="text"
+                        value={mulkiyaId}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/[^A-Za-z0-9]/g, '');
+                          if (val.length <= 11) setMulkiyaId(val.toUpperCase());
+                          if (mulkiyaError) setMulkiyaError('');
+                        }}
+                        onBlur={handleMulkiyaBlur}
+                        placeholder="Enter Mulkiya ID"
+                        className={`${textInput} ${mulkiyaError ? 'border-red-400 focus:border-red-400 focus:ring-red-500/20' : ''}`}
+                        required
+                      />
+                      {mulkiyaError && <p className="text-[11.5px] text-red-500 mt-1">{mulkiyaError}</p>}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Step 2: Vehicle Details */}
+              {currentStep === 2 && (
+                <motion.div
+                  key="step2"
+                  custom={direction}
+                  variants={slideVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.22, ease: 'easeInOut' }}
+                  className="space-y-4"
+                >
+                  {/* Prefetched Customer Context Block */}
+                  <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 space-y-3">
+                    <h5 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Customer Context (Prefetched)</h5>
+                    <div className="grid grid-cols-3 gap-x-4 gap-y-3.5">
+                      <div>
+                        <label className={fieldLabel}>Plate Number</label>
+                        <input
+                          type="text"
+                          value={plate.toUpperCase()}
+                          disabled
+                          className="w-full bg-white border border-slate-200 text-slate-500 text-sm rounded-xl px-3.5 py-2.5 cursor-not-allowed shadow-sm select-none font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className={fieldLabel}>Owner Name</label>
+                        <input
+                          type="text"
+                          value={ownerName}
+                          disabled
+                          className="w-full bg-white border border-slate-200 text-slate-500 text-sm rounded-xl px-3.5 py-2.5 cursor-not-allowed shadow-sm select-none font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className={fieldLabel}>Chassis / VIN No</label>
+                        <input
+                          type="text"
+                          value={chassisNo}
+                          disabled
+                          placeholder="—"
+                          className="w-full bg-white border border-slate-200 text-slate-500 text-sm rounded-xl px-3.5 py-2.5 cursor-not-allowed shadow-sm select-none font-semibold"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <h4 className="text-[12px] font-bold text-slate-400 uppercase tracking-wider mb-3">Vehicle Details</h4>
+                  <div className="grid grid-cols-3 gap-x-4 gap-y-3.5">
                     <div>
                       <label className={fieldLabel}>Plate Colour <span className="text-red-500">*</span></label>
                       <input
@@ -591,37 +857,86 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
 
                     <div>
                       <label className={fieldLabel}>Vehicle Type <span className="text-red-500">*</span></label>
-                      <CustomSelect
-                        label="Select vehicle type"
-                        value={vehicleType}
-                        onChange={setVehicleType}
-                        options={vehicleTypes}
-                      />
+                      {isCustomVehicleType ? (
+                        <div className="flex gap-1.5">
+                          <input
+                            type="text"
+                            autoFocus
+                            value={customVehicleTypeInput}
+                            onChange={(e) => {
+                              setCustomVehicleTypeInput(e.target.value);
+                              setVehicleType('');
+                              setChargeCategoryId('');
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key !== 'Enter') return;
+                              e.preventDefault();
+                              const query = customVehicleTypeInput.trim();
+                              if (!query) return;
+                              const match = vehicleTypes.find(
+                                (vt) => vt.label.toLowerCase() === query.toLowerCase(),
+                              );
+                              setVehicleType(match ? match.value : query);
+                              setChargeCategoryId('');
+                            }}
+                            placeholder="Type vehicle type, press Enter"
+                            className={textInput}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsCustomVehicleType(false);
+                              setCustomVehicleTypeInput('');
+                              setVehicleType('');
+                              setChargeCategoryId('');
+                            }}
+                            className="shrink-0 px-3 rounded-xl border border-slate-200 text-slate-500 text-[12.5px] font-semibold hover:bg-slate-50"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <CustomSelect
+                          label="Select vehicle type"
+                          value={vehicleType}
+                          onChange={(v) => {
+                            if (v === '__custom__') {
+                              setIsCustomVehicleType(true);
+                              setVehicleType('');
+                              setChargeCategoryId('');
+                              return;
+                            }
+                            setVehicleType(v);
+                            setChargeCategoryId('');
+                          }}
+                          options={[...vehicleTypes, { label: '+ Add custom vehicle type', value: '__custom__' }]}
+                        />
+                      )}
+                      {vehicleTypeHasNoCategories && (
+                        <p className="text-[11.5px] text-red-500 mt-1">
+                          This vehicle type is not configured in Charges Master — set it up first, then continue.
+                        </p>
+                      )}
                     </div>
 
                     <div>
                       <label className={fieldLabel}>Vehicle Category <span className="text-red-500">*</span></label>
                       <CustomSelect
-                        label="Select category"
+                        label={vehicleType ? 'Select category' : 'Select vehicle type first'}
                         value={chargeCategoryId}
                         onChange={setChargeCategoryId}
-                        options={chargeCategories}
+                        options={chargeCategoriesForType}
+                        disabled={!vehicleType || vehicleTypeHasNoCategories}
                       />
-                    </div>
-
-                    <div>
-                      <label className={fieldLabel}>Plate Type</label>
-                      <input
-                        type="text"
-                        value={plateType}
-                        onChange={(e) => setPlateType(e.target.value.replace(/[^A-Za-z0-9\s]/g, ''))}
-                        placeholder="e.g. Private"
-                        className={textInput}
-                      />
+                      {vehicleType && chargeCategoryId && !selectedCharge && (
+                        <p className="text-[11.5px] text-red-500 mt-1">
+                          No charge configured for this vehicle type/category — add it in Charges Master.
+                        </p>
+                      )}
                     </div>
 
                     {/* Plate Image + Scene Image */}
-                    <div className="col-span-3 grid grid-cols-2 gap-3 pt-1">
+                    <div className="col-span-3 grid grid-cols-2 gap-4 pt-1">
                       {/* Plate Image */}
                       <div className="text-left">
                         <label className={fieldLabel}>Plate Image</label>
@@ -631,12 +946,11 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                             <button type="button" onClick={() => setPlateFile(null)} className="absolute right-1.5 top-1.5 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-black/80">Remove</button>
                           </div>
                         ) : (
-                          <button type="button" onClick={() => plateInputRef.current?.click()} className="flex h-28 w-full flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-neutral-300 bg-neutral-50 text-neutral-400 hover:border-slate-400 hover:text-slate-500 transition-colors">
-                            <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5l4.5-4.5a2 2 0 012.8 0L15 16.5m-2-2l1.5-1.5a2 2 0 012.8 0L21 16M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-                            <span className="text-[12px] font-medium">Upload image</span>
+                          <button type="button" onClick={() => setIsPlateCameraOpen(true)} className="flex h-28 w-full flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-neutral-300 bg-neutral-50 text-neutral-400 hover:border-slate-400 hover:text-slate-500 transition-colors">
+                            <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><circle cx="12" cy="13" r="3" /></svg>
+                            <span className="text-[11.5px] font-medium">Capture</span>
                           </button>
                         )}
-                        <input ref={plateInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setPlateFile(f); e.target.value = ''; }} />
                       </div>
 
                       {/* Scene Image */}
@@ -648,132 +962,12 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                             <button type="button" onClick={() => setSceneFile(null)} className="absolute right-1.5 top-1.5 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-black/80">Remove</button>
                           </div>
                         ) : (
-                          <button type="button" onClick={() => sceneInputRef.current?.click()} className="flex h-28 w-full flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-neutral-300 bg-neutral-50 text-neutral-400 hover:border-slate-400 hover:text-slate-500 transition-colors">
-                            <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5l4.5-4.5a2 2 0 012.8 0L15 16.5m-2-2l1.5-1.5a2 2 0 012.8 0L21 16M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-                            <span className="text-[12px] font-medium">Upload image</span>
+                          <button type="button" onClick={() => setIsSceneCameraOpen(true)} className="flex h-28 w-full flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-neutral-300 bg-neutral-50 text-neutral-400 hover:border-slate-400 hover:text-slate-500 transition-colors">
+                            <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><circle cx="12" cy="13" r="3" /></svg>
+                            <span className="text-[11.5px] font-medium">Capture</span>
                           </button>
                         )}
-                        <input ref={sceneInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setSceneFile(f); e.target.value = ''; }} />
                       </div>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-
-              {/* Step 2: Customer Details */}
-              {currentStep === 2 && (
-                <motion.div
-                  key="step2"
-                  custom={direction}
-                  variants={slideVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={{ duration: 0.22, ease: 'easeInOut' }}
-                  className="space-y-4"
-                >
-                  {/* Prefilled Vehicle Context Block */}
-                  <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 space-y-3">
-                    <h5 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Vehicle Context (Prefetched)</h5>
-                    <div className="grid grid-cols-3 gap-x-4 gap-y-3.5">
-                      <div>
-                        <label className={fieldLabel}>Plate Number</label>
-                        <input
-                          type="text"
-                          value={plate.toUpperCase()}
-                          disabled
-                          className="w-full bg-white border border-slate-200 text-slate-500 text-sm rounded-xl px-3.5 py-2.5 cursor-not-allowed shadow-sm select-none font-semibold"
-                        />
-                      </div>
-
-                      <div>
-                        <label className={fieldLabel}>Vehicle Type</label>
-                        <input
-                          type="text"
-                          value={vehicleType}
-                          disabled
-                          className="w-full bg-white border border-slate-200 text-slate-500 text-sm rounded-xl px-3.5 py-2.5 cursor-not-allowed shadow-sm select-none font-semibold"
-                        />
-                      </div>
-
-                      <div>
-                        <label className={fieldLabel}>Chassis / VIN No (ROP)</label>
-                        <input
-                          type="text"
-                          value={chassisNo}
-                          disabled
-                          placeholder="Chassis / VIN (from ROP)"
-                          className="w-full bg-white border border-slate-200 text-slate-500 text-sm rounded-xl px-3.5 py-2.5 cursor-not-allowed shadow-sm select-none font-semibold"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <h4 className="text-[12px] font-bold text-slate-400 uppercase tracking-wider mb-3">Customer Details</h4>
-
-                  <div className="grid grid-cols-3 gap-x-4 gap-y-3.5">
-                    <div>
-                      <label className={fieldLabel}>Customer Name <span className="text-red-500">*</span></label>
-                      <input
-                        type="text"
-                        value={customerName}
-                        onChange={(e) => setCustomerName(e.target.value.replace(/[^A-Za-z\s.'-]/g, ''))}
-                        placeholder="Enter name"
-                        className={textInput}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className={fieldLabel}>Phone Number <span className="text-red-500">*</span></label>
-                      <input
-                        type="text"
-                        value={customerPhone}
-                        onChange={(e) => {
-                          const val = e.target.value.replace(/\D/g, '');
-                          if (val.length <= 8) setCustomerPhone(val);
-                        }}
-                        placeholder="Enter phone"
-                        className={textInput}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className={fieldLabel}>Owner Name <span className="text-red-500">*</span></label>
-                      <input
-                        type="text"
-                        value={ownerName}
-                        onChange={(e) => setOwnerName(e.target.value.replace(/[^A-Za-z\s.'-]/g, ''))}
-                        placeholder="Enter owner name"
-                        className={textInput}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className={fieldLabel}>Driver Phone</label>
-                      <input
-                        type="text"
-                        value={driverPhone}
-                        onChange={(e) => {
-                          const val = e.target.value.replace(/\D/g, '');
-                          if (val.length <= 8) setDriverPhone(val);
-                        }}
-                        placeholder="Enter driver phone"
-                        className={textInput}
-                      />
-                    </div>
-                    <div>
-                      <label className={fieldLabel}>Mulkiya ID <span className="text-red-500">*</span></label>
-                      <input
-                        type="text"
-                        value={mulkiyaId}
-                        onChange={(e) => {
-                          const val = e.target.value.replace(/[^A-Za-z0-9]/g, '');
-                          if (val.length <= 11) setMulkiyaId(val.toUpperCase());
-                        }}
-                        placeholder="Enter Mulkiya ID"
-                        className={textInput}
-                        required
-                      />
                     </div>
                   </div>
                 </motion.div>
@@ -814,12 +1008,12 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                         <h4 className="text-[12px] font-semibold text-slate-800 uppercase tracking-wider mb-3 pb-1.5 border-b border-slate-100">Customer Info</h4>
                         <div className="space-y-2">
                           <div className="flex justify-between items-center text-sm">
-                            <span className="text-slate-500 font-medium">Name</span>
-                            <span className="text-slate-700 font-medium">{customerName || '—'}</span>
+                            <span className="text-slate-500 font-medium">Owner Name</span>
+                            <span className="text-slate-700 font-medium">{ownerName || '—'}</span>
                           </div>
                           <div className="flex justify-between items-center text-sm">
-                            <span className="text-slate-500 font-medium">Phone</span>
-                            <span className="text-slate-700 font-medium">{customerPhone || '—'}</span>
+                            <span className="text-slate-500 font-medium">Owner Phone</span>
+                            <span className="text-slate-700 font-medium">{ownerPhone || '—'}</span>
                           </div>
                           <div className="flex justify-between items-center text-sm">
                             <span className="text-slate-500 font-medium">ID Number</span>
@@ -863,7 +1057,19 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
 
                   {/* Charges Breakdown */}
                   <div className="border border-neutral-100 rounded-xl bg-white p-4 shadow-sm">
-                    <h4 className="text-[12px] font-semibold text-slate-800 uppercase tracking-wider mb-3 pb-1.5 border-b border-slate-100">Charges Breakdown</h4>
+                    <div className="flex items-center justify-between mb-3 pb-1.5 border-b border-slate-100">
+                      <h4 className="text-[12px] font-semibold text-slate-800 uppercase tracking-wider">Charges Breakdown</h4>
+                      <button
+                        type="button"
+                        onClick={handlePrintReceipt}
+                        className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 rounded-lg text-[12px] font-semibold transition-colors cursor-pointer shadow-sm"
+                      >
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+                        </svg>
+                        Print Receipt
+                      </button>
+                    </div>
                     <div className="grid grid-cols-4 gap-3">
                       <div className="bg-slate-50/50 border border-slate-100/70 rounded-xl p-3">
                         <p className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider">Center Charges</p>
@@ -939,7 +1145,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                   >
                     <h3 className="text-xl font-bold text-slate-800">Appointment Booked!</h3>
                     <p className="text-[13.5px] text-slate-500 font-medium">
-                      Your walk-in appointment has been registered successfully.
+                      Your walk-in appointment has been registered successfully and queued for processing.
                     </p>
                   </motion.div>
 
@@ -957,7 +1163,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                     <div className="space-y-3">
                       <div className="flex justify-between items-center text-sm">
                         <span className="text-slate-500 font-medium">Customer</span>
-                        <span className="text-slate-700 font-semibold truncate max-w-[200px]">{customerName || '—'}</span>
+                        <span className="text-slate-700 font-semibold truncate max-w-[200px]">{ownerName || '—'}</span>
                       </div>
                       <div className="flex justify-between items-center text-sm">
                         <span className="text-slate-500 font-medium">Vehicle Type</span>
@@ -973,6 +1179,17 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                       </div>
                     </div>
                   </motion.div>
+
+                  <button
+                    type="button"
+                    onClick={handlePrintReceipt}
+                    className="flex items-center gap-1.5 px-4 py-2 border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer shadow-sm"
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+                    </svg>
+                    Print Receipt
+                  </button>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -992,7 +1209,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
             ) : currentStep === 1 ? (
               <button
                 type="button"
-                onClick={onClose}
+                onClick={requestClose}
                 disabled={isSubmitting}
                 className="px-5 py-2.5 border border-slate-300 hover:bg-slate-50 font-semibold text-[13.5px] text-slate-700 rounded-xl transition-all cursor-pointer disabled:opacity-60"
               >
@@ -1024,7 +1241,11 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                     setCurrentStep(3);
                   }
                 }}
-                disabled={isSubmitting}
+                disabled={
+                  isSubmitting ||
+                  (currentStep === 1 && !isStep1Complete) ||
+                  (currentStep === 2 && !isStep2Complete)
+                }
                 className="px-5 py-2.5 bg-[#1c1c1e] hover:bg-black font-semibold text-[13.5px] text-white rounded-xl transition-all cursor-pointer disabled:opacity-60 shadow-sm"
               >
                 Next
@@ -1042,6 +1263,36 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
           </div>
         </div>
       </div>
+
+      {isPlateCameraOpen && (
+        <CameraCaptureModal
+          title="Capture Plate Image"
+          description="Use the device camera to take a photo of the plate"
+          onCapture={(file) => { setPlateFile(file); setIsPlateCameraOpen(false); }}
+          onClose={() => setIsPlateCameraOpen(false)}
+        />
+      )}
+      {isSceneCameraOpen && (
+        <CameraCaptureModal
+          title="Capture Scene Image"
+          description="Use the device camera to take a photo of the vehicle scene"
+          onCapture={(file) => { setSceneFile(file); setIsSceneCameraOpen(false); }}
+          onClose={() => setIsSceneCameraOpen(false)}
+        />
+      )}
+
+      <ConfirmationModal
+        variant="warning"
+        isOpen={showDiscardConfirm}
+        onClose={() => setShowDiscardConfirm(false)}
+        onConfirm={() => {
+          setShowDiscardConfirm(false);
+          onClose();
+        }}
+        title="Discard this appointment?"
+        message="You have entered details for this walk-in appointment. Closing now will discard everything you've entered so far."
+        confirmText="Yes, Discard"
+      />
     </div>
   );
 };

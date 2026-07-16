@@ -12,9 +12,11 @@ export interface ApiRopVerification {
   insurance?: string;
   reg_expiry?: string;
   fetch_status: string;
+  raw_response?: Record<string, unknown> | null;
+  fetched_at?: string | null;
   created_at: string;
   updated_at?: string;
-  anpr_capture?: { id: string; plate_number?: string };
+  anpr_capture?: { id: string; plate_number?: string; plate_color?: string };
 }
 
 export interface CreateRopVerificationPayload {
