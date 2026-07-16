@@ -79,6 +79,7 @@ const JobDetailPage: React.FC = () => {
 
   const [vehicleType, setVehicleType] = useState('');
   const [selectedChargeId, setSelectedChargeId] = useState('');
+  const [selectedCategoryChargeId, setSelectedCategoryChargeId] = useState('');
   const [chargesList, setChargesList] = useState<ApiCharge[]>([]);
   const [pricing, setPricing] = useState<JobPricing | null>(null);
 
@@ -153,6 +154,11 @@ const JobDetailPage: React.FC = () => {
 
   const handleVehicleTypeChange = (newType: string) => {
     setVehicleType(newType);
+    setSelectedCategoryChargeId('');
+  };
+
+  const handleVehicleCategoryChange = (chargeId: string) => {
+    setSelectedCategoryChargeId(chargeId);
   };
 
   useEffect(() => {
@@ -190,15 +196,26 @@ const JobDetailPage: React.FC = () => {
     return cc ? [cc.vehicle_weight, cc.engine_capacity].filter(Boolean).join(' – ') || '—' : '—';
   };
 
-  const activeCharge = useMemo(() => {
-    if (!vehicleType) return null;
-    return chargesList.find(
+  // Charge rows for the currently selected vehicle type — each carries its own
+  // category (charge_category_id), so this is also the Vehicle Category options list.
+  const categoryChargesForType = useMemo(() => {
+    if (!vehicleType) return [];
+    return chargesList.filter(
       (c) => (c.vehicle_type || '').toLowerCase() === vehicleType.toLowerCase()
     );
   }, [chargesList, vehicleType]);
 
-  // Invoice category — resolved from the charge configured for this job (matched
-  // by the mapped charge_category_id, then vehicle type). Read-only.
+  const activeCharge = useMemo(() => {
+    if (!vehicleType) return null;
+    if (selectedCategoryChargeId) {
+      const selected = categoryChargesForType.find((c) => c.id === selectedCategoryChargeId);
+      if (selected) return selected;
+    }
+    return categoryChargesForType[0] ?? null;
+  }, [categoryChargesForType, vehicleType, selectedCategoryChargeId]);
+
+  // Invoice category — driven by the Vehicle Category dropdown selection when
+  // present, else falls back to whatever charge is otherwise resolved.
   const vehicleCategoryLabel = useMemo(() => {
     if (activeCharge) {
       return chargeCategoryLabel(activeCharge);
@@ -684,11 +701,11 @@ const JobDetailPage: React.FC = () => {
               onClick={() => window.location.reload()}
               className="group flex items-center gap-2 px-4 py-2 bg-white border border-[#d0d5dd] hover:bg-neutral-50 text-[#344054] rounded-lg text-sm font-semibold transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] cursor-pointer"
             >
-              <svg 
-                className="w-4 h-4 text-slate-500 group-hover:rotate-180 transition-transform duration-500 ease-out" 
-                fill="none" 
-                stroke="currentColor" 
-                strokeWidth="2.2" 
+              <svg
+                className="w-4 h-4 text-slate-500 group-hover:rotate-180 transition-transform duration-500 ease-out"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
                 viewBox="0 0 24 24"
               >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
@@ -746,59 +763,59 @@ const JobDetailPage: React.FC = () => {
           <>
             {/* Info cards — 2 per row on wide screens, stacked on small */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
-            {/* Card 1: Job Info */}
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-3 border-b border-gray-200 bg-[#F9FAFB]">
-                <h3 className="text-sm font-semibold text-gray-900">Job Info</h3>
+              {/* Card 1: Job Info */}
+              <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                <div className="px-5 py-3 border-b border-gray-200 bg-[#F9FAFB]">
+                  <h3 className="text-sm font-semibold text-gray-900">Job Info</h3>
+                </div>
+                <div className="divide-y divide-gray-200">
+                  <div className="px-5 py-3 flex justify-between items-center text-sm">
+                    <span className="text-gray-500 font-medium">Job ID</span>
+                    <span className="text-gray-900 font-semibold">{job.id}</span>
+                  </div>
+                  <div className="px-5 py-3 flex justify-between items-center text-sm">
+                    <span className="text-gray-500 font-medium">Job Status</span>
+                    <span className="text-gray-900 font-semibold">{job.status}</span>
+                  </div>
+                  <div className="px-5 py-3 flex justify-between items-center text-sm">
+                    <span className="text-gray-500 font-medium">Source</span>
+                    <span className="text-gray-900 font-semibold">{job.center}</span>
+                  </div>
+                  <div className="px-5 py-3 flex justify-between items-center text-sm">
+                    <span className="text-gray-500 font-medium">Created</span>
+                    <span className="text-gray-900 font-semibold">{job.created}</span>
+                  </div>
+                </div>
               </div>
-              <div className="divide-y divide-gray-200">
-                <div className="px-5 py-3 flex justify-between items-center text-sm">
-                  <span className="text-gray-500 font-medium">Job ID</span>
-                  <span className="text-gray-900 font-semibold">{job.id}</span>
-                </div>
-                <div className="px-5 py-3 flex justify-between items-center text-sm">
-                  <span className="text-gray-500 font-medium">Job Status</span>
-                  <span className="text-gray-900 font-semibold">{job.status}</span>
-                </div>
-                <div className="px-5 py-3 flex justify-between items-center text-sm">
-                  <span className="text-gray-500 font-medium">Source</span>
-                  <span className="text-gray-900 font-semibold">{job.center}</span>
-                </div>
-                <div className="px-5 py-3 flex justify-between items-center text-sm">
-                  <span className="text-gray-500 font-medium">Created</span>
-                  <span className="text-gray-900 font-semibold">{job.created}</span>
-                </div>
-              </div>
-            </div>
 
-            {/* Card 2: Vehicle Information */}
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-3 border-b border-gray-200 bg-[#F9FAFB]">
-                <h3 className="text-sm font-semibold text-gray-900">Vehicle Information</h3>
+              {/* Card 2: Vehicle Information */}
+              <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                <div className="px-5 py-3 border-b border-gray-200 bg-[#F9FAFB]">
+                  <h3 className="text-sm font-semibold text-gray-900">Vehicle Information</h3>
+                </div>
+                <div className="divide-y divide-gray-200">
+                  <div className="px-5 py-3 flex justify-between items-center text-sm">
+                    <span className="text-gray-500 font-medium">Plate Number</span>
+                    <span className="text-gray-900 font-semibold">{job.vehicle}</span>
+                  </div>
+                  <div className="px-5 py-3 flex justify-between items-center text-sm">
+                    <span className="text-gray-500 font-medium">VIN / Chassis No</span>
+                    <span className="text-gray-900 font-semibold">{vin}</span>
+                  </div>
+                  <div className="px-5 py-3 flex justify-between items-center text-sm">
+                    <span className="text-gray-500 font-medium">Type / Category</span>
+                    <span className="text-gray-900 font-semibold">{vehicleType || '—'}</span>
+                  </div>
+                  <div className="px-5 py-3 flex justify-between items-center text-sm">
+                    <span className="text-gray-500 font-medium">Mulkiya Id</span>
+                    <span className="text-gray-900 font-semibold">{mulkiyaId}</span>
+                  </div>
+                  <div className="px-5 py-3 flex justify-between items-center text-sm">
+                    <span className="text-gray-500 font-medium">Brand / Model</span>
+                    <span className="text-gray-900 font-semibold">{brandModel}</span>
+                  </div>
+                </div>
               </div>
-              <div className="divide-y divide-gray-200">
-                <div className="px-5 py-3 flex justify-between items-center text-sm">
-                  <span className="text-gray-500 font-medium">Plate Number</span>
-                  <span className="text-gray-900 font-semibold">{job.vehicle}</span>
-                </div>
-                <div className="px-5 py-3 flex justify-between items-center text-sm">
-                  <span className="text-gray-500 font-medium">VIN / Chassis No</span>
-                  <span className="text-gray-900 font-semibold">{vin}</span>
-                </div>
-                <div className="px-5 py-3 flex justify-between items-center text-sm">
-                  <span className="text-gray-500 font-medium">Type / Category</span>
-                  <span className="text-gray-900 font-semibold">{vehicleType || '—'}</span>
-                </div>
-                <div className="px-5 py-3 flex justify-between items-center text-sm">
-                  <span className="text-gray-500 font-medium">Mulkiya Id</span>
-                  <span className="text-gray-900 font-semibold">{mulkiyaId}</span>
-                </div>
-                <div className="px-5 py-3 flex justify-between items-center text-sm">
-                  <span className="text-gray-500 font-medium">Brand / Model</span>
-                  <span className="text-gray-900 font-semibold">{brandModel}</span>
-                </div>
-              </div>
-            </div>
             </div>
 
             {/* Advance Amount Info — always shown. Walk-ins have no online advance,
@@ -917,9 +934,24 @@ const JobDetailPage: React.FC = () => {
                       <span className="text-gray-900 font-semibold">{vehicleType || '—'}</span>
                     )}
                   </div>
-                  <div className="px-5 py-3 flex justify-between items-center text-sm">
+                  <div className="px-5 py-2 flex justify-between items-center text-sm">
                     <span className="text-gray-500 font-semibold">Vehicle Category</span>
-                    <span className="text-gray-900 font-semibold">{vehicleCategoryLabel}</span>
+                    {categoryChargesForType.length > 0 ? (
+                      <div className="w-100 relative z-30">
+                        <CustomSelect
+                          label="Select category"
+                          options={categoryChargesForType.map((c) => ({
+                            label: chargeCategoryLabel(c),
+                            value: c.id,
+                          }))}
+                          value={activeCharge?.id ?? ''}
+                          onChange={handleVehicleCategoryChange}
+                          buttonClassName="py-1.5 px-3"
+                        />
+                      </div>
+                    ) : (
+                      <span className="text-gray-900 font-semibold">{vehicleCategoryLabel}</span>
+                    )}
                   </div>
                 </div>
               </div>{/* end right column */}
@@ -1099,12 +1131,12 @@ const JobDetailPage: React.FC = () => {
                   return (
                     <div className="flex items-center gap-2">
                       <span className="flex items-center gap-1.5 text-xs font-semibold bg-green-100 text-green-700 px-2.5 py-1 rounded-full">
-                        <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/></svg>
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                         {passed} Passed
                       </span>
                       {failed > 0 && (
                         <span className="flex items-center gap-1.5 text-xs font-semibold bg-red-100 text-red-700 px-2.5 py-1 rounded-full">
-                          <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                           {failed} Failed
                         </span>
                       )}
@@ -1186,10 +1218,10 @@ const JobDetailPage: React.FC = () => {
               <div className="p-5 grid grid-cols-3 gap-4 max-w-6xl">
                 <div className="aspect-video rounded-lg overflow-hidden border border-gray-200 bg-gray-50 flex items-center justify-center relative">
                   {!vehicleDamageImgError ? (
-                    <img 
-                      src="/images/vehicle_damage.png" 
-                      alt="Vehicle Damage" 
-                      className="w-full h-full object-cover" 
+                    <img
+                      src="/images/vehicle_damage.png"
+                      alt="Vehicle Damage"
+                      className="w-full h-full object-cover"
                       onError={() => setVehicleDamageImgError(true)}
                     />
                   ) : (
@@ -1232,15 +1264,15 @@ const JobDetailPage: React.FC = () => {
                 {visualTests.map(({ label, value, status }) => {
                   const isPass = status === 'Pass';
                   const isFail = status === 'Fail';
-                  const bgClass = isPass 
-                    ? 'bg-green-50/50 border-green-200' 
-                    : isFail 
-                      ? 'bg-rose-50/50 border-rose-200' 
+                  const bgClass = isPass
+                    ? 'bg-green-50/50 border-green-200'
+                    : isFail
+                      ? 'bg-rose-50/50 border-rose-200'
                       : 'bg-white border-gray-200';
-                  const circleClass = isPass 
-                    ? 'bg-green-500' 
-                    : isFail 
-                      ? 'bg-rose-500' 
+                  const circleClass = isPass
+                    ? 'bg-green-500'
+                    : isFail
+                      ? 'bg-rose-500'
                       : 'bg-gray-100 border border-gray-300';
                   return (
                     <div key={label} className={`rounded-xl p-4 flex items-center gap-3 border ${bgClass}`}>
@@ -1331,15 +1363,14 @@ const JobDetailPage: React.FC = () => {
                     setTempCustomerName(val);
                     if (formErrors.customerName) setFormErrors(prev => ({ ...prev, customerName: '' }));
                   }}
-                  className={`w-full bg-white border rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none font-medium placeholder-gray-400 shadow-sm transition-colors ${
-                    formErrors.customerName
+                  className={`w-full bg-white border rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none font-medium placeholder-gray-400 shadow-sm transition-colors ${formErrors.customerName
                       ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-400'
                       : 'border-[#D0D5DD] focus:border-gray-950 focus:ring-1 focus:ring-gray-950'
-                  }`}
+                    }`}
                 />
                 {formErrors.customerName && (
                   <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
-                    <svg className="w-3 h-3 flex-none" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"/></svg>
+                    <svg className="w-3 h-3 flex-none" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                     {formErrors.customerName}
                   </p>
                 )}
@@ -1361,15 +1392,14 @@ const JobDetailPage: React.FC = () => {
                     setTempCustomerContact(val);
                     if (formErrors.customerContact) setFormErrors(prev => ({ ...prev, customerContact: '' }));
                   }}
-                  className={`w-full bg-white border rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none font-medium placeholder-gray-400 shadow-sm transition-colors ${
-                    formErrors.customerContact
+                  className={`w-full bg-white border rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none font-medium placeholder-gray-400 shadow-sm transition-colors ${formErrors.customerContact
                       ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-400'
                       : 'border-[#D0D5DD] focus:border-gray-950 focus:ring-1 focus:ring-gray-950'
-                  }`}
+                    }`}
                 />
                 {formErrors.customerContact && (
                   <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
-                    <svg className="w-3 h-3 flex-none" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"/></svg>
+                    <svg className="w-3 h-3 flex-none" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                     {formErrors.customerContact}
                   </p>
                 )}
@@ -1389,15 +1419,14 @@ const JobDetailPage: React.FC = () => {
                     setTempDriverName(val);
                     if (formErrors.driverName) setFormErrors(prev => ({ ...prev, driverName: '' }));
                   }}
-                  className={`w-full bg-white border rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none font-medium placeholder-gray-400 shadow-sm transition-colors ${
-                    formErrors.driverName
+                  className={`w-full bg-white border rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none font-medium placeholder-gray-400 shadow-sm transition-colors ${formErrors.driverName
                       ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-400'
                       : 'border-[#D0D5DD] focus:border-gray-950 focus:ring-1 focus:ring-gray-950'
-                  }`}
+                    }`}
                 />
                 {formErrors.driverName && (
                   <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
-                    <svg className="w-3 h-3 flex-none" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"/></svg>
+                    <svg className="w-3 h-3 flex-none" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                     {formErrors.driverName}
                   </p>
                 )}
@@ -1418,15 +1447,14 @@ const JobDetailPage: React.FC = () => {
                     setTempDriverContact(val);
                     if (formErrors.driverContact) setFormErrors(prev => ({ ...prev, driverContact: '' }));
                   }}
-                  className={`w-full bg-white border rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none font-medium placeholder-gray-400 shadow-sm transition-colors ${
-                    formErrors.driverContact
+                  className={`w-full bg-white border rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none font-medium placeholder-gray-400 shadow-sm transition-colors ${formErrors.driverContact
                       ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-400'
                       : 'border-[#D0D5DD] focus:border-gray-950 focus:ring-1 focus:ring-gray-950'
-                  }`}
+                    }`}
                 />
                 {formErrors.driverContact && (
                   <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
-                    <svg className="w-3 h-3 flex-none" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"/></svg>
+                    <svg className="w-3 h-3 flex-none" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                     {formErrors.driverContact}
                   </p>
                 )}
@@ -1449,15 +1477,14 @@ const JobDetailPage: React.FC = () => {
                     setTempMulkiyaState(val);
                     if (formErrors.mulkiyaState) setFormErrors(prev => ({ ...prev, mulkiyaState: '' }));
                   }}
-                  className={`w-full bg-white border rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none font-medium placeholder-gray-400 shadow-sm transition-colors ${
-                    formErrors.mulkiyaState
+                  className={`w-full bg-white border rounded-lg px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none font-medium placeholder-gray-400 shadow-sm transition-colors ${formErrors.mulkiyaState
                       ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-400'
                       : 'border-[#D0D5DD] focus:border-gray-950 focus:ring-1 focus:ring-gray-950'
-                  }`}
+                    }`}
                 />
                 {formErrors.mulkiyaState && (
                   <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
-                    <svg className="w-3 h-3 flex-none" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"/></svg>
+                    <svg className="w-3 h-3 flex-none" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
                     {formErrors.mulkiyaState}
                   </p>
                 )}
@@ -1489,7 +1516,7 @@ const JobDetailPage: React.FC = () => {
       {isVisualTestModalOpen && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center animate-fadeIn">
           <div className="relative bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl flex flex-col gap-5 text-left border border-gray-100 animate-scaleIn">
-            
+
             {/* Close Button */}
             <button
               onClick={() => setIsVisualTestModalOpen(false)}

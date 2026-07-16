@@ -3,7 +3,7 @@ import type { ApiRole, CreateRolePayload, UpdateRolePayload } from '@/types/role
 import { formatDateOnly } from '@/utils/format';
 import type { UserFormData, UserListItem, RoleListItem, RoleFormData } from './types';
 import {
-  createEmptyRoleAccessMatrix,
+  normalizeRoleAccessMatrix,
   resolveFlatPermissionsFromMatrix,
 } from '@/constants/roleAccessMatrix';
 import type { CreatePermissionProfilePayload, UpdatePermissionProfilePayload } from '@/types/permission-profile.interface';
@@ -41,13 +41,11 @@ export function toUserListItem(user: ApiUser): UserListItem {
   };
 }
 
-const EMPTY_ACCESS_MATRIX = createEmptyRoleAccessMatrix();
-
 export function toRoleListItem(role: ApiRole): RoleListItem {
   const created = role.created_at
     ? formatDateOnly(role.created_at)
     : '—';
-  const access = role.permission?.access ?? EMPTY_ACCESS_MATRIX;
+  const access = normalizeRoleAccessMatrix(role.permission?.access);
   const permissions = resolveFlatPermissionsFromMatrix(access);
 
   return {

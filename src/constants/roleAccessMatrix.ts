@@ -187,6 +187,43 @@ export function createEmptyRoleAccessMatrix(): RoleAccessMatrix {
 }
 
 /**
+ * Fills in any modules/submodules missing from a stored matrix (e.g. saved
+ * before a new module/submodule was added to this file) with empty flags, so
+ * older roles never crash on a missing key instead of just showing unchecked.
+ */
+export function normalizeRoleAccessMatrix(
+  input: Partial<RoleAccessMatrix> | null | undefined,
+): RoleAccessMatrix {
+  const empty = createEmptyRoleAccessMatrix();
+  if (!input) return empty;
+
+  const result = { ...empty } as RoleAccessMatrix;
+
+  for (const mod of FLAT_MODULES) {
+    const flags = input[mod];
+    result[mod] = flags ? { ...empty[mod], ...flags } : empty[mod];
+  }
+
+  for (const mod of SUBMODULE_MODULES) {
+    const stored = input[mod] as ModuleWithSubmodules<string> | undefined;
+    const emptyMod = empty[mod] as ModuleWithSubmodules<string>;
+    const submodules: Record<string, ModuleCrudFlags> = {};
+    for (const sub of Object.keys(emptyMod.submodules)) {
+      submodules[sub] = stored?.submodules?.[sub]
+        ? { ...emptyMod.submodules[sub], ...stored.submodules[sub] }
+        : emptyMod.submodules[sub];
+    }
+    (result[mod] as ModuleWithSubmodules<string>) = {
+      ...emptyMod,
+      ...(stored ?? {}),
+      submodules,
+    };
+  }
+
+  return result;
+}
+
+/**
  * A fully-granted matrix: every action that is actually available (per
  * `isActionAvailable`) is set to true; unavailable cells stay false. Used to
  * pre-fill admin role types (Super Admin locked; Centre Admin editable).
