@@ -445,7 +445,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/45 flex items-center justify-center z-50 backdrop-blur-[2px]">
-      <div className="bg-white rounded-xl w-[54rem] shadow-[4px_4px_0px_0px_#D6D6D6] border border-neutral-200 max-h-[92vh] overflow-hidden flex flex-col text-left animate-fadeInFast">
+      <div className="bg-white rounded-xl w-216 shadow-[4px_4px_0px_0px_#D6D6D6] border border-neutral-200 max-h-[92vh] overflow-hidden flex flex-col text-left animate-fadeInFast">
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Header */}
           <div className="flex items-start justify-between pb-3 border-b border-neutral-100">
@@ -468,7 +468,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
           {/* Stepper Progress Indicator */}
           <div className="relative select-none bg-slate-50/70 p-4 pb-3 rounded-xl border border-slate-100/80">
             {/* Progress Lines Background */}
-            <div className="absolute top-[32px] left-[8%] right-[8%] h-[3px] bg-slate-200 rounded-full overflow-hidden flex">
+            <div className="absolute top-8 left-[8%] right-[8%] h-0.75 bg-slate-200 rounded-full overflow-hidden flex">
               {/* Line 1 (Step 1 -> Step 2) */}
               <div className="w-1/3 h-full relative">
                 <motion.div
@@ -640,7 +640,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
           </div>
 
           {/* Form Body */}
-          <div className="min-h-[16rem] relative overflow-hidden px-0.5">
+          <div className="min-h-64 relative overflow-hidden px-0.5">
             <AnimatePresence mode="wait" initial={false}>
               {/* Step 1: Customer Details */}
               {currentStep === 1 && (
@@ -1033,7 +1033,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                         </div>
                         <div className="flex justify-between items-center text-sm">
                           <span className="text-slate-500 font-medium">VIN</span>
-                          <span className="text-slate-700 font-medium truncate max-w-[180px]">{chassisNo || '—'}</span>
+                          <span className="text-slate-700 font-medium truncate max-w-45">{chassisNo || '—'}</span>
                         </div>
                         <div className="flex justify-between items-center text-sm">
                           <span className="text-slate-500 font-medium">Mulkiya Id</span>
@@ -1163,7 +1163,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                     <div className="space-y-3">
                       <div className="flex justify-between items-center text-sm">
                         <span className="text-slate-500 font-medium">Customer</span>
-                        <span className="text-slate-700 font-semibold truncate max-w-[200px]">{ownerName || '—'}</span>
+                        <span className="text-slate-700 font-semibold truncate max-w-50">{ownerName || '—'}</span>
                       </div>
                       <div className="flex justify-between items-center text-sm">
                         <span className="text-slate-500 font-medium">Vehicle Type</span>

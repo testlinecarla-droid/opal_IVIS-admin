@@ -166,7 +166,7 @@ export const AppointmentsCalendarView: React.FC<AppointmentsCalendarViewProps> =
             </div>
 
             {/* List Body */}
-            <div className="p-6 max-h-[450px] overflow-y-auto">
+            <div className="p-6 max-h-112.5 overflow-y-auto">
               <div className="bg-white border border-neutral-200/90 rounded-xl divide-y divide-neutral-100 overflow-hidden shadow-sm">
                 {selectedDayEvents.map((ev) => {
                   const appt = ev.resource;
@@ -185,7 +185,7 @@ export const AppointmentsCalendarView: React.FC<AppointmentsCalendarViewProps> =
 
                         {/* Plate Badge */}
                         <div
-                          className="px-3 py-1 rounded-md text-[12.5px] font-bold border shrink-0 min-w-[90px] text-center"
+                          className="px-3 py-1 rounded-md text-[12.5px] font-bold border shrink-0 min-w-22.5 text-center"
                           style={{
                             backgroundColor: isCancelled ? '#FEF3E2' : '#E6F4EA',
                             borderColor: isCancelled ? '#F59E0B' : '#34A853',

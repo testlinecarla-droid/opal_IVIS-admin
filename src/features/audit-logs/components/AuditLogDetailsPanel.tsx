@@ -281,7 +281,7 @@ export function AuditLogDetailsPanel({ log }: { log: ApiAuditLog }) {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[360px] text-left text-[13px]">
+            <table className="w-full min-w-90 text-left text-[13px]">
               <thead className="bg-[#F9FAFB] text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-2.5 font-semibold">Field</th>

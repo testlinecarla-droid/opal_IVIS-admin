@@ -178,7 +178,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
           /* Month & Year Navigation Group */
           <div className="flex items-center gap-2">
             {/* Month Navigator Group */}
-            <div className="flex items-center bg-[#f1f3f5] border border-[#d0d5dd]/80 rounded-lg p-0.5 h-[38px] box-border">
+            <div className="flex items-center bg-[#f1f3f5] border border-[#d0d5dd]/80 rounded-lg p-0.5 h-9.5 box-border">
               <button
                 onClick={onPrevMonth}
                 className="h-8 w-8 flex items-center justify-center rounded-md hover:bg-white text-slate-600 hover:text-slate-800 transition-all cursor-pointer"
@@ -189,7 +189,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
                 </svg>
               </button>
 
-              <span className="font-bold text-[13px] text-slate-700 px-3 min-w-[75px] text-center select-none uppercase tracking-wide">
+              <span className="font-bold text-[13px] text-slate-700 px-3 min-w-18.75 text-center select-none uppercase tracking-wide">
                 {currentMonth}
               </span>
 
@@ -205,7 +205,7 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
             </div>
 
             {/* Year Dropdown */}
-            <div className="relative inline-block h-[38px]">
+            <div className="relative inline-block h-9.5">
               <button
                 onClick={() => setIsOpen(!isOpen)}
                 type="button"
