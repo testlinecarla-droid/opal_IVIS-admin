@@ -24,29 +24,6 @@ function formatTrend(changePercent: number | null): {
   };
 }
 
-function toStatCards(overview: DashboardOverview): DashboardStatCard[] {
-  const entries: Array<{
-    title: string;
-    metric: DashboardOverview['kpis'][keyof DashboardOverview['kpis']];
-  }> = [
-      { title: 'Vehicles Today', metric: overview.kpis.vehicles_today },
-      { title: 'Pass', metric: overview.kpis.pass },
-      { title: 'Fail', metric: overview.kpis.fail },
-      { title: 'In-Progress', metric: overview.kpis.in_progress },
-    ];
-
-  return entries.map(({ title, metric }) => {
-    const { trend, showTrendIcon } = formatTrend(metric.change_percent);
-    return {
-      title,
-      value: String(metric.today),
-      subText: `yesterday-${metric.yesterday}`,
-      trend,
-      showTrendIcon,
-    };
-  });
-}
-
 // GET /dashboard/stats doesn't exist on the backend yet — dashboardService
 // applies a short fail-fast timeout on that call, so a 404/hang there costs
 // at most a few seconds and never blocks the dashboard's own render (it
