@@ -284,19 +284,6 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
         </svg>
       ),
       path: ROUTES.USERS_ROLES
-    },
-    {
-      name: 'Audit Log',
-      icon: (
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 flex-none">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <path d="M14 2v6h6" />
-          <path d="M16 13H8" />
-          <path d="M16 17H8" />
-          <path d="M10 9H8" />
-        </svg>
-      ),
-      path: ROUTES.AUDIT_LOG
     }
   ];
 
@@ -363,14 +350,11 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
               ? pathname === item.path : isUserManagement
                 ? (item.path === ROUTES.USERS_ROLES
                   ? pathname === ROUTES.USERS_ROLES
-                  : item.path === ROUTES.AUDIT_LOG
-                    ? pathname === ROUTES.AUDIT_LOG
-                    : item.path === ROUTES.USERS_MANAGEMENT
-                      ? pathname === ROUTES.USERS_MANAGEMENT ||
-                        (pathname.startsWith(`${ROUTES.USERS_MANAGEMENT}/`) &&
-                          pathname !== ROUTES.USERS_ROLES &&
-                          pathname !== ROUTES.AUDIT_LOG)
-                      : pathname === item.path)
+                  : item.path === ROUTES.USERS_MANAGEMENT
+                    ? pathname === ROUTES.USERS_MANAGEMENT ||
+                      (pathname.startsWith(`${ROUTES.USERS_MANAGEMENT}/`) &&
+                        pathname !== ROUTES.USERS_ROLES)
+                    : pathname === item.path)
                 : isConfiguration ? true
                   : item.subItems ? isSubItemActive
                     : activeMenu === item.name;

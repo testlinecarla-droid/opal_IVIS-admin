@@ -7,13 +7,19 @@ import { DataTable } from '@/components/ui/DataTable';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { RowActions } from '@/components/ui/RowActions';
 import { LogButton } from '@/components/ui/LogButton';
+import { useDebounce } from '@/hooks/useDebounce';
 import { formatDateShort } from '@/utils/format';
 import { toastLoadApiError } from '@/utils/apiErrorToast';
 
 import type { ColumnDef } from '@/types/ui.interfaces';
 import type { ApiAuditLog } from '@/types/audit-log.interface';
+import { ENTITY_AUDIT_ACTION_OPTIONS } from '@/types/audit-log.interface';
 import { auditLogService } from '../api/audit-logs.api';
 import { AuditLogDetailsPanel } from './AuditLogDetailsPanel';
+import {
+  AuditLogListFilters,
+  type AuditLogToolbarFilters,
+} from './AuditLogListFilters';
 
 function buildEntityTypeFilter(entityType: string): string {
   return JSON.stringify([
@@ -48,11 +54,17 @@ export function EntityAuditLogTable({
   const [rows, setRows] = useState<ApiAuditLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 300);
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
   const [totalRows, setTotalRows] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [selected, setSelected] = useState<ApiAuditLog | null>(null);
+  const [filters, setFilters] = useState<AuditLogToolbarFilters>({
+    action: '',
+    dateFrom: '',
+    dateTo: '',
+  });
 
   const fetchLogs = useCallback(async () => {
     setIsLoading(true);
@@ -60,7 +72,10 @@ export function EntityAuditLogTable({
       const result = await auditLogService.getAll({
         page,
         limit,
-        search: search.trim() || undefined,
+        search: debouncedSearch.trim() || undefined,
+        action: filters.action || undefined,
+        dateFrom: filters.dateFrom || undefined,
+        dateTo: filters.dateTo || undefined,
         sortBy: 'created_at',
         sortOrder: 'DESC',
         filters: buildEntityTypeFilter(entityType),
@@ -76,11 +91,15 @@ export function EntityAuditLogTable({
     } finally {
       setIsLoading(false);
     }
-  }, [page, limit, search, entityType]);
+  }, [page, limit, debouncedSearch, filters, entityType]);
 
   useEffect(() => {
     void fetchLogs();
   }, [fetchLogs]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, filters.action, filters.dateFrom, filters.dateTo]);
 
   const columns: ColumnDef<ApiAuditLog>[] = useMemo(
     () => [
@@ -126,11 +145,10 @@ export function EntityAuditLogTable({
         columns={columns}
         loading={isLoading}
         showColumnVisibility={false}
-        searchPlaceholder="Search user, action…"
-        animatedSearchHints={['Search by user…', 'Search by action…']}
+        searchPlaceholder="Search performed by, action…"
+        animatedSearchHints={['Search by performed by…', 'Search by action…']}
         searchValue={search}
         onSearchChange={(value) => {
-          setPage(1);
           setSearch(value);
         }}
         serverSidePagination
@@ -142,9 +160,14 @@ export function EntityAuditLogTable({
         onRowClick={setSelected}
         leftElement={<LogButton active onClick={onBack} />}
         rightElement={
-          rightExtra ? (
-            <div className="flex items-center gap-2">{rightExtra}</div>
-          ) : undefined
+          <div className="flex items-center gap-2 flex-wrap">
+            <AuditLogListFilters
+              actionOptions={ENTITY_AUDIT_ACTION_OPTIONS}
+              filters={filters}
+              onChange={setFilters}
+            />
+            {rightExtra}
+          </div>
         }
       />
 

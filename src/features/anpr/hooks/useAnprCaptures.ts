@@ -43,8 +43,20 @@ export function useAnprCaptures(options: { enabled?: boolean } = {}) {
   });
 
   const validateMutation = useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload?: UpdateAnprCapturePayload }) =>
-      anprCaptureService.validate(id, payload),
+    mutationFn: ({
+      id,
+      payload,
+      media,
+    }: {
+      id: string;
+      payload?: UpdateAnprCapturePayload;
+      media?: {
+        plate?: File | null;
+        scene?: File | null;
+        removePlate?: boolean;
+        removeScene?: boolean;
+      };
+    }) => anprCaptureService.validate(id, payload, media),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.anprCaptures.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.appointments.all });
@@ -60,8 +72,28 @@ export function useAnprCaptures(options: { enabled?: boolean } = {}) {
   });
 
   const uploadImagesMutation = useMutation({
-    mutationFn: ({ id, images }: { id: string; images: { plate?: File | null; scene?: File | null } }) =>
-      anprCaptureService.uploadImages(id, images),
+    mutationFn: ({
+      id,
+      images,
+      skipAudit,
+    }: {
+      id: string;
+      images: { plate?: File | null; scene?: File | null };
+      skipAudit?: boolean;
+    }) => anprCaptureService.uploadImages(id, images, { skipAudit }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.anprCaptures.all });
+    },
+  });
+
+  const removeImagesMutation = useMutation({
+    mutationFn: ({
+      id,
+      targets,
+    }: {
+      id: string;
+      targets: { plate?: boolean; scene?: boolean };
+    }) => anprCaptureService.removeImages(id, targets),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.anprCaptures.all });
     },
@@ -86,17 +118,41 @@ export function useAnprCaptures(options: { enabled?: boolean } = {}) {
     }
   };
 
-  const validateCapture = async (id: string, payload?: UpdateAnprCapturePayload) => {
+  const validateCapture = async (
+    id: string,
+    payload?: UpdateAnprCapturePayload,
+    media?: {
+      plate?: File | null;
+      scene?: File | null;
+      removePlate?: boolean;
+      removeScene?: boolean;
+    },
+  ) => {
     try {
-      return await validateMutation.mutateAsync({ id, payload });
+      return await validateMutation.mutateAsync({ id, payload, media });
     } catch {
       return null;
     }
   };
 
-  const uploadCaptureImages = async (id: string, images: { plate?: File | null; scene?: File | null }) => {
+  const uploadCaptureImages = async (
+    id: string,
+    images: { plate?: File | null; scene?: File | null },
+    options?: { skipAudit?: boolean },
+  ) => {
     try {
-      return await uploadImagesMutation.mutateAsync({ id, images });
+      return await uploadImagesMutation.mutateAsync({ id, images, skipAudit: options?.skipAudit });
+    } catch {
+      return null;
+    }
+  };
+
+  const removeCaptureImages = async (
+    id: string,
+    targets: { plate?: boolean; scene?: boolean },
+  ) => {
+    try {
+      return await removeImagesMutation.mutateAsync({ id, targets });
     } catch {
       return null;
     }
@@ -129,11 +185,13 @@ export function useAnprCaptures(options: { enabled?: boolean } = {}) {
       createMutation.isPending ||
       validateMutation.isPending ||
       deleteMutation.isPending ||
-      uploadImagesMutation.isPending,
+      uploadImagesMutation.isPending ||
+      removeImagesMutation.isPending,
     refetch: listQuery.refetch,
     createCapture,
     validateCapture,
     removeCapture,
     uploadCaptureImages,
+    removeCaptureImages,
   };
 }

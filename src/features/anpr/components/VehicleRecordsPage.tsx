@@ -183,6 +183,10 @@ const VehicleRecordsPage: React.FC = () => {
   const [sceneFile, setSceneFile] = useState<File | null>(null);
   // Existing image URLs when editing, so we can show current images.
   const [existingImages, setExistingImages] = useState<{ plate?: string; scene?: string }>({});
+  // Original images when edit drawer opened — used to detect explicit removals on save.
+  const [originalImages, setOriginalImages] = useState<{ plate?: string; scene?: string }>({});
+  const [clearPlateImage, setClearPlateImage] = useState(false);
+  const [clearSceneImage, setClearSceneImage] = useState(false);
 
   const updateAnprForm = <K extends keyof AnprCaptureFormState>(key: K, value: AnprCaptureFormState[K]) => setAnprForm((prev) => ({ ...prev, [key]: value }));
 
@@ -190,6 +194,9 @@ const VehicleRecordsPage: React.FC = () => {
     setPlateFile(null);
     setSceneFile(null);
     setExistingImages({});
+    setOriginalImages({});
+    setClearPlateImage(false);
+    setClearSceneImage(false);
   };
 
   const platePreview = useMemo(
@@ -325,6 +332,9 @@ const VehicleRecordsPage: React.FC = () => {
     setPlateFile(null);
     setSceneFile(null);
     setExistingImages({ plate: row.image_url, scene: row.scene_image_url });
+    setOriginalImages({ plate: row.image_url, scene: row.scene_image_url });
+    setClearPlateImage(false);
+    setClearSceneImage(false);
     setAnprForm({
       plateNumber: row.plate_number ?? '',
       cameraId: row.camera_id ?? '',
@@ -368,11 +378,28 @@ const VehicleRecordsPage: React.FC = () => {
     const payload = buildAnprCapturePayload(anprForm);
 
     if (editingId) {
-      const validated = await anpr.validateCapture(editingId, payload);
+      const removeTargets = {
+        plate: clearPlateImage && !plateFile && Boolean(originalImages.plate),
+        scene: clearSceneImage && !sceneFile && Boolean(originalImages.scene),
+      };
+      const hasMedia =
+        Boolean(plateFile) ||
+        Boolean(sceneFile) ||
+        removeTargets.plate ||
+        removeTargets.scene;
+      const validated = await anpr.validateCapture(
+        editingId,
+        payload,
+        hasMedia
+          ? {
+              plate: plateFile ?? undefined,
+              scene: sceneFile ?? undefined,
+              removePlate: removeTargets.plate,
+              removeScene: removeTargets.scene,
+            }
+          : undefined,
+      );
       if (validated) {
-        if (plateFile || sceneFile) {
-          await anpr.uploadCaptureImages(editingId, { plate: plateFile, scene: sceneFile });
-        }
         intake.setFromAnpr(validated);
         toast.success(
           anprForm.status === 'Validated'
@@ -389,7 +416,7 @@ const VehicleRecordsPage: React.FC = () => {
     const created = await anpr.createCapture(payload);
     if (created) {
       if (plateFile || sceneFile) {
-        await anpr.uploadCaptureImages(created.id, { plate: plateFile, scene: sceneFile });
+        await anpr.uploadCaptureImages(created.id, { plate: plateFile, scene: sceneFile }, { skipAudit: true });
       }
       intake.setFromAnpr(created);
       toast.success('ANPR capture created — ROP processed automatically');
@@ -624,7 +651,10 @@ const VehicleRecordsPage: React.FC = () => {
   return (
     <div className="w-full flex flex-col relative">
       {showLogs ? (
-        <EntityAuditLogView entityType="VehicleRecord" onBack={closeLogs} />
+        <EntityAuditLogView
+          entityType={activeTab === 'ANPR capture' ? 'AnprCapture' : 'RopVerification'}
+          onBack={closeLogs}
+        />
       ) : (
         <DataTable
           loading={activeTab === 'ANPR capture' ? anpr.isLoading : rop.isLoading}
@@ -883,14 +913,28 @@ const VehicleRecordsPage: React.FC = () => {
             <ImageUploadField
               label="Plate Image"
               preview={platePreview}
-              onSelect={setPlateFile}
-              onClear={() => { setPlateFile(null); setExistingImages((p) => ({ ...p, plate: undefined })); }}
+              onSelect={(file) => {
+                setPlateFile(file);
+                setClearPlateImage(false);
+              }}
+              onClear={() => {
+                setPlateFile(null);
+                setClearPlateImage(Boolean(originalImages.plate));
+                setExistingImages((p) => ({ ...p, plate: undefined }));
+              }}
             />
             <ImageUploadField
               label="Scene Image"
               preview={scenePreview}
-              onSelect={setSceneFile}
-              onClear={() => { setSceneFile(null); setExistingImages((p) => ({ ...p, scene: undefined })); }}
+              onSelect={(file) => {
+                setSceneFile(file);
+                setClearSceneImage(false);
+              }}
+              onClear={() => {
+                setSceneFile(null);
+                setClearSceneImage(Boolean(originalImages.scene));
+                setExistingImages((p) => ({ ...p, scene: undefined }));
+              }}
             />
           </div>
 
