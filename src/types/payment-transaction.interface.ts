@@ -23,6 +23,7 @@ export interface ApiPaymentTransaction {
   vehicleRecord?: { id: string; plate_number?: string };
   appointment?: { id: string; appointment_id?: number };
   paymentType?: { id: string; name: string; code?: string };
+  job?: { id: string; job_id: number };
 }
 
 export interface CreatePaymentTransactionPayload {

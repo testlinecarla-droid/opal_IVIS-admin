@@ -5,6 +5,7 @@ export interface PaymentTransactionListItem {
   displayId: string;
   customer: string;
   vehicle: string;
+  jobDisplayId: string;
   total: string;
   mode: string;
   type: string;

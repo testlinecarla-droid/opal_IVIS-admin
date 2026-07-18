@@ -213,7 +213,7 @@ export function getApiErrorMessage(
     return apiMessage;
   }
 
-  if (isEndpointUnavailableError(error)) {
+  if (options?.suppressUnavailable && isEndpointUnavailableError(error)) {
     return '';
   }
 
@@ -221,11 +221,10 @@ export function getApiErrorMessage(
     if (isRawHttpRouteError(error.message)) {
       return '';
     }
+    if (isEndpointUnavailableError(error)) {
+      return fallback;
+    }
     return error.message;
-  }
-
-  if (options?.suppressUnavailable) {
-    return '';
   }
 
   return fallback;

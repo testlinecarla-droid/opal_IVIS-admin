@@ -32,6 +32,7 @@ export const ROUTES = {
   AUDIT_LOG: '/users-management/audit-log',
   USER_DETAIL: '/users-management/:id',
   CONFIGURATION: '/configuration',
+  CONFIGURATION_SYNC_LOG: '/configuration/sync-log',
   FILE_PROCESSING: '/transactions/file-processing',
   UNAUTHORIZED: '/unauthorized-access',
 } as const;

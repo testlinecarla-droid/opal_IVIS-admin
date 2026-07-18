@@ -1,6 +1,6 @@
 import React from 'react';
 import { cn } from '@/utils/cn';
-import { CheckCircle } from '@animated-color-icons/lucide-react';
+import CheckCircle from '@animated-color-icons/lucide-react/CheckCircle';
 
 export type ConfirmationModalVariant = 'danger' | 'warning' | 'info';
 

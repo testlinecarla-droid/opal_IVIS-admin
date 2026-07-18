@@ -44,6 +44,7 @@ export const MENU_PERMISSIONS: Record<string, NavPermissionEntry> = {
   'Admin PC': { permissions: [PERMISSIONS.MASTERS_VIEW] },
   'Camera / ANPR': { permissions: [PERMISSIONS.ANPR_VIEW] },
   'Center Setup': { permissions: [PERMISSIONS.CONFIGURATION_VIEW] },
+  'Sync Log': { permissions: [PERMISSIONS.CONFIGURATION_VIEW] },
   Charges: { permissions: [PERMISSIONS.MASTERS_VIEW] },
 };
 
@@ -68,6 +69,7 @@ export const ROUTE_PERMISSIONS: Record<string, NavPermissionEntry> = {
   [ROUTES.USERS_ROLES]: MENU_PERMISSIONS.Roles,
   [ROUTES.AUDIT_LOG]: MENU_PERMISSIONS['Audit Log'],
   [ROUTES.CONFIGURATION]: MENU_PERMISSIONS.Configuration,
+  [ROUTES.CONFIGURATION_SYNC_LOG]: MENU_PERMISSIONS['Sync Log'],
   [ROUTES.MASTER_CHARGES]: MENU_PERMISSIONS.Charges,
 };
 

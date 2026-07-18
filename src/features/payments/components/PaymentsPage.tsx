@@ -60,6 +60,13 @@ const PaymentsPage: React.FC = () => {
       enableSorting: true,
     },
     {
+      id: 'jobDisplayId',
+      header: 'Job ID',
+      accessorKey: 'jobDisplayId',
+      cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
+      enableSorting: true,
+    },
+    {
       id: 'total',
       header: 'Total',
       accessorKey: 'total',

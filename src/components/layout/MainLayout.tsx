@@ -54,6 +54,7 @@ const routeToTitle: Record<string, string> = {
   [ROUTES.USERS_ROLES]: 'Role & Permissions Management',
   [ROUTES.AUDIT_LOG]: 'Audit Log',
   [ROUTES.CONFIGURATION]: 'Configuration',
+  [ROUTES.CONFIGURATION_SYNC_LOG]: 'Database Sync Logs',
   [ROUTES.FILE_PROCESSING]: 'File Processing',
 };
 
@@ -79,7 +80,8 @@ const routeToSubtitle: Record<string, string> = {
   [ROUTES.USERS_MANAGEMENT]: 'Manage system administrators, receptionists, and technical staff',
   [ROUTES.USERS_ROLES]: 'Manage access control, permissions, and roles',
   [ROUTES.AUDIT_LOG]: 'History of important user actions across the application',
-  [ROUTES.CONFIGURATION]: 'System-wide settings and module configuration',
+  [ROUTES.CONFIGURATION]: 'Sync mode, auto-close, and Admin PC folder paths for the selected centre',
+  [ROUTES.CONFIGURATION_SYNC_LOG]: 'Trigger a sync run and review recent activity',
   [ROUTES.FILE_PROCESSING]: 'Import, validate, and process external data files and ANPR logs',
 };
 
@@ -146,11 +148,6 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const pageSubtitle = getPageSubtitle();
 
   const handleMenuChange = (menuName: string) => {
-    if (pathname.startsWith(ROUTES.CONFIGURATION)) {
-      // For configuration sub-menus, we use query parameters
-      navigate(`${ROUTES.CONFIGURATION}?tab=${encodeURIComponent(menuName)}`);
-      return;
-    }
     const route = menuToRoute[menuName];
     if (route) {
       navigate(route);

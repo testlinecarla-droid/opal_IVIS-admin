@@ -20,7 +20,7 @@ import { ROUTES } from '@/constants/routes';
 import { JobPaymentForm } from '@/features/jobs/components/JobPaymentForm';
 import { JobImagesSection } from '@/features/jobs/components/JobImagesSection';
 import { CustomSelect } from '@/components/ui/CustomSelect';
-import { ScanEye } from '@animated-color-icons/lucide-react';
+import ScanEye from '@animated-color-icons/lucide-react/ScanEye';
 
 
 

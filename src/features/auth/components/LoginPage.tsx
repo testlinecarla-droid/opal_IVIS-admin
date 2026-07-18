@@ -7,7 +7,7 @@ import { ROUTES } from '@/constants/routes';
 import { authService } from '@/features/auth/api/auth.api';
 import { useAuth } from '@/features/auth/components/AuthProvider';
 import { redirectAfterLogin } from '@/utils/authRedirect';
-import { getApiErrorMessage } from '@/lib/apiResponse';
+import { getApiErrorMessage, isEndpointUnavailableError } from '@/lib/apiResponse';
 import { isEmail, isRequired } from '@/utils/validators';
 import { staticAssetUrl } from '@/utils/staticAsset';
 import OnboardingSyncView, {
@@ -36,9 +36,11 @@ function getHttpStatus(err: unknown): number | undefined {
 }
 
 function resolveLoginErrorMessage(err: unknown): string {
-  return getHttpStatus(err) === 401
-    ? 'Invalid email or password'
-    : getApiErrorMessage(err, 'An error occurred. Please try again.');
+  if (getHttpStatus(err) === 401) return 'Invalid email or password';
+  if (isEndpointUnavailableError(err)) {
+    return 'Cannot reach the server. Please check your connection or try again shortly.';
+  }
+  return getApiErrorMessage(err, 'An error occurred. Please try again.');
 }
 
 // 401/403 are definitive — retrying won't change the outcome. Everything

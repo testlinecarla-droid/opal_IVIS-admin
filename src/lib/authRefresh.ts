@@ -27,7 +27,7 @@ export async function refreshAccessToken(): Promise<LoginResponse> {
     const response = await axios.post<ApiEnvelope<LoginResponse>>(
       `${ENV_CONFIG.API_BASE_URL}${ENDPOINTS.AUTH.REFRESH}`,
       { refreshToken },
-      { headers: { 'Content-Type': 'application/json' } },
+      { headers: { 'Content-Type': 'application/json' }, timeout: 15000 },
     );
 
     const loginResponse = unwrapData(response);

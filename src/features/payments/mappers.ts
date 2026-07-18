@@ -16,6 +16,7 @@ export function toPaymentTransactionListItem(
     displayId: `#${row.payment_id}`,
     customer: row.customer?.owner_name ?? '—',
     vehicle: row.vehicleRecord?.plate_number ?? '—',
+    jobDisplayId: row.job?.job_id != null ? `#J${String(row.job.job_id).padStart(2, '0')}` : '—',
     total: `OMR ${Number(row.grand_total).toFixed(2)}`,
     mode: row.paymentType?.name ?? '—',
     type: resolveDisplayType(row),

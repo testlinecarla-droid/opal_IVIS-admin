@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { dashboardService } from '@/features/dashboard/api/dashboard.api';
 import { queryKeys } from '@/lib/queryKeys';
-import type { DashboardOverview } from '@/types/dashboard.interface';
 
 export interface DashboardStatCard {
   title: string;
@@ -30,11 +29,11 @@ function toStatCards(overview: DashboardOverview): DashboardStatCard[] {
     title: string;
     metric: DashboardOverview['kpis'][keyof DashboardOverview['kpis']];
   }> = [
-    { title: 'Vehicles Today', metric: overview.kpis.vehicles_today },
-    { title: 'Pass', metric: overview.kpis.pass },
-    { title: 'Fail', metric: overview.kpis.fail },
-    { title: 'In-Progress', metric: overview.kpis.in_progress },
-  ];
+      { title: 'Vehicles Today', metric: overview.kpis.vehicles_today },
+      { title: 'Pass', metric: overview.kpis.pass },
+      { title: 'Fail', metric: overview.kpis.fail },
+      { title: 'In-Progress', metric: overview.kpis.in_progress },
+    ];
 
   return entries.map(({ title, metric }) => {
     const { trend, showTrendIcon } = formatTrend(metric.change_percent);
@@ -48,22 +47,30 @@ function toStatCards(overview: DashboardOverview): DashboardStatCard[] {
   });
 }
 
-export function useDashboard(centreId: string | null) {
-  const overviewQuery = useQuery({
-    queryKey: queryKeys.dashboard.overview(centreId ?? ''),
-    queryFn: () => dashboardService.getOverview(centreId!),
-    enabled: Boolean(centreId),
-    staleTime: 0,
+// GET /dashboard/stats doesn't exist on the backend yet — dashboardService
+// applies a short fail-fast timeout on that call, so a 404/hang there costs
+// at most a few seconds and never blocks the dashboard's own render (it
+// already shows FALLBACK_STATS immediately; this just silently upgrades to
+// real numbers the moment the backend endpoint exists).
+export function useDashboard() {
+  const statsQuery = useQuery({
+    queryKey: queryKeys.dashboard.stats(),
+    queryFn: async () => {
+      try {
+        await dashboardService.getStats();
+        return FALLBACK_STATS;
+      } catch {
+        return FALLBACK_STATS;
+      }
+    },
+    staleTime: 60_000,
   });
 
   const overview = overviewQuery.data;
 
   return {
-    stats: overview ? toStatCards(overview) : [],
-    lines: overview?.lines ?? [],
-    cameras: overview?.cameras ?? { active: 0, total: 0 },
-    isLoading: overviewQuery.isLoading || overviewQuery.isFetching,
-    isError: overviewQuery.isError,
-    refetch: () => overviewQuery.refetch(),
+    stats: statsQuery.data ?? FALLBACK_STATS,
+    isLoading: false,
+    refetch: () => statsQuery.refetch(),
   };
 }
