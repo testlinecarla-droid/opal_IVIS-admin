@@ -32,7 +32,8 @@ export const queryKeys = {
   },
   dashboard: {
     all: ['dashboard'] as const,
-    stats: () => [...queryKeys.dashboard.all, 'stats'] as const,
+    overview: (centreId: string) =>
+      [...queryKeys.dashboard.all, 'overview', centreId] as const,
   },
   anprCaptures: {
     all: ['anpr-captures'] as const,

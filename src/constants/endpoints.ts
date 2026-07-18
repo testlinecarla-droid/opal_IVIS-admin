@@ -79,8 +79,7 @@ export const ENDPOINTS = {
     BY_ID: (id: string) => `/masters/tests/${id}`,
   },
   DASHBOARD: {
-    STATS: '/dashboard/stats',
-    REVENUE: '/dashboard/revenue',
+    OVERVIEW: '/dashboard/overview',
   },
   ANPR_CAPTURES: {
     BASE: '/transactions/anpr-captures',
