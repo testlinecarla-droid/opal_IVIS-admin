@@ -4,6 +4,24 @@ export interface DashboardKpiMetric {
   change_percent: number | null;
 }
 
+export interface DashboardInProgressJob {
+  job_id: string;
+  plate_number: string;
+  customer_name: string | null;
+  line_name: string | null;
+  started_at: string | null;
+}
+
+export interface DashboardSystemHealth {
+  database_connected: boolean;
+  anpr_cameras_active: number;
+  anpr_cameras_total: number;
+  last_anpr_capture_at: string | null;
+  last_appointment_at: string | null;
+  appointments_today: number;
+  jobs_today: number;
+}
+
 export interface DashboardOverview {
   centre_id: string;
   kpis: {
@@ -21,4 +39,6 @@ export interface DashboardOverview {
     active: number;
     total: number;
   };
+  in_progress_jobs: DashboardInProgressJob[];
+  system_health: DashboardSystemHealth;
 }

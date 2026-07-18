@@ -45,7 +45,8 @@ function buildStatCards(subText: string): DashboardStatCard[] {
     value: '184',
     subText,
     trend: '+12%',
-    showTrendIcon: true,
+    trendDirection: 'up',
+    yesterday: 130,
   }));
 }
 
@@ -62,7 +63,7 @@ function AdminStatCard({ item }: { item: DashboardStatCard }) {
       </div>
       <div className="flex shrink-0 items-center justify-between border-t border-neutral-200/60 bg-[#F6F8F9] px-5 py-2.5 text-[13px]">
         <span className="truncate pr-2 text-[#334155] font-medium">{item.subText}</span>
-        {item.showTrendIcon && item.trend ? (
+        {item.trend ? (
           <span className="flex shrink-0 items-center gap-1.5 font-bold text-emerald-600">
             <img
               src={staticAssetUrl(trendChartIcon)}
@@ -93,7 +94,7 @@ const AdminDashboardPage: React.FC = () => {
       <div className="mb-5 flex items-center justify-between gap-3">
         <h1 className="text-[22px] font-bold leading-none tracking-tight text-[#111827]">Dashboard</h1>
         <div className="flex shrink-0 items-center gap-3">
-          <div className="w-[200px]">
+          <div className="w-50">
             <CustomSelect
               label="Region"
               value={regionId}
@@ -101,7 +102,7 @@ const AdminDashboardPage: React.FC = () => {
               options={REGION_OPTIONS}
             />
           </div>
-          <div className="w-[200px]">
+          <div className="w-50">
             <CustomSelect
               label="Centre"
               value={centreId}

@@ -1,5 +1,4 @@
 import type { RoleAccessMatrix } from '../constants/roleAccessMatrix';
-import type { RoleAccessMatrix } from '../constants/roleAccessMatrix';
 import type { ApiPermissionProfile } from './permission-profile.interface';
 
 /** Data-access scope of a role: all centres vs a single centre. */
