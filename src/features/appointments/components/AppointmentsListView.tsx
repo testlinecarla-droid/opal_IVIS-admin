@@ -93,6 +93,9 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
         // name/phone, mulkiya) — a ROP-prefilled customer can exist yet be
         // incomplete, so gate on completeness, not just customer_id presence.
         const needsDetails = missingRequiredCustomerFields(row.raw.customer).length > 0;
+        // The vehicle hasn't physically arrived (no ANPR capture linked) yet —
+        // Convert to Job must wait until the car is actually seen on-site.
+        const hasArrived = !!row.raw.anpr_capture_id;
 
         const actions = [];
         // Step 1 — required details missing: nudge the operator to fill them.
@@ -103,8 +106,16 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
             icon: <UserPen className="w-4 h-4 animate-shake" />,
             onClick: () => onEditCustomer(row),
           });
+        } else if (!isConverted && !hasArrived) {
+          actions.push({
+            id: 'convert',
+            label: 'Waiting for vehicle to arrive',
+            icon: <ConvertToJobIcon className="w-4 h-4 text-slate-400" />,
+            onClick: () => onConvert(row),
+            disabled: true,
+          });
         } else if (!isConverted) {
-          // Step 2 — details complete, not yet converted: nudge convert-to-job.
+          // Step 2 — details complete, vehicle arrived, not yet converted: nudge convert-to-job.
           actions.push({
             id: 'convert',
             label: 'Convert to Job',

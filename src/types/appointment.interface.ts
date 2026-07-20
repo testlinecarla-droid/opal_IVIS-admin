@@ -99,8 +99,12 @@ export interface PlateLookupResult {
   owner_phone: string | null;
   customer_name: string | null;
   customer_phone: string | null;
+  driver_name: string | null;
+  driver_phone: string | null;
+  mulkiya_id: string | null;
   id_number: string | null;
   plate_color: string | null;
+  vehicle_color: string | null;
   vehicle_type: string | null;
   chassis_no: string | null;
   charge_category_id: string | null;

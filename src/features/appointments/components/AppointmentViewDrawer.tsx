@@ -45,6 +45,10 @@ export const AppointmentViewDrawer: React.FC<AppointmentViewDrawerProps> = ({
   const customer = a?.customer;
   const miss = (key: RequiredCustomerFieldKey) => isCustomerFieldMissing(customer, key);
   const missingCount = a ? missingRequiredCustomerFields(customer).length : 0;
+  // The vehicle hasn't physically arrived (no ANPR capture linked) yet —
+  // Convert to Job must wait until the car is actually seen on-site.
+  const hasArrived = !!a?.anpr_capture_id;
+  const canConvert = a && a.status !== 'Converted' && a.status !== 'Cancelled';
 
   return (
     <SideDrawer
@@ -54,14 +58,25 @@ export const AppointmentViewDrawer: React.FC<AppointmentViewDrawerProps> = ({
       title="Appointment Details"
       description={plate ? `Plate ${plate}` : undefined}
       footer={
-        a && a.status !== 'Converted' && a.status !== 'Cancelled' ? (
-          <button
-            type="button"
-            onClick={() => onConvert?.(a)}
-            className="px-5 py-2.5 bg-[#1c1c1e] hover:bg-black font-semibold text-[13.5px] text-white rounded-lg transition-all cursor-pointer shadow-sm w-full sm:w-auto text-center"
-          >
-            Convert to Job
-          </button>
+        canConvert ? (
+          hasArrived ? (
+            <button
+              type="button"
+              onClick={() => onConvert?.(a)}
+              className="px-5 py-2.5 bg-[#1c1c1e] hover:bg-black font-semibold text-[13.5px] text-white rounded-lg transition-all cursor-pointer shadow-sm w-full sm:w-auto text-center"
+            >
+              Convert to Job
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled
+              title="Waiting for the vehicle to arrive"
+              className="px-5 py-2.5 bg-neutral-100 font-semibold text-[13.5px] text-neutral-400 rounded-lg cursor-not-allowed w-full sm:w-auto text-center"
+            >
+              Waiting for vehicle to arrive
+            </button>
+          )
         ) : undefined
       }
     >

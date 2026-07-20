@@ -6,6 +6,7 @@ import { X, Check, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { CameraCaptureModal } from '@/components/ui/CameraCaptureModal';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { masterService } from '@/features/masters/api/masters.api';
@@ -61,6 +62,8 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
   const [driverPhone, setDriverPhone] = useState('');
   const [mulkiyaId, setMulkiyaId] = useState('');
   const [mulkiyaError, setMulkiyaError] = useState('');
+  const [ownerPhoneError, setOwnerPhoneError] = useState('');
+  const [driverPhoneError, setDriverPhoneError] = useState('');
   const [plateColor, setPlateColor] = useState('');
   const [vehicleColor, setVehicleColor] = useState('');
   const [vehicleType, setVehicleType] = useState('');
@@ -83,8 +86,6 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
     [sceneFile],
   );
   const [vehicleTypes, setVehicleTypes] = useState<{ label: string; value: string }[]>([]);
-  const [isCustomVehicleType, setIsCustomVehicleType] = useState(false);
-  const [customVehicleTypeInput, setCustomVehicleTypeInput] = useState('');
   const [looking, setLooking] = useState(false);
   const [ropLookupAttempted, setRopLookupAttempted] = useState(false);
   const [ropDataNotFound, setRopDataNotFound] = useState(false);
@@ -105,13 +106,13 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
       setDriverPhone('');
       setMulkiyaId('');
       setMulkiyaError('');
+      setOwnerPhoneError('');
+      setDriverPhoneError('');
       setPlateColor('');
       setVehicleColor('');
       setPlateFile(null);
       setSceneFile(null);
       setVehicleType('');
-      setIsCustomVehicleType(false);
-      setCustomVehicleTypeInput('');
       setChargeCategoryId('');
       setChassisNo('');
       setIsProcessingPayment(false);
@@ -158,6 +159,21 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
       active = false;
     };
   }, [open]);
+
+  // Vehicle Type has no dedicated master — it's derived from Charges Master's
+  // free-text vehicle_type field. Search hits the real Charges API (server-
+  // side `search`) instead of filtering the once-loaded `allCharges` list, so
+  // it reflects the full master, not just whatever page/limit was preloaded.
+  const searchVehicleTypes = async (query: string) => {
+    const res = await masterService.charges.getAll({
+      search: query || undefined,
+      limit: 50,
+    });
+    const types = Array.from(
+      new Set(res.data.filter((c) => c.status === 'Active').map((c) => c.vehicle_type).filter(Boolean)),
+    );
+    return types.map((type) => ({ label: type, value: type }));
+  };
 
   const selectedCharge = useMemo(() => {
     return allCharges.find(
@@ -245,8 +261,23 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
         if (result.owner_name && !ownerName) setOwnerName(result.owner_name);
         if (result.owner_phone && !ownerPhone) setOwnerPhone(result.owner_phone);
         if (result.customer_phone && !ownerPhone) setOwnerPhone(result.customer_phone);
+        if (result.driver_name && !driverName) setDriverName(result.driver_name);
+        if (result.driver_phone && !driverPhone) setDriverPhone(result.driver_phone);
+        // mulkiya_id is intentionally not auto-filled — ROP's format doesn't
+        // match the required 10-digit+1-letter Mulkiya ID, so it's left for
+        // the operator to enter from the physical card.
         if (result.plate_color && !plateColor) setPlateColor(result.plate_color);
-        if (result.vehicle_type && !vehicleType) setVehicleType(result.vehicle_type);
+        if (result.vehicle_color && !vehicleColor) setVehicleColor(result.vehicle_color);
+        // Only prefill Vehicle Type when it exactly matches a real type
+        // configured in Charges Master — ROP's label otherwise won't resolve
+        // to a valid Vehicle Category and would leave the dropdown stuck.
+        if (
+          result.vehicle_type &&
+          !vehicleType &&
+          vehicleTypes.some((t) => t.value === result.vehicle_type)
+        ) {
+          setVehicleType(result.vehicle_type);
+        }
         if (result.charge_category_id && !chargeCategoryId) setChargeCategoryId(result.charge_category_id);
         if (result.chassis_no && !chassisNo) setChassisNo(result.chassis_no);
       } else {
@@ -285,6 +316,24 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
       return;
     }
     setMulkiyaError(isValidMulkiyaId(trimmed) ? '' : 'Mulkiya ID must have 10 digits and 1 letter (e.g. 1234567890A).');
+  };
+
+  const handleOwnerPhoneBlur = () => {
+    const trimmed = ownerPhone.trim();
+    if (!trimmed) {
+      setOwnerPhoneError('');
+      return;
+    }
+    setOwnerPhoneError(/^\d{8}$/.test(trimmed) ? '' : 'Owner phone must be exactly 8 digits (e.g. 91234567).');
+  };
+
+  const handleDriverPhoneBlur = () => {
+    const trimmed = driverPhone.trim();
+    if (!trimmed) {
+      setDriverPhoneError('');
+      return;
+    }
+    setDriverPhoneError(/^\d{8}$/.test(trimmed) ? '' : 'Driver phone must be exactly 8 digits (e.g. 91234567).');
   };
 
   // Step 1: Customer Details (+ plate number, which drives the ROP lookup)
@@ -733,11 +782,14 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                         onChange={(e) => {
                           const val = e.target.value.replace(/\D/g, '');
                           if (val.length <= 8) setOwnerPhone(val);
+                          if (ownerPhoneError) setOwnerPhoneError('');
                         }}
+                        onBlur={handleOwnerPhoneBlur}
                         placeholder="Enter owner phone"
-                        className={textInput}
+                        className={`${textInput} ${ownerPhoneError ? 'border-red-400 focus:border-red-400 focus:ring-red-500/20' : ''}`}
                         required
                       />
+                      {ownerPhoneError && <p className="text-[11.5px] text-red-500 mt-1">{ownerPhoneError}</p>}
                     </div>
                     <div>
                       <label className={fieldLabel}>Driver Name</label>
@@ -757,10 +809,13 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                         onChange={(e) => {
                           const val = e.target.value.replace(/\D/g, '');
                           if (val.length <= 8) setDriverPhone(val);
+                          if (driverPhoneError) setDriverPhoneError('');
                         }}
+                        onBlur={handleDriverPhoneBlur}
                         placeholder="Enter driver phone"
-                        className={textInput}
+                        className={`${textInput} ${driverPhoneError ? 'border-red-400 focus:border-red-400 focus:ring-red-500/20' : ''}`}
                       />
+                      {driverPhoneError && <p className="text-[11.5px] text-red-500 mt-1">{driverPhoneError}</p>}
                     </div>
                     <div>
                       <label className={fieldLabel}>Mulkiya ID <span className="text-red-500">*</span></label>
@@ -857,61 +912,18 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
 
                     <div>
                       <label className={fieldLabel}>Vehicle Type <span className="text-red-500">*</span></label>
-                      {isCustomVehicleType ? (
-                        <div className="flex gap-1.5">
-                          <input
-                            type="text"
-                            autoFocus
-                            value={customVehicleTypeInput}
-                            onChange={(e) => {
-                              setCustomVehicleTypeInput(e.target.value);
-                              setVehicleType('');
-                              setChargeCategoryId('');
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key !== 'Enter') return;
-                              e.preventDefault();
-                              const query = customVehicleTypeInput.trim();
-                              if (!query) return;
-                              const match = vehicleTypes.find(
-                                (vt) => vt.label.toLowerCase() === query.toLowerCase(),
-                              );
-                              setVehicleType(match ? match.value : query);
-                              setChargeCategoryId('');
-                            }}
-                            placeholder="Type vehicle type, press Enter"
-                            className={textInput}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsCustomVehicleType(false);
-                              setCustomVehicleTypeInput('');
-                              setVehicleType('');
-                              setChargeCategoryId('');
-                            }}
-                            className="shrink-0 px-3 rounded-xl border border-slate-200 text-slate-500 text-[12.5px] font-semibold hover:bg-slate-50"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      ) : (
-                        <CustomSelect
-                          label="Select vehicle type"
-                          value={vehicleType}
-                          onChange={(v) => {
-                            if (v === '__custom__') {
-                              setIsCustomVehicleType(true);
-                              setVehicleType('');
-                              setChargeCategoryId('');
-                              return;
-                            }
-                            setVehicleType(v);
-                            setChargeCategoryId('');
-                          }}
-                          options={[...vehicleTypes, { label: '+ Add custom vehicle type', value: '__custom__' }]}
-                        />
-                      )}
+                      <SearchableSelect
+                        label="Select vehicle type"
+                        searchPlaceholder="Search or type a new vehicle type..."
+                        value={vehicleType}
+                        onChange={(v) => {
+                          setVehicleType(v);
+                          setChargeCategoryId('');
+                        }}
+                        options={vehicleTypes}
+                        onSearch={searchVehicleTypes}
+                        allowCreate
+                      />
                       {vehicleTypeHasNoCategories && (
                         <p className="text-[11.5px] text-red-500 mt-1">
                           This vehicle type is not configured in Charges Master — set it up first, then continue.
