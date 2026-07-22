@@ -360,6 +360,23 @@ export const masterService = {
     delete: async (id: string): Promise<void> => {
       await axiosInstance.delete(ENDPOINTS.CHARGES.BY_ID(id));
     },
+
+    getVehicleTypes: async (): Promise<string[]> => {
+      const response = await axiosInstance.get<ApiEnvelope<string[]>>(
+        ENDPOINTS.CHARGES.VEHICLE_TYPES,
+      );
+      return unwrapData(response);
+    },
+
+    getCategoriesByVehicleType: async (
+      type: string,
+    ): Promise<ApiChargeCategory[]> => {
+      const response = await axiosInstance.get<ApiEnvelope<ApiChargeCategory[]>>(
+        ENDPOINTS.CHARGES.CATEGORIES_BY_VEHICLE_TYPE,
+        { params: { type } },
+      );
+      return unwrapData(response);
+    },
   },
   paymentTypes: {
     getAll: async (params?: PaymentTypeListParams): Promise<PaginatedResult<ApiPaymentType>> => {

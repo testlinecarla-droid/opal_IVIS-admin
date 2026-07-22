@@ -17,6 +17,8 @@ export interface CustomSelectProps {
   disabled?: boolean;
   buttonClassName?: string;
   error?: boolean;
+  /** When true, clicking the already-selected option clears the value. */
+  clearable?: boolean;
 }
 
 export function CustomSelect({
@@ -27,6 +29,7 @@ export function CustomSelect({
   disabled = false,
   buttonClassName,
   error = false,
+  clearable = false,
 }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
@@ -43,6 +46,9 @@ export function CustomSelect({
       left: rect.left,
       width: rect.width,
       zIndex: 9999,
+      // Drawer/dialog sets body { pointer-events: none }; portaled menus must
+      // opt back in or option clicks fall through to the overlay.
+      pointerEvents: 'auto',
     });
   };
 
@@ -78,10 +84,24 @@ export function CustomSelect({
 
   const selectedOption = options.find((opt) => opt.value === value);
 
+  const selectOption = (nextValue: string) => {
+    if (clearable && nextValue === value) {
+      onChange('');
+    } else {
+      onChange(nextValue);
+    }
+    setIsOpen(false);
+  };
+
   const dropdown = isOpen && !disabled ? (
     <div
       ref={dropdownRef}
+      data-select-dropdown=""
       style={dropdownStyle}
+      // Keep drawer/modal outside-click handlers from treating the portaled
+      // menu as a dismiss (options live on document.body, not inside the panel).
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
       className="bg-white border border-neutral-200 rounded-lg shadow-lg py-1.5 animate-fadeInMenu text-left max-h-60 overflow-y-auto"
     >
       {options.length > 0 ? (
@@ -91,9 +111,15 @@ export function CustomSelect({
             <button
               key={opt.value}
               type="button"
-              onClick={() => {
-                onChange(opt.value);
-                setIsOpen(false);
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                selectOption(opt.value);
+              }}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                selectOption(opt.value);
               }}
               className={cn(
                 'flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left first:rounded-t-lg last:rounded-b-lg',

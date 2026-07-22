@@ -35,6 +35,11 @@ export interface SearchableSelectProps {
    * While a search is in flight the dropdown shows a loading state.
    */
   onSearch?: (query: string) => Promise<SearchableSelectOption[]>;
+  /**
+   * When false, the menu renders inline (absolute) instead of a body portal.
+   * Use inside drawers/modals so the search input can receive focus/typing.
+   */
+  portal?: boolean;
 }
 
 /**
@@ -58,6 +63,7 @@ export function SearchableSelect({
   allowCreate = false,
   createLabel = (query) => `+ Add "${query}"`,
   onSearch,
+  portal = true,
 }: SearchableSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -71,6 +77,16 @@ export function SearchableSelect({
   const searchSeq = useRef(0);
 
   const updatePosition = () => {
+    if (!portal) {
+      setDropdownStyle({
+        position: 'absolute',
+        top: 'calc(100% + 6px)',
+        left: 0,
+        width: '100%',
+        zIndex: 50,
+      });
+      return;
+    }
     if (!buttonRef.current) return;
     const rect = buttonRef.current.getBoundingClientRect();
     setDropdownStyle({
@@ -79,6 +95,9 @@ export function SearchableSelect({
       left: rect.left,
       width: rect.width,
       zIndex: 9999,
+      // Drawer/dialog sets body { pointer-events: none }; portaled menus must
+      // opt back in or option clicks fall through to the overlay.
+      pointerEvents: 'auto',
     });
   };
 
@@ -151,19 +170,31 @@ export function SearchableSelect({
   }, [onSearch, remoteOptions, options, debouncedQuery]);
 
   const trimmedQuery = query.trim();
-  const searchScope = onSearch ? remoteOptions : options;
-  const hasExactMatch = searchScope.some(
-    (opt) => opt.label.toLowerCase() === trimmedQuery.toLowerCase(),
-  );
-  // Never offer "+ Add" while a server search is still in flight — the
-  // debounced query hasn't been confirmed to have no match yet.
+  const hasExactMatch = useMemo(() => {
+    const needle = trimmedQuery.toLowerCase();
+    if (!needle) return false;
+    const pool = onSearch
+      ? [...options, ...remoteOptions]
+      : options;
+    return pool.some((opt) => opt.label.toLowerCase() === needle);
+  }, [trimmedQuery, onSearch, options, remoteOptions]);
+
+  // Offer "+ Add" as soon as the typed value is new (don't wait on search).
   const showCreateRow =
-    allowCreate && trimmedQuery.length > 0 && !hasExactMatch && !isSearching;
+    allowCreate && trimmedQuery.length > 0 && !hasExactMatch;
+
+  const selectValue = (nextValue: string) => {
+    onChange(nextValue);
+    setIsOpen(false);
+  };
 
   const dropdown = isOpen && !disabled ? (
     <div
       ref={dropdownRef}
+      data-select-dropdown=""
       style={dropdownStyle}
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
       className="bg-white border border-neutral-200 rounded-lg shadow-lg animate-fadeInMenu text-left overflow-hidden"
     >
       <div className="p-1.5 border-b border-neutral-100">
@@ -172,6 +203,22 @@ export function SearchableSelect({
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            if (showCreateRow) {
+              selectValue(trimmedQuery);
+              return;
+            }
+            const exact = filteredOptions.find(
+              (opt) => opt.label.toLowerCase() === trimmedQuery.toLowerCase(),
+            );
+            if (exact) selectValue(exact.value);
+            else if (filteredOptions.length === 1) selectValue(filteredOptions[0].value);
+          }}
           placeholder={searchPlaceholder}
           className="w-full bg-neutral-50 border border-neutral-200 rounded-md px-2.5 py-1.5 text-sm text-[#101828] placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-300"
         />
@@ -183,9 +230,15 @@ export function SearchableSelect({
             <button
               key={opt.value}
               type="button"
-              onClick={() => {
-                onChange(opt.value);
-                setIsOpen(false);
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                selectValue(opt.value);
+              }}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                selectValue(opt.value);
               }}
               className={cn(
                 'flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left',
@@ -212,9 +265,15 @@ export function SearchableSelect({
         {showCreateRow && (
           <button
             type="button"
-            onClick={() => {
-              onChange(trimmedQuery);
-              setIsOpen(false);
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              selectValue(trimmedQuery);
+            }}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              selectValue(trimmedQuery);
             }}
             className="flex items-center w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left text-emerald-700 hover:bg-emerald-50"
           >
@@ -263,7 +322,9 @@ export function SearchableSelect({
         </svg>
       </button>
 
-      {typeof window !== 'undefined' && ReactDOM.createPortal(dropdown, document.body)}
+      {portal
+        ? typeof window !== 'undefined' && ReactDOM.createPortal(dropdown, document.body)
+        : dropdown}
     </div>
   );
 }

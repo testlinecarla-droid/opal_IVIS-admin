@@ -39,9 +39,16 @@ function DrawerOverlay({
   );
 }
 
+function isPortaledSelectEvent(target: EventTarget | null): boolean {
+  return target instanceof Element && Boolean(target.closest('[data-select-dropdown]'));
+}
+
 function DrawerContent({
   className,
   children,
+  onPointerDownOutside,
+  onInteractOutside,
+  onFocusOutside,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Content>) {
   return (
@@ -49,6 +56,18 @@ function DrawerContent({
       <DrawerOverlay />
       <DrawerPrimitive.Content
         data-slot="drawer-content"
+        onPointerDownOutside={(e) => {
+          if (isPortaledSelectEvent(e.target)) e.preventDefault();
+          onPointerDownOutside?.(e);
+        }}
+        onInteractOutside={(e) => {
+          if (isPortaledSelectEvent(e.target)) e.preventDefault();
+          onInteractOutside?.(e);
+        }}
+        onFocusOutside={(e) => {
+          if (isPortaledSelectEvent(e.target)) e.preventDefault();
+          onFocusOutside?.(e);
+        }}
         className={cn(
           'group/drawer-content fixed z-50 flex h-auto flex-col bg-white outline-none',
           'data-[vaul-drawer-direction=top]:inset-x-0 data-[vaul-drawer-direction=top]:top-0 data-[vaul-drawer-direction=top]:mb-24 data-[vaul-drawer-direction=top]:max-h-[80vh] data-[vaul-drawer-direction=top]:rounded-b-xl data-[vaul-drawer-direction=top]:border-b',
