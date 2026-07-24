@@ -1,6 +1,7 @@
 /**
- * Preview of the vehicle-type classification code that the backend generates:
+ * Preview of the vehicle classification code prefix the backend generates:
  * `VT-{TYPE3}-{WEIGHT_INITIAL}` (e.g. Sedan + Light → VT-SED-L).
+ * Backend appends `-{vehicle_id}` for uniqueness; VIN is the business unique key.
  * Must mirror the backend `generateVehicleCode` util.
  */
 export function generateVehicleCodePreview(

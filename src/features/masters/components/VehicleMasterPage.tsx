@@ -29,8 +29,8 @@ import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { CreateButton } from '@/components/ui/CreateButton';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { isValidVin } from '@/utils/validators';
-import { generateVehicleCodePreview } from '@/utils/vehicleCode';
 import {
   AuditLogToolbarButton,
   EntityAuditLogView,
@@ -83,6 +83,12 @@ const VehicleMasterPage: React.FC = () => {
   const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [vehicles, setVehicles] = useState<ApiVehicle[]>([]);
   const [categories, setCategories] = useState<ApiChargeCategory[]>([]);
+  const [vehicleTypes, setVehicleTypes] = useState<string[]>([]);
+  const [categoriesForType, setCategoriesForType] = useState<ApiChargeCategory[]>(
+    [],
+  );
+  const [isLoadingCategoriesForType, setIsLoadingCategoriesForType] =
+    useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -122,10 +128,86 @@ const VehicleMasterPage: React.FC = () => {
     }
   }, []);
 
+  const fetchVehicleTypes = useCallback(async () => {
+    try {
+      const types = await masterService.charges.getVehicleTypes();
+      setVehicleTypes(types);
+    } catch {
+      setVehicleTypes([]);
+    }
+  }, []);
+
   useEffect(() => {
     void fetchVehicles();
     void fetchCategories();
-  }, [fetchVehicles, fetchCategories]);
+    void fetchVehicleTypes();
+  }, [fetchVehicles, fetchCategories, fetchVehicleTypes]);
+
+  // Load categories mapped to the selected vehicle type from the dedicated API.
+  useEffect(() => {
+    const type = formData.vehicle_type.trim();
+    if (!type) {
+      setCategoriesForType([]);
+      setIsLoadingCategoriesForType(false);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      setIsLoadingCategoriesForType(true);
+      void masterService.charges
+        .getCategoriesByVehicleType(type)
+        .then((rows) => {
+          if (cancelled) return;
+          setCategoriesForType(rows);
+        })
+        .catch(() => {
+          if (!cancelled) setCategoriesForType([]);
+        })
+        .finally(() => {
+          if (!cancelled) setIsLoadingCategoriesForType(false);
+        });
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [formData.vehicle_type]);
+
+  const vehicleTypeOptions = useMemo(() => {
+    const options = vehicleTypes.map((type) => ({ label: type, value: type }));
+    const current = formData.vehicle_type.trim();
+    // Keep a previously saved type visible in edit/view if it is missing from Charges.
+    if (
+      current &&
+      !vehicleTypes.some((t) => t.toLowerCase() === current.toLowerCase())
+    ) {
+      options.unshift({ label: current, value: current });
+    }
+    return options;
+  }, [vehicleTypes, formData.vehicle_type]);
+
+  const categoryOptions = useMemo(() => {
+    const options = [...categoriesForType];
+    // Keep a previously saved selection visible in edit/view if mapping is missing.
+    if (
+      formData.charge_category_id &&
+      !options.some((c) => c.id === formData.charge_category_id)
+    ) {
+      const selected = categories.find((c) => c.id === formData.charge_category_id);
+      if (selected) options.push(selected);
+    }
+    return options;
+  }, [categoriesForType, categories, formData.charge_category_id]);
+
+  const categorySelectLabel = !formData.vehicle_type.trim()
+    ? 'Select Vehicle Type first'
+    : isLoadingCategoriesForType
+      ? 'Loading categories...'
+      : categoryOptions.length === 0
+        ? 'No category mapped for this type'
+        : 'Select Vehicle Category';
   useEffect(() => {
     setDrawerMode(null);
     setSelectedItem(null);
@@ -193,22 +275,6 @@ const VehicleMasterPage: React.FC = () => {
     if (vinDuplicate) {
       setFieldErrors({ vin_no: true });
       toast.error('VIN No/Chasis No must be unique.');
-      return false;
-    }
-
-    // A vehicle is identified by its type + category (its generated code); block
-    // creating another with the same combination.
-    const category = categories.find((c) => c.id === formData.charge_category_id);
-    const code = generateVehicleCodePreview(
-      formData.vehicle_type,
-      category?.vehicle_weight
-    );
-    const typeDuplicate = vehicles.find(
-      (v) => v.code?.toUpperCase() === code && v.id !== selectedItem?.id
-    );
-    if (typeDuplicate) {
-      setFieldErrors({ vehicle_type: true, charge_category_id: true });
-      toast.error('A vehicle for this type and category already exists.');
       return false;
     }
 
@@ -506,42 +572,56 @@ const VehicleMasterPage: React.FC = () => {
           />
         </div>
 
-        {/* Vehicle Type — free text (sourced from ANPR / ROP / appointment, not a fixed list) */}
+        {/* Vehicle Type — searchable list from Charges (no create) */}
         <div>
           <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
             Vehicle Type <RequiredStar />
           </label>
-          <input
-            type="text"
-            readOnly={isReadOnly}
+          <SearchableSelect
+            label={
+              vehicleTypeOptions.length === 0
+                ? 'No vehicle types in Charges'
+                : 'Select Vehicle Type'
+            }
+            searchPlaceholder="Type to search vehicle type..."
+            disabled={isReadOnly || vehicleTypes.length === 0}
             value={formData.vehicle_type}
-            onChange={(e) => {
+            error={!!fieldErrors.vehicle_type}
+            portal={false}
+            onChange={(val) => {
               clearFieldError('vehicle_type');
+              clearFieldError('charge_category_id');
               setFormData({
                 ...formData,
-                vehicle_type: e.target.value.replace(/[^a-zA-Z\s]/g, ''),
+                vehicle_type: val,
+                charge_category_id: '',
               });
             }}
-            placeholder="e.g. sedan, suv, truck"
-            className={`${fieldInputClass(!!fieldErrors.vehicle_type)} bg-white read-only:bg-neutral-50`}
+            options={vehicleTypeOptions}
+            buttonClassName="rounded-xl px-3.5 py-2.5"
           />
         </div>
 
-        {/* Vehicle Category (Charge Category master) */}
+        {/* Vehicle Category — options from GET categories-by-vehicle-type */}
         <div>
           <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
             Vehicle Category <RequiredStar />
           </label>
           <CustomSelect
-            label="Select Vehicle Category"
-            disabled={isReadOnly}
+            label={categorySelectLabel}
+            disabled={
+              isReadOnly ||
+              !formData.vehicle_type.trim() ||
+              isLoadingCategoriesForType
+            }
+            clearable
             value={formData.charge_category_id}
             error={!!fieldErrors.charge_category_id}
             onChange={(val) => {
               clearFieldError('charge_category_id');
               setFormData({ ...formData, charge_category_id: val });
             }}
-            options={categories.map((c) => ({
+            options={categoryOptions.map((c) => ({
               label: categoryLabel(c),
               value: c.id,
             }))}
