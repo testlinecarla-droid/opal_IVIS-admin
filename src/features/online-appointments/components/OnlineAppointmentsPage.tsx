@@ -118,7 +118,7 @@ const OnlineAppointmentsPage: React.FC = () => {
   ];
 
   const centreOptions = online.centres.map((centre) => ({
-    label: centre.name,
+    label: centre.centre_name,
     value: centre.id,
   }));
 
@@ -161,6 +161,11 @@ const OnlineAppointmentsPage: React.FC = () => {
         loading={online.isLoading}
         showControls
         showColumnVisibility={false}
+        serverSidePagination
+        currentPage={online.page}
+        onPageChange={online.setPage}
+        totalRows={online.total}
+        totalPages={online.totalPages}
         searchPlaceholder="Search by"
         animatedSearchHints={['Booking ID', 'Plate', 'Customer', 'Vehicle']}
         searchValue={online.search}
@@ -186,7 +191,6 @@ const OnlineAppointmentsPage: React.FC = () => {
               onChange={online.setDateRange}
               defaultFrom={online.today}
               defaultTo={online.today}
-              maxDays={online.maxRangeDays}
               disabled={!online.centreId}
             />
             <button

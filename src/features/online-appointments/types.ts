@@ -49,9 +49,19 @@ export interface ApiOnlineAppointmentList {
   centre_id: string;
   centre_code: string;
   branch_code: string;
-  date: string | null;
+  date_from: string;
+  date_to: string;
   appointments: ApiOnlineBooking[];
+  /** Rows matching the filter, across all pages. */
   total: number;
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
 }
 
 export interface ApiBranchStatus {

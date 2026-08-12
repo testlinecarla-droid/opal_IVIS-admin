@@ -1,7 +1,8 @@
 export interface ApiCentre {
   id: string;
   centre_id: number;
-  name: string;
+  /** Backend column is `centre_name`, not `name` — see Centre entity. */
+  centre_name: string;
   code: string;
   description?: string;
   status: 'Active' | 'Inactive';
@@ -16,7 +17,7 @@ export interface ApiCentre {
 export interface CreateCentrePayload {
   /** Provider branch code; omit or leave empty to create an unlinked centre. */
   provider_branch_code?: string | null;
-  name: string;
+  centre_name: string;
   /** Server-generated (CM + sequence); omitted by the client. */
   code?: string;
   description?: string;
@@ -27,7 +28,7 @@ export interface CreateCentrePayload {
 export interface UpdateCentrePayload {
   /** Provider branch code; null clears the link. */
   provider_branch_code?: string | null;
-  name?: string;
+  centre_name?: string;
   code?: string;
   description?: string;
   status?: 'Active' | 'Inactive';

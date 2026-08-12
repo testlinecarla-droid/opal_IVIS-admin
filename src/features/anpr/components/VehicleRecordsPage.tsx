@@ -297,7 +297,7 @@ const VehicleRecordsPage: React.FC = () => {
   // line object itself (confirmed against the live API response), so the
   // centre id must come from the nested object, not `cameraLine.centre_id`.
   const cameraCentreId = cameraLine?.centre?.id ?? cameraLine?.centre_id;
-  const cameraCentreName = cameraLine?.centre?.name;
+  const cameraCentreName = cameraLine?.centre?.centre_name;
   const lineOptions = useMemo(
     () =>
       lines
@@ -1014,7 +1014,7 @@ const VehicleRecordsPage: React.FC = () => {
                 title="Camera & Timestamps"
                 rows={[
                   ['Camera Code', dash(viewItem.camera?.code ?? viewItem.camera?.name)],
-                  ['Centre', dash(centre?.code ?? centre?.name)],
+                  ['Centre', dash(centre?.code ?? centre?.centre_name)],
                   ['Camera IP', dash(viewItem.camera?.ip_address)],
                   ['Received / Created', fmt(viewItem.created_at)],
                   ['Last Updated', fmt(viewItem.updated_at)],

@@ -210,7 +210,9 @@ const CameraMasterPage: React.FC = () => {
           !assignedLineIds.has(l.id)
       )
       .map((l) => ({
-        label: l.centre?.name ? `${l.name} (${l.centre.name})` : l.name,
+        label: l.centre?.centre_name
+          ? `${l.name} (${l.centre.centre_name})`
+          : l.name,
         value: l.id,
       }));
   }, [lines, assignedLineIds, formData.center_id]);
@@ -523,7 +525,7 @@ const CameraMasterPage: React.FC = () => {
             {row.lines && row.lines.length > 0
               ? row.lines.map((l) => l.name).join(', ')
               : row.line?.name
-                ? `${row.line.name}${row.line.centre?.name ? ` (${row.line.centre.name})` : ''}`
+                ? `${row.line.name}${row.line.centre?.centre_name ? ` (${row.line.centre.centre_name})` : ''}`
                 : '—'}
           </span>
         ),
@@ -681,7 +683,7 @@ const CameraMasterPage: React.FC = () => {
             disabled={true}
             error={!!fieldErrors.center_id}
             options={centres.map((c) => ({
-              label: c.name,
+              label: c.centre_name,
               value: c.id,
             }))}
           />
@@ -692,7 +694,7 @@ const CameraMasterPage: React.FC = () => {
             onChange={(val) => handleCenterChange(val)}
             error={!!fieldErrors.center_id}
             options={centres.map((c) => ({
-              label: c.name,
+              label: c.centre_name,
               value: c.id,
             }))}
           />
@@ -709,8 +711,8 @@ const CameraMasterPage: React.FC = () => {
               formData.line_ids.map((id) => {
                 const line = lines.find((l) => l.id === id);
                 const label = line
-                  ? line.centre?.name
-                    ? `${line.name} (${line.centre.name})`
+                  ? line.centre?.centre_name
+                    ? `${line.name} (${line.centre.centre_name})`
                     : line.name
                   : id;
                 return (

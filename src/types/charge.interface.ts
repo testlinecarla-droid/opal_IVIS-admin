@@ -2,7 +2,7 @@ export interface ApiCharge {
   id: string;
   charge_id: number;
   centre_id?: string;
-  centre?: { id: string; name: string; code: string };
+  centre?: { id: string; centre_name: string; code: string };
   vehicle_type: string;
   charge_category_id?: string;
   chargeCategory?: { id: string; category_id: number; vehicle_weight: string; engine_capacity: string };

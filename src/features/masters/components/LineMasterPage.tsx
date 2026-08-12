@@ -378,7 +378,7 @@ const LineMasterPage: React.FC = () => {
     {
       id: 'center',
       header: 'Center',
-      cell: ({ row }) => <span className="text-gray-600 font-semibold">{row.centre?.name || '—'}</span>,
+      cell: ({ row }) => <span className="text-gray-600 font-semibold">{row.centre?.centre_name || '—'}</span>,
       enableSorting: false,
     },
 
@@ -531,12 +531,12 @@ const LineMasterPage: React.FC = () => {
           }}
           options={(() => {
             const list = centres.map((center) => ({
-              label: center.name,
+              label: center.centre_name,
               value: center.id,
             }));
             if (selectedItem?.centre && !list.some(opt => opt.value === selectedItem.centre_id)) {
               list.push({
-                label: `${selectedItem.centre.name} (Inactive)`,
+                label: `${selectedItem.centre.centre_name} (Inactive)`,
                 value: selectedItem.centre_id,
               });
             }

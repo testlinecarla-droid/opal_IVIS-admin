@@ -16,16 +16,33 @@ export const onlineAppointmentService = {
    * One centre's bookings for a day. Not paginated — the provider returns a
    * single branch-day, which is a working day's worth of rows.
    */
+  /**
+   * One centre's bookings over a date range. Served from the backend's local
+   * mirror, so a range of any length is a single request — the provider itself
+   * has no range endpoint and would cost one call per day.
+   */
   getByCentre: async (
     centreId: string,
-    date?: string,
+    params: {
+      date_from?: string;
+      date_to?: string;
+      search?: string;
+      page?: number;
+      limit?: number;
+    } = {},
   ): Promise<ApiOnlineAppointmentList> => {
     const response = await axiosInstance.get<
       ApiEnvelope<ApiOnlineAppointmentList>
-    >(ENDPOINTS.ONLINE_APPOINTMENTS.BY_CENTRE(centreId), {
-      params: date ? { date } : undefined,
-    });
+    >(ENDPOINTS.ONLINE_APPOINTMENTS.BY_CENTRE(centreId), { params });
     return unwrapData(response);
+  },
+
+  /** Pulls the provider now, then the caller re-reads the mirror. */
+  refresh: async (centreId: string): Promise<void> => {
+    await axiosInstance.post(
+      ENDPOINTS.ONLINE_APPOINTMENTS.REFRESH(centreId),
+      {},
+    );
   },
 
   /** Booking numbers are globally unique, so no centre is needed here. */

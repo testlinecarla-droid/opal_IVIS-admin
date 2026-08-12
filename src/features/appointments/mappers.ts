@@ -32,7 +32,7 @@ export function toAppointmentListRow(row: ApiAppointment, index: number): Appoin
     vehicleType: row.vehicleRecord?.vehicle_type ?? row.anprCapture?.vehicle_type ?? '—',
     bookingType: row.booking_type ?? 'Walk-in',
     status: row.status ?? '—',
-    center: row.centre?.name ?? '—',
+    center: row.centre?.centre_name ?? '—',
     line: row.line?.name ?? '—',
     created: formatDateShort(row.created_at),
     raw: row,

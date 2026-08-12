@@ -108,7 +108,7 @@ export const AppointmentViewDrawer: React.FC<AppointmentViewDrawerProps> = ({
           <Row label="Plate Colour" value={a.anprCapture?.plate_color} />
           <Row label="Vehicle Type" value={a.vehicleRecord?.vehicle_type ?? a.anprCapture?.vehicle_type} />
           <Row label="Chassis / VIN No" value={a.vehicleRecord?.chassis_no ?? a.customer?.chassis_no} />
-          <Row label="Centre" value={a.centre?.name} />
+          <Row label="Centre" value={a.centre?.centre_name} />
           <Row label="Line" value={a.line?.name} />
           <Row label="Appointment Date" value={a.appointment_at ? formatDateTime(a.appointment_at) : undefined} />
           <Row label="Created" value={a.created_at ? formatDateTime(a.created_at) : undefined} />

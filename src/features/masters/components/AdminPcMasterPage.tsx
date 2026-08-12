@@ -276,7 +276,9 @@ const AdminPcMasterPage: React.FC = () => {
       .filter((l) => !assignedLineIds.has(l.id))
       .filter((l) => !selectedCenterId || l.centre_id === selectedCenterId)
       .map((l) => ({
-        label: l.centre?.name ? `${l.name} (${l.centre.name})` : l.name,
+        label: l.centre?.centre_name
+          ? `${l.name} (${l.centre.centre_name})`
+          : l.name,
         value: l.id,
       }));
   }, [lines, assignedLineIds, selectedCenterId]);
@@ -547,7 +549,7 @@ const AdminPcMasterPage: React.FC = () => {
         header: 'Center',
         cell: ({ row }) => (
           <span className="text-gray-600 font-semibold">
-            {row.centre?.name || '—'}
+            {row.centre?.centre_name || '—'}
           </span>
         ),
         enableSorting: false,
@@ -723,7 +725,7 @@ const AdminPcMasterPage: React.FC = () => {
             disabled={true}
             error={!!fieldErrors.center_id}
             options={centres.map((c) => ({
-              label: c.name,
+              label: c.centre_name,
               value: c.id,
             }))}
           />
@@ -734,7 +736,7 @@ const AdminPcMasterPage: React.FC = () => {
             onChange={(val) => handleCenterChange(val)}
             error={!!fieldErrors.center_id}
             options={centres.map((c) => ({
-              label: c.name,
+              label: c.centre_name,
               value: c.id,
             }))}
           />
@@ -749,8 +751,8 @@ const AdminPcMasterPage: React.FC = () => {
               formData.line_id.map((id) => {
                 const line = lines.find((l) => l.id === id);
                 const label = line
-                  ? line.centre?.name
-                    ? `${line.name} (${line.centre.name})`
+                  ? line.centre?.centre_name
+                    ? `${line.name} (${line.centre.centre_name})`
                     : line.name
                   : id;
                 return (
@@ -783,8 +785,8 @@ const AdminPcMasterPage: React.FC = () => {
                 {formData.line_id.map((id) => {
                   const line = lines.find((l) => l.id === id);
                   const label = line
-                    ? line.centre?.name
-                      ? `${line.name} (${line.centre.name})`
+                    ? line.centre?.centre_name
+                      ? `${line.name} (${line.centre.centre_name})`
                       : line.name
                     : id;
                   return (

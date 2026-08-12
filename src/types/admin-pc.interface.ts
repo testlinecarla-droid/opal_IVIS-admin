@@ -14,7 +14,7 @@ export interface ApiAdminPc {
     line_id: number;
     name: string;
     code: string;
-    centre?: { id: string; name: string; code: string };
+    centre?: { id: string; centre_name: string; code: string };
   }>;
   description?: string;
   center_id?: string;

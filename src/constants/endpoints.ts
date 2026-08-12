@@ -111,6 +111,8 @@ export const ENDPOINTS = {
   ONLINE_APPOINTMENTS: {
     BY_CENTRE: (centreId: string) =>
       `/transactions/online-appointments/centres/${centreId}`,
+    REFRESH: (centreId: string) =>
+      `/transactions/online-appointments/centres/${centreId}/refresh`,
     // No centre: booking numbers are globally unique, so this needs no branch.
     BY_BOOKING_ID: (bookingId: string) =>
       `/transactions/online-appointments/bookings/${encodeURIComponent(bookingId)}`,

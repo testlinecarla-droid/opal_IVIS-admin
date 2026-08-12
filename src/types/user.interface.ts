@@ -31,7 +31,7 @@ export interface ApiUser {
   center_id?: string | null;
   line_ids?: string[];
   lines?: UserLineSummary[];
-  assignedCentre?: { id: string; name: string; code: string };
+  assignedCentre?: { id: string; centre_name: string; code: string };
   created_at: string;
   updated_at?: string;
   is_deleted?: boolean;

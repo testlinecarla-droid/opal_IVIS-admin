@@ -214,8 +214,8 @@ const JobManagementPage: React.FC = () => {
   const [centerFilter, setCenterFilter] = useState('');
   const [lineFilter, setLineFilter] = useState('');
 
-  const centerFilterOptions = activeCentres.map((c) => ({ label: c.name, value: c.name }));
-  const selectedFilterCentre = activeCentres.find((c) => c.name === centerFilter);
+  const centerFilterOptions = activeCentres.map((c) => ({ label: c.centre_name, value: c.centre_name }));
+  const selectedFilterCentre = activeCentres.find((c) => c.centre_name === centerFilter);
   const lineFilterOptions = (
     selectedFilterCentre
       ? activeLines.filter((l) => l.centre_id === selectedFilterCentre.id)

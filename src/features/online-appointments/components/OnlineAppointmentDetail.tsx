@@ -8,9 +8,13 @@ import type { OnlineAppointmentListItem } from '../types';
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-1">
       <span className="text-xs font-medium text-gray-500">{label}</span>
-      <span className="text-sm text-gray-900">{value ?? '—'}</span>
+      {/* A div, not a span: values may be badges or other block elements, which
+          would not lay out correctly inside an inline parent. */}
+      <div className="flex min-h-5 items-center text-sm text-gray-900">
+        {value ?? '—'}
+      </div>
     </div>
   );
 }
@@ -37,16 +41,25 @@ export const OnlineAppointmentDetail: React.FC<{
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <StatusBadge status={toStatusLabel(item.status)} />
-        {item.isReinspection && (
-          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
-            Free re-inspection
-          </span>
-        )}
-      </div>
-
       <Section title="Appointment">
+        {/* Status is a field of the appointment, not a floating banner — it
+            reads as unlabelled decoration when detached from the section. */}
+        <Field
+          label="Status"
+          value={<StatusBadge status={toStatusLabel(item.status)} />}
+        />
+        <Field
+          label="Booking type"
+          value={
+            item.isReinspection ? (
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                Free re-inspection
+              </span>
+            ) : (
+              'Standard'
+            )
+          }
+        />
         <Field label="Booking ID" value={item.bookingId} />
         <Field label="Slot" value={item.slot} />
         <Field label="Assigned lane" value={item.assignedLane} />

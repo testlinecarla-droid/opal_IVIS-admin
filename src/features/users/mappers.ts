@@ -30,7 +30,7 @@ export function toUserListItem(user: ApiUser): UserListItem {
     role: roleName,
     roleAccessScope: user.role?.access_scope,
     roleIsCenterAdmin: user.role?.is_center_admin ?? false,
-    center: user.assignedCentre?.name ?? '—',
+    center: user.assignedCentre?.centre_name ?? '—',
     centreId: user.assignedCentre?.id ?? user.center_id ?? '',
     line: lineNames.length ? lineNames.join(', ') : '—',
     lineId: primaryLine?.id ?? user.line_ids?.[0] ?? '',

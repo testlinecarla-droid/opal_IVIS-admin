@@ -255,12 +255,13 @@ const DashboardPage: React.FC = () => {
   const { stats, cameras, inProgressJobs, systemHealth } = useDashboard(centreId || null);
 
   const centreOptions = availableCentres.map((c) => ({
-    label: c.name,
+    label: c.centre_name,
     value: c.id,
   }));
 
   const selectedCentreLabel =
-    availableCentres.find((c) => c.id === centreId)?.name ?? 'Select centre';
+    availableCentres.find((c) => c.id === centreId)?.centre_name ??
+    'Select centre';
 
   return (
     <div className="w-full">

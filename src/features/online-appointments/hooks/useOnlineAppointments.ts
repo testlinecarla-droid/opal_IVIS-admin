@@ -6,6 +6,7 @@ import { queryKeys } from '@/lib/queryKeys';
 import { getLoadApiErrorMessage } from '@/lib/apiResponse';
 import { useAuth } from '@/features/auth/components/AuthProvider';
 import { useMasterLookups } from '@/hooks/useMasterLookups';
+import { useDebounce } from '@/hooks/useDebounce';
 import { MasterLookupKey } from '@/enum/common.enum';
 import { onlineAppointmentService } from '../api/online-appointments.api';
 import { toOnlineAppointmentListItem } from '../mappers';
@@ -13,28 +14,7 @@ import type { OnlineAppointmentListItem } from '../types';
 
 const CENTER_LOOKUP = [MasterLookupKey.Center] as const;
 
-/**
- * Upper bound on a range. The provider has no multi-day endpoint, so each day
- * costs one request; this stops a typo like 2020-01-01 from firing thousands.
- */
-const MAX_RANGE_DAYS = 31;
-
-/**
- * Every YYYY-MM-DD from `from` to `to` inclusive, capped at MAX_RANGE_DAYS.
- * Returns [] when the range is inverted or either end is missing, which keeps
- * the query disabled rather than firing a nonsense request.
- */
-function daysBetween(from: string, to: string): string[] {
-  if (!from || !to || to < from) return [];
-  const out: string[] = [];
-  const cursor = new Date(`${from}T00:00:00Z`);
-  const end = new Date(`${to}T00:00:00Z`);
-  while (cursor <= end && out.length < MAX_RANGE_DAYS) {
-    out.push(cursor.toISOString().slice(0, 10));
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
-  }
-  return out;
-}
+const PAGE_SIZE = 10;
 
 /** Today as YYYY-MM-DD in Oman local time, independent of browser timezone. */
 function todayInOman(): string {
@@ -72,6 +52,7 @@ export function useOnlineAppointments() {
   const [dateFrom, setDateFrom] = useState<string>(today);
   const [dateTo, setDateTo] = useState<string>(today);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
 
   const availableCentres = useMemo(
     () =>
@@ -97,25 +78,34 @@ export function useOnlineAppointments() {
     }
   }, [availableCentres, centreId, isSuperAdmin, userCenterId]);
 
-  const days = useMemo(() => daysBetween(dateFrom, dateTo), [dateFrom, dateTo]);
+  const debouncedSearch = useDebounce(search, 300);
+
+  // Reset to the first page whenever the filters change, so a narrowed result
+  // set cannot leave the user stranded on a page that no longer exists.
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, dateFrom, dateTo, centreId]);
 
   const listQuery = useQuery({
-    queryKey: queryKeys.onlineAppointments.list(centreId, days.join(',')),
-    queryFn: async () => {
-      // One request per day, in parallel. The range is capped at MAX_RANGE_DAYS
-      // so a mis-typed year cannot fan out into hundreds of calls.
-      const results = await Promise.all(
-        days.map((day) => onlineAppointmentService.getByCentre(centreId, day)),
-      );
-      return {
-        branch_code: results[0]?.branch_code ?? null,
-        appointments: results.flatMap((r) => r.appointments ?? []),
-      };
-    },
-    enabled: Boolean(centreId) && days.length > 0,
+    queryKey: queryKeys.onlineAppointments.list(centreId, {
+      dateFrom,
+      dateTo,
+      search: debouncedSearch,
+      page,
+    }),
+    queryFn: () =>
+      onlineAppointmentService.getByCentre(centreId, {
+        date_from: dateFrom,
+        date_to: dateTo,
+        search: debouncedSearch.trim() || undefined,
+        page,
+        limit: PAGE_SIZE,
+      }),
+    enabled: Boolean(centreId),
     placeholderData: keepPreviousData,
-    // The provider's state moves during the working day (CONFIRMED →
-    // CHECKED_IN → IN_PROGRESS → COMPLETED), so a cached view goes stale fast.
+    // The provider's state moves during the working day, and the mirror is
+    // refreshed every minute, so a short stale window keeps the view current
+    // without refetching on every render.
     staleTime: 30 * 1000,
     refetchOnMount: 'always',
   });
@@ -127,21 +117,10 @@ export function useOnlineAppointments() {
     staleTime: 60 * 1000,
   });
 
-  const allItems: OnlineAppointmentListItem[] = useMemo(
+  const items: OnlineAppointmentListItem[] = useMemo(
     () => (listQuery.data?.appointments ?? []).map(toOnlineAppointmentListItem),
     [listQuery.data],
   );
-
-  const items = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return allItems;
-    return allItems.filter((item) =>
-      [item.plateNumber, item.customerName, item.bookingId, item.vehicle]
-        .join(' ')
-        .toLowerCase()
-        .includes(term),
-    );
-  }, [allItems, search]);
 
   // A centre that is not linked yet is a configuration state, not a failure —
   // the screen shows a "link this centre" prompt rather than an error toast.
@@ -162,7 +141,7 @@ export function useOnlineAppointments() {
     centres: availableCentres,
     centreId,
     setCentreId,
-    selectedCentreLabel: selectedCentre?.name ?? 'Select centre',
+    selectedCentreLabel: selectedCentre?.centre_name ?? 'Select centre',
     dateFrom,
     setDateFrom,
     dateTo,
@@ -173,18 +152,24 @@ export function useOnlineAppointments() {
       setDateFrom(nextFrom);
       setDateTo(nextTo);
     },
-    dayCount: days.length,
-    maxRangeDays: MAX_RANGE_DAYS,
     search,
     setSearch,
     items,
-    total: allItems.length,
+    page,
+    setPage,
+    pageSize: PAGE_SIZE,
+    total: listQuery.data?.total ?? 0,
+    totalPages: Math.max(1, listQuery.data?.meta?.totalPages ?? 1),
     branchCode: listQuery.data?.branch_code ?? null,
     branchStatus: branchStatusQuery.data ?? null,
     isUnlinked,
     isLoading: listQuery.isLoading,
     isFetching: listQuery.isFetching,
     error,
-    refetch: listQuery.refetch,
+    /** Pulls the provider, then re-reads the mirror. */
+    refetch: async () => {
+      if (centreId) await onlineAppointmentService.refresh(centreId);
+      return listQuery.refetch();
+    },
   };
 }

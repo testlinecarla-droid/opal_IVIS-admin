@@ -3,7 +3,7 @@ import { formatDateTime } from '@/utils/format';
 import type { JobDetailView, JobListItem, JobTabStatus } from './types';
 
 function getCentreName(row: ApiJob): string {
-  return row.centre?.name ?? row.center?.name ?? '—';
+  return row.centre?.centre_name ?? row.center?.centre_name ?? '—';
 }
 
 /**

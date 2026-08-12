@@ -47,8 +47,20 @@ export const queryKeys = {
   },
   onlineAppointments: {
     all: ['online-appointments'] as const,
-    list: (centreId: string, date: string) =>
-      [...queryKeys.onlineAppointments.all, 'list', { centreId, date }] as const,
+    list: (
+      centreId: string,
+      filters: {
+        dateFrom: string;
+        dateTo: string;
+        search: string;
+        page: number;
+      },
+    ) =>
+      [
+        ...queryKeys.onlineAppointments.all,
+        'list',
+        { centreId, ...filters },
+      ] as const,
     byPlate: (centreId: string, plateNumber: string, plateType: string) =>
       [
         ...queryKeys.onlineAppointments.all,

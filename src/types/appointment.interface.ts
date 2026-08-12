@@ -29,7 +29,7 @@ export interface ApiAppointment {
   chargeCategory?: { id: string; vehicle_weight: string; engine_capacity: string };
   created_at: string;
   updated_at?: string;
-  centre?: { id: string; name: string; code?: string };
+  centre?: { id: string; centre_name: string; code?: string };
   line?: { id: string; name: string; code?: string };
   customer?: {
     id: string;

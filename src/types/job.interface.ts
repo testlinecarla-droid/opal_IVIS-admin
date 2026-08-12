@@ -59,8 +59,8 @@ export interface ApiJob {
     vehicle_make?: string;
     vehicle_model?: string;
   };
-  centre?: { id: string; name: string; code?: string };
-  center?: { id: string; name: string; code?: string };
+  centre?: { id: string; centre_name: string; code?: string };
+  center?: { id: string; centre_name: string; code?: string };
   line?: { id: string; name: string; code?: string };
   adminPc?: { id: string; name?: string; code?: string };
   camera?: { id: string; name?: string; code?: string };

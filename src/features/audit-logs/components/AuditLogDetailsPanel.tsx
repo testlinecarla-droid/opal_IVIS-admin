@@ -841,7 +841,7 @@ export function AuditLogDetailsPanel({ log }: { log: ApiAuditLog }) {
           if (cancelled) return;
           const map: Record<string, string> = {};
           for (const centre of result.data) {
-            map[centre.id] = centre.name;
+            map[centre.id] = centre.centre_name;
           }
           setLookupLabels(map);
           return;
@@ -855,7 +855,7 @@ export function AuditLogDetailsPanel({ log }: { log: ApiAuditLog }) {
           if (cancelled) return;
           const map: Record<string, string> = {};
           for (const centre of centresResult.data) {
-            map[centre.id] = centre.name;
+            map[centre.id] = centre.centre_name;
           }
           for (const line of linesResult.data) {
             map[line.id] = line.name;
@@ -872,7 +872,7 @@ export function AuditLogDetailsPanel({ log }: { log: ApiAuditLog }) {
           if (cancelled) return;
           const map: Record<string, string> = {};
           for (const centre of centresResult.data) {
-            map[centre.id] = centre.name;
+            map[centre.id] = centre.centre_name;
           }
           for (const cat of categoriesResult.data) {
             map[cat.id] = cat.engine_capacity
@@ -904,7 +904,7 @@ export function AuditLogDetailsPanel({ log }: { log: ApiAuditLog }) {
           if (cancelled) return;
           const map: Record<string, string> = {};
           for (const centre of centresResult.data) {
-            map[centre.id] = centre.name;
+            map[centre.id] = centre.centre_name;
           }
           for (const line of linesResult.data) {
             map[line.id] = line.name;

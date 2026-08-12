@@ -131,7 +131,7 @@ const ConfigurationPage: React.FC = () => {
         setCentreOptions(
           response.data
             .filter((c) => c.status === 'Active')
-            .map((c) => ({ id: c.id, name: c.name, code: c.code })),
+            .map((c) => ({ id: c.id, name: c.centre_name, code: c.code })),
         );
       } catch (err) {
         console.error('Failed to load centres:', err);

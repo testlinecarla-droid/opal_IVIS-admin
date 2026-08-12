@@ -516,7 +516,7 @@ const UsersPage: React.FC = () => {
         setCentreOptions(
           centresRes.data
             .filter((c) => c.status === 'Active')
-            .map((c) => ({ id: c.id, name: c.name })),
+            .map((c) => ({ id: c.id, name: c.centre_name })),
         );
       } catch (err) {
         console.error('Failed to load centre options:', err);

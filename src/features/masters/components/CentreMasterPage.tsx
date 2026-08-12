@@ -94,7 +94,7 @@ const CentreMasterPage: React.FC = () => {
   const handleOpenEdit = (item: ApiCentre) => {
     setSelectedItem(item);
     setFormData({
-      name: item.name,
+      name: item.centre_name,
       code: item.code,
       description: item.description || '',
       status: item.status,
@@ -107,7 +107,7 @@ const CentreMasterPage: React.FC = () => {
   const handleOpenView = (item: ApiCentre) => {
     setSelectedItem(item);
     setFormData({
-      name: item.name,
+      name: item.centre_name,
       code: item.code,
       description: item.description || '',
       status: item.status,
@@ -126,7 +126,7 @@ const CentreMasterPage: React.FC = () => {
     }
     // Duplicate centre names are not allowed (case-insensitive).
     const duplicate = centres.find(
-      (c) => c.name.trim().toLowerCase() === name.toLowerCase() && c.id !== selectedItem?.id,
+      (c) => c.centre_name.trim().toLowerCase() === name.toLowerCase() && c.id !== selectedItem?.id,
     );
     if (duplicate) {
       setNameError(true);
@@ -144,7 +144,7 @@ const CentreMasterPage: React.FC = () => {
 
     try {
       await masterService.centres.create({
-        name: formData.name.trim(),
+        centre_name: formData.name.trim(),
         description: formData.description.trim() || undefined,
         status: formData.status,
         provider_branch_code: formData.provider_branch_code || undefined,
@@ -167,7 +167,7 @@ const CentreMasterPage: React.FC = () => {
 
     try {
       await masterService.centres.update(selectedItem.id, {
-        name: formData.name.trim(),
+        centre_name: formData.name.trim(),
         description: formData.description.trim() || undefined,
         status: formData.status,
         // Empty string clears the link; null tells the API to unset it.

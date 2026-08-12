@@ -448,7 +448,7 @@ const ChargesMasterPage: React.FC = () => {
   const centreOptions = useMemo(
     () => [
       { label: 'Global (all centres)', value: '' },
-      ...centres.map(c => ({ label: c.name, value: c.id })),
+      ...centres.map(c => ({ label: c.centre_name, value: c.id })),
     ],
     [centres],
   );
@@ -467,7 +467,7 @@ const ChargesMasterPage: React.FC = () => {
       header: 'Centre Name',
       accessorKey: 'centre',
       cell: ({ row: item }) => (
-        <span className="font-semibold text-gray-900">{item.centre?.name ?? 'Global'}</span>
+        <span className="font-semibold text-gray-900">{item.centre?.centre_name ?? 'Global'}</span>
       ),
       enableSorting: false,
       enableHiding: false,
@@ -582,7 +582,7 @@ const ChargesMasterPage: React.FC = () => {
           <input
             type="text"
             readOnly
-            value={selectedItem?.centre?.name ?? 'Global'}
+            value={selectedItem?.centre?.centre_name ?? 'Global'}
             className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] bg-neutral-50"
           />
         ) : (
