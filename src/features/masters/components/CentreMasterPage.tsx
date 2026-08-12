@@ -17,6 +17,7 @@ import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { nextCentreCodePreview } from '@/utils/centreCode';
+import { CentreBranchSection } from './CentreBranchSection';
 import {
   AuditLogToolbarButton,
   EntityAuditLogView,
@@ -45,7 +46,7 @@ const CentreMasterPage: React.FC = () => {
     code: '',
     description: '',
     status: 'Active' as 'Active' | 'Inactive',
-    auto_submit: false,
+    provider_branch_code: '',
   });
   const [nameError, setNameError] = useState(false);
 
@@ -74,7 +75,7 @@ const CentreMasterPage: React.FC = () => {
       code: '',
       description: '',
       status: 'Active',
-      auto_submit: false,
+      provider_branch_code: '',
     });
     setNameError(false);
   };
@@ -97,7 +98,7 @@ const CentreMasterPage: React.FC = () => {
       code: item.code,
       description: item.description || '',
       status: item.status,
-      auto_submit: item.auto_submit ?? false,
+      provider_branch_code: item.provider_branch_code || '',
     });
     setNameError(false);
     setDrawerMode('edit');
@@ -110,7 +111,7 @@ const CentreMasterPage: React.FC = () => {
       code: item.code,
       description: item.description || '',
       status: item.status,
-      auto_submit: item.auto_submit ?? false,
+      provider_branch_code: item.provider_branch_code || '',
     });
     setNameError(false);
     setDrawerMode('view');
@@ -146,7 +147,7 @@ const CentreMasterPage: React.FC = () => {
         name: formData.name.trim(),
         description: formData.description.trim() || undefined,
         status: formData.status,
-        auto_submit: formData.auto_submit,
+        provider_branch_code: formData.provider_branch_code || undefined,
       });
       closeDrawer();
       fetchCentres();
@@ -169,7 +170,8 @@ const CentreMasterPage: React.FC = () => {
         name: formData.name.trim(),
         description: formData.description.trim() || undefined,
         status: formData.status,
-        auto_submit: formData.auto_submit,
+        // Empty string clears the link; null tells the API to unset it.
+        provider_branch_code: formData.provider_branch_code || null,
       });
       closeDrawer();
       fetchCentres();
@@ -264,6 +266,22 @@ const CentreMasterPage: React.FC = () => {
         </span>
       ),
       enableSorting: false,
+    },
+    {
+      id: 'provider_branch_code',
+      header: 'Branch',
+      accessorKey: 'provider_branch_code',
+      cell: ({ value }) =>
+        value ? (
+          <span className="font-mono font-semibold text-gray-700">
+            {String(value)}
+          </span>
+        ) : (
+          <span className="text-[12px] font-medium text-amber-600">
+            Not linked
+          </span>
+        ),
+      enableSorting: true,
     },
     {
       id: 'status',
@@ -404,19 +422,6 @@ const CentreMasterPage: React.FC = () => {
 
       {!isReadOnly && (
         <ToggleSwitch
-          label="Auto Submit"
-          checked={formData.auto_submit}
-          onChange={(val) =>
-            setFormData((prev) => ({
-              ...prev,
-              auto_submit: val,
-            }))
-          }
-        />
-      )}
-
-      {!isReadOnly && (
-        <ToggleSwitch
           label="Status"
           checked={formData.status === 'Active'}
           onChange={(val) =>
@@ -428,11 +433,32 @@ const CentreMasterPage: React.FC = () => {
         />
       )}
 
+      {/* Appointment-provider branch, chosen from the provider's live
+          directory. Saved with the rest of the form — a single global key
+          serves every branch, so switching is just changing a value. */}
+      <CentreBranchSection
+        centreId={selectedItem?.id ?? ''}
+        value={formData.provider_branch_code}
+        onChange={(branchCode) =>
+          setFormData((prev) => ({
+            ...prev,
+            provider_branch_code: branchCode,
+          }))
+        }
+        readOnly={isReadOnly}
+      />
+
       {drawerMode === 'view' && selectedItem && (
         <div className="pt-2 space-y-3 border-t border-neutral-100 text-[14px]">
           <div className="flex justify-between gap-4">
             <span className="text-gray-400">Record status</span>
             <StatusBadge status={selectedItem.status} />
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-gray-400">Branch code</span>
+            <span className="font-mono font-bold text-neutral-800">
+              {selectedItem.provider_branch_code || 'Not linked'}
+            </span>
           </div>
           <div className="flex justify-between gap-4">
             <span className="text-gray-400">Record ID</span>
@@ -441,10 +467,6 @@ const CentreMasterPage: React.FC = () => {
           <div className="flex justify-between gap-4">
             <span className="text-gray-400">Center ID</span>
             <span className="font-mono font-bold text-neutral-800">#{selectedItem.centre_id}</span>
-          </div>
-          <div className="flex justify-between gap-4">
-            <span className="text-gray-400">Auto Submit</span>
-            <span className="font-semibold text-neutral-800">{selectedItem.auto_submit ? 'Enabled' : 'Disabled'}</span>
           </div>
           <div className="flex justify-between gap-4">
             <span className="text-gray-400">Created Date</span>

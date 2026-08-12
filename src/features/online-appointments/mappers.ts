@@ -1,0 +1,73 @@
+import type { ApiOnlineBooking, OnlineAppointmentListItem } from './types';
+
+/**
+ * `appointment_date` and `appointment_time` arrive from the provider as Oman
+ * LOCAL wall-clock strings, not UTC instants — so they are formatted directly
+ * rather than passed through the utils/format helpers, which convert from UTC
+ * and would shift them by four hours. (`checked_in_at` IS a UTC instant and
+ * does go through those helpers wherever it is displayed.)
+ */
+function formatOmanSlot(date: string, time: string): string {
+  const [hourRaw, minute] = time.split(':');
+  const hour = Number(hourRaw);
+  if (Number.isNaN(hour)) return `${date} ${time}`;
+
+  const period = hour >= 12 ? 'PM' : 'AM';
+  const hour12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${date} ${hour12}:${minute ?? '00'} ${period}`;
+}
+
+function vehicleLabel(booking: ApiOnlineBooking): string {
+  const { make, model, year } = booking.vehicle;
+  const parts = [make, model].filter(Boolean).join(' ');
+  if (!parts) return '—';
+  return year ? `${parts} (${year})` : parts;
+}
+
+/**
+ * A free re-inspection carries payment_status FREE and a zero fee — showing
+ * "FOC" rather than "0.000 OMR" matches how the rest of IVIS labels it.
+ */
+function feeLabel(booking: ApiOnlineBooking): string {
+  if (booking.payment_status === 'FREE') return 'FOC';
+  return `${booking.fee_amount} ${booking.currency}`;
+}
+
+export function toOnlineAppointmentListItem(
+  booking: ApiOnlineBooking,
+): OnlineAppointmentListItem {
+  return {
+    bookingId: booking.booking_id,
+    status: booking.status,
+    slot: formatOmanSlot(booking.appointment_date, booking.appointment_time),
+    appointmentDate: booking.appointment_date,
+    appointmentTime: booking.appointment_time,
+    plateNumber: booking.vehicle.plate_number,
+    plateType: booking.vehicle.plate_type,
+    vehicle: vehicleLabel(booking),
+    category: booking.vehicle.category,
+    customerName: booking.customer?.name || '—',
+    customerPhone: booking.customer?.phone || '—',
+    assignedLane: booking.assigned_lane || '—',
+    fee: feeLabel(booking),
+    isReinspection: booking.is_reinspection,
+    paymentStatus: booking.payment_status,
+    raw: booking,
+  };
+}
+
+/** Provider status → the label set StatusBadge already styles. */
+export function toStatusLabel(status: string): string {
+  switch (status) {
+    case 'CONFIRMED':
+      return 'Confirmed';
+    case 'CHECKED_IN':
+      return 'Checked In';
+    case 'IN_PROGRESS':
+      return 'In Progress';
+    case 'COMPLETED':
+      return 'Completed';
+    default:
+      return status;
+  }
+}

@@ -15,6 +15,7 @@ export const ROUTES = {
   REPORTS: '/reports',
   CUSTOMERS: '/transactions/customers',
   ROP_MANAGEMENT: '/transactions/rop-management',
+  ONLINE_APPOINTMENTS: '/transactions/online-appointments',
   JOB_MANAGEMENT: '/job-management',
   JOB_DETAIL: '/job-management/:id',
   MASTER_MANAGEMENT: '/master-management',

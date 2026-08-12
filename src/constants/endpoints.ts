@@ -49,6 +49,10 @@ export const ENDPOINTS = {
   CENTRES: {
     BASE: '/masters/centres',
     BY_ID: (id: string) => `/masters/centres/${id}`,
+    BRANCHES: '/masters/centres/branches',
+    VERIFY_BRANCH: (id: string) => `/masters/centres/${id}/verify-branch`,
+    LINK_BRANCH: (id: string) => `/masters/centres/${id}/link-branch`,
+    BRANCH_STATUS: (id: string) => `/masters/centres/${id}/branch-status`,
   },
   LINES: {
     BASE: '/masters/lines',
@@ -101,6 +105,17 @@ export const ENDPOINTS = {
     BASE: '/appointments',
     BY_ID: (id: string) => `/appointments/${id}`,
     PLATE_LOOKUP: '/appointments/plate-lookup',
+  },
+  // Live pass-through to the appointment provider (Tajdeed). Scoped by centre,
+  // because the centre determines which branch's bookings are read.
+  ONLINE_APPOINTMENTS: {
+    BY_CENTRE: (centreId: string) =>
+      `/transactions/online-appointments/centres/${centreId}`,
+    // No centre: booking numbers are globally unique, so this needs no branch.
+    BY_BOOKING_ID: (bookingId: string) =>
+      `/transactions/online-appointments/bookings/${encodeURIComponent(bookingId)}`,
+    BY_PLATE: (centreId: string, plateNumber: string) =>
+      `/transactions/online-appointments/centres/${centreId}/by-plate/${encodeURIComponent(plateNumber)}`,
   },
   PAYMENT_TRANSACTIONS: {
     BASE: '/transactions/payments',

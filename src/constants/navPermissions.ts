@@ -26,6 +26,7 @@ export const MENU_PERMISSIONS: Record<string, NavPermissionEntry> = {
   Customers: { permissions: [PERMISSIONS.CUSTOMERS_VIEW] },
   'File Processing': { permissions: [PERMISSIONS.FILE_PROCESSING_VIEW] },
   'ROP Management': { permissions: [PERMISSIONS.ROP_VIEW] },
+  'Online Appointments': { permissions: [PERMISSIONS.APPOINTMENTS_VIEW] },
   'User Management': {
     permissions: [
       PERMISSIONS.USER_VIEW,
@@ -65,6 +66,7 @@ export const ROUTE_PERMISSIONS: Record<string, NavPermissionEntry> = {
   [ROUTES.CUSTOMERS]: MENU_PERMISSIONS.Customers,
   [ROUTES.FILE_PROCESSING]: MENU_PERMISSIONS['File Processing'],
   [ROUTES.ROP_MANAGEMENT]: MENU_PERMISSIONS['ROP Management'],
+  [ROUTES.ONLINE_APPOINTMENTS]: MENU_PERMISSIONS['Online Appointments'],
   [ROUTES.USERS_MANAGEMENT]: MENU_PERMISSIONS.Users,
   [ROUTES.USERS_ROLES]: MENU_PERMISSIONS.Roles,
   [ROUTES.AUDIT_LOG]: MENU_PERMISSIONS['Audit Log'],
@@ -82,6 +84,7 @@ export const LANDING_ROUTE_PRIORITY: string[] = [
   ROUTES.VEHICLE_RECORDS,
   ROUTES.CUSTOMERS,
   ROUTES.ROP_MANAGEMENT,
+  ROUTES.ONLINE_APPOINTMENTS,
   ROUTES.FILE_PROCESSING,
   ROUTES.REPORTS,
   ROUTES.MASTER_MANAGEMENT,

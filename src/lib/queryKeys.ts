@@ -45,4 +45,19 @@ export const queryKeys = {
     list: (page: number, search: string) =>
       [...queryKeys.ropVerifications.all, 'list', { page, search }] as const,
   },
+  onlineAppointments: {
+    all: ['online-appointments'] as const,
+    list: (centreId: string, date: string) =>
+      [...queryKeys.onlineAppointments.all, 'list', { centreId, date }] as const,
+    byPlate: (centreId: string, plateNumber: string, plateType: string) =>
+      [
+        ...queryKeys.onlineAppointments.all,
+        'by-plate',
+        { centreId, plateNumber, plateType },
+      ] as const,
+    branchOptions: (centreId: string) =>
+      [...queryKeys.onlineAppointments.all, 'branch-options', centreId] as const,
+    branchStatus: (centreId: string) =>
+      [...queryKeys.onlineAppointments.all, 'branch-status', centreId] as const,
+  },
 };
