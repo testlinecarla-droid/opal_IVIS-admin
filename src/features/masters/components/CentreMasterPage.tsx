@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { formatDateOnly } from '@/utils/format';
+import { getUser } from '@/utils/storage';
 import { masterService } from '@/features/masters/api/masters.api';
 import type { ApiCentre } from '@/types/center.interface';
 import { getApiErrorMessage } from '@/lib/apiResponse';
@@ -29,6 +30,11 @@ type DrawerMode = 'create' | 'edit' | 'view' | null;
 const CentreMasterPage: React.FC = () => {
   const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [centres, setCentres] = useState<ApiCentre[]>([]);
+
+  const user = useMemo(() => getUser(), []);
+  // Only a Super Admin manages the centre list. Everyone else is scoped to the
+  // centre they are assigned to, and cannot create new ones.
+  const isGlobalActor = useMemo(() => user?.access_scope === 'global', [user]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -57,7 +63,11 @@ const CentreMasterPage: React.FC = () => {
       const result = await masterService.centres.getAll({
         nonPaginated: true,
       });
-      setCentres(result.data);
+      setCentres(
+        isGlobalActor
+          ? result.data
+          : result.data.filter((c) => c.id === user?.center_id),
+      );
     } catch (err) {
       toastLoadApiError(err, 'Failed to retrieve center records.');
     } finally {
@@ -67,7 +77,8 @@ const CentreMasterPage: React.FC = () => {
 
   useEffect(() => {
     fetchCentres();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isGlobalActor, user?.center_id]);
 
   const resetForm = () => {
     setFormData({
@@ -242,9 +253,9 @@ const CentreMasterPage: React.FC = () => {
 
   const columns = useMemo<ColumnDef<ApiCentre>[]>(() => [
     {
-      id: 'name',
+      id: 'centre_name',
       header: 'Name',
-      accessorKey: 'name',
+      accessorKey: 'centre_name',
       cell: ({ value }) => <span className="font-semibold text-gray-900 text-[13.5px]">{value}</span>,
       enableSorting: true,
       enableHiding: false,
@@ -315,24 +326,31 @@ const CentreMasterPage: React.FC = () => {
               icon: <Pencil className="w-4 h-4 text-slate-500" />,
               onClick: () => handleOpenEdit(item),
             },
-            {
-              id: 'inactive',
-              label: 'Inactive',
-              icon: <UserX className="w-4 h-4 text-slate-500" />,
-              onClick: () => openInactiveModal(item),
-            },
-            {
-              id: 'delete',
-              label: 'Delete',
-              icon: <Trash2 className="w-4 h-4 text-rose-500" />,
-              onClick: () => openDeleteModal(item.id),
-              variant: 'danger' as const,
-            },
+            // Deactivating or deleting a centre is a Super Admin action — a
+            // centre admin editing their own centre must not be able to
+            // remove the thing they are scoped to.
+            ...(isGlobalActor
+              ? [
+                  {
+                    id: 'inactive',
+                    label: 'Inactive',
+                    icon: <UserX className="w-4 h-4 text-slate-500" />,
+                    onClick: () => openInactiveModal(item),
+                  },
+                  {
+                    id: 'delete',
+                    label: 'Delete',
+                    icon: <Trash2 className="w-4 h-4 text-rose-500" />,
+                    onClick: () => openDeleteModal(item.id),
+                    variant: 'danger' as const,
+                  },
+                ]
+              : []),
           ]}
         />
       ),
     },
-  ], []);
+  ], [isGlobalActor]);
 
   const drawerTitle =
     drawerMode === 'create'
@@ -495,9 +513,11 @@ const CentreMasterPage: React.FC = () => {
         rightElement={
           <div className="flex items-center gap-2">
             <AuditLogToolbarButton onClick={openLogs} />
-            <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
-              <CreateButton label="Add Center" onClick={handleOpenAddModal} />
-            </PermissionGate>
+            {isGlobalActor && (
+              <PermissionGate permission={PERMISSIONS.MASTERS_CREATE}>
+                <CreateButton label="Add Center" onClick={handleOpenAddModal} />
+              </PermissionGate>
+            )}
           </div>
         }
       />
