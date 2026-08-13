@@ -53,6 +53,7 @@ export const ENDPOINTS = {
     VERIFY_BRANCH: (id: string) => `/masters/centres/${id}/verify-branch`,
     LINK_BRANCH: (id: string) => `/masters/centres/${id}/link-branch`,
     BRANCH_STATUS: (id: string) => `/masters/centres/${id}/branch-status`,
+    LANES: (id: string) => `/masters/centres/${id}/lanes`,
   },
   LINES: {
     BASE: '/masters/lines',

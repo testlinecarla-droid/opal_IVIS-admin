@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { formatDateOnly } from '@/utils/format';
 import { masterService } from '@/features/masters/api/masters.api';
-import type { ApiLine } from '@/types/line.interface';
+import type { ApiLaneOption, ApiLine } from '@/types/line.interface';
 import type { ApiCentre } from '@/types/center.interface';
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { toastLoadApiError } from '@/utils/apiErrorToast';
@@ -114,6 +114,25 @@ const fieldInputClass = (error: boolean) =>
       : 'border-[#d0d5dd] focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400'
   }`;
 
+/**
+ * Reads the structured 409 the API returns when a lane is already held.
+ * Returns null for any other error so ordinary failures still surface as
+ * toasts rather than a confirmation prompt.
+ */
+function getLaneConflict(
+  err: unknown,
+): { lane_id: string; message: string } | null {
+  const body = (err as { response?: { data?: { data?: unknown } } })?.response
+    ?.data?.data as
+    | { conflict?: string; lane_id?: string; message?: string }
+    | undefined;
+  if (body?.conflict !== 'LANE_TAKEN') return null;
+  return {
+    lane_id: body.lane_id ?? '',
+    message: body.message ?? 'This lane is already assigned to another line.',
+  };
+}
+
 const LineMasterPage: React.FC = () => {
   const { showLogs, openLogs, closeLogs } = useEntityAuditLogToggle();
   const [lines, setLines] = useState<ApiLine[]>([]);
@@ -135,10 +154,66 @@ const LineMasterPage: React.FC = () => {
     code: '',
     centre_id: '',
     display_order: 1,
+    provider_lane_id: '',
     description: '',
     status: 'Active' as 'Active' | 'Inactive',
   });
   const [fieldErrors, setFieldErrors] = useState<LineFieldErrors>({});
+
+  // Provider lanes for the centre selected in the form. Scoped per centre
+  // because lanes belong to that centre's branch, so the list changes whenever
+  // the centre does.
+  const [laneConflict, setLaneConflict] = useState<{
+    message: string;
+    save: (confirmLaneSwap: boolean) => Promise<unknown>;
+  } | null>(null);
+
+  const [lanes, setLanes] = useState<ApiLaneOption[]>([]);
+  const [lanesLoading, setLanesLoading] = useState(false);
+
+  useEffect(() => {
+    if (!formData.centre_id) {
+      setLanes([]);
+      return;
+    }
+    let active = true;
+    setLanesLoading(true);
+    masterService.centres
+      .getLanes(formData.centre_id)
+      .then((result) => {
+        if (active) setLanes(result);
+      })
+      .catch(() => {
+        // An unreachable provider must not block editing the rest of the line.
+        if (active) setLanes([]);
+      })
+      .finally(() => {
+        if (active) setLanesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [formData.centre_id]);
+
+  const laneOptions = useMemo(
+    () => [
+      { label: 'Not mapped', value: '' },
+      ...lanes.map((lane) => ({
+        // A lane held by another line is still offered — taking it swaps the
+        // two — but the label makes that a visible decision.
+        label: lane.held_by_line_code
+          ? `${lane.lane_id} — ${lane.name} (currently ${lane.held_by_line_code})`
+          : `${lane.lane_id} — ${lane.name}`,
+        value: lane.lane_id,
+      })),
+    ],
+    [lanes],
+  );
+
+  const laneLabel = lanesLoading
+    ? 'Loading lanes…'
+    : (laneOptions.find((o) => o.value === formData.provider_lane_id)?.label ??
+      'Not mapped');
 
   const clearFieldError = (field: LineFieldKey) => {
     setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: false } : prev));
@@ -179,6 +254,7 @@ const LineMasterPage: React.FC = () => {
       code: '',
       centre_id: '',
       display_order: 1,
+      provider_lane_id: '',
       description: '',
       status: 'Active',
     });
@@ -203,6 +279,7 @@ const LineMasterPage: React.FC = () => {
       code: item.code,
       centre_id: item.centre_id,
       display_order: item.display_order,
+      provider_lane_id: item.provider_lane_id || '',
       description: item.description || '',
       status: item.status,
     });
@@ -217,6 +294,7 @@ const LineMasterPage: React.FC = () => {
       code: item.code,
       centre_id: item.centre_id,
       display_order: item.display_order,
+      provider_lane_id: item.provider_lane_id || '',
       description: item.description || '',
       status: item.status,
     });
@@ -263,6 +341,8 @@ const LineMasterPage: React.FC = () => {
         code: formData.code.trim(),
         centre_id: formData.centre_id,
         display_order: formData.display_order,
+        // Empty clears the mapping; the API treats null as unset.
+        provider_lane_id: formData.provider_lane_id.trim().toUpperCase() || null,
         description: formData.description.trim() || undefined,
         status: formData.status,
       });
@@ -282,19 +362,34 @@ const LineMasterPage: React.FC = () => {
     if (!validateForm()) return;
     setIsSubmitting(true);
 
-    try {
-      await masterService.lines.update(selectedItem.id, {
+    const save = async (confirmLaneSwap: boolean) =>
+      masterService.lines.update(selectedItem.id, {
         name: formData.name.trim(),
         code: formData.code.trim(),
         centre_id: formData.centre_id,
         display_order: formData.display_order,
+        // Empty clears the mapping; the API treats null as unset.
+        provider_lane_id: formData.provider_lane_id.trim().toUpperCase() || null,
         description: formData.description.trim() || undefined,
         status: formData.status,
+        ...(confirmLaneSwap ? { confirm_lane_swap: true } : {}),
       });
+
+    try {
+      await save(false);
       closeDrawer();
       fetchLines();
       toast.success('Line master record updated successfully.');
     } catch (err) {
+      // The API answers 409 LANE_TAKEN when another line already holds the
+      // chosen lane. Taking it exchanges the two lanes, so it is a deliberate
+      // decision rather than something to apply silently.
+      const conflict = getLaneConflict(err);
+      if (conflict) {
+        setLaneConflict({ message: conflict.message, save });
+        setIsSubmitting(false);
+        return;
+      }
       toast.error(getApiErrorMessage(err, 'Failed to update line record.'));
     } finally {
       setIsSubmitting(false);
@@ -373,6 +468,20 @@ const LineMasterPage: React.FC = () => {
       header: 'Code',
       accessorKey: 'code',
       cell: ({ value }) => <span className="text-gray-600 font-medium font-mono">{value}</span>,
+      enableSorting: true,
+    },
+    {
+      id: 'provider_lane_id',
+      header: 'Lane',
+      accessorKey: 'provider_lane_id',
+      cell: ({ value }) =>
+        value ? (
+          <span className="text-gray-600 font-medium">{String(value)}</span>
+        ) : (
+          // Unmapped is a real state, not missing data: the centre may not be
+          // linked to a provider branch yet.
+          <span className="text-gray-300">—</span>
+        ),
       enableSorting: true,
     },
     {
@@ -547,6 +656,59 @@ const LineMasterPage: React.FC = () => {
 
 
 
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+            Display order
+          </label>
+          <input
+            type="number"
+            min={1}
+            readOnly={isReadOnly}
+            value={formData.display_order}
+            onChange={(e) =>
+              setFormData({
+                ...formData,
+                display_order: Number(e.target.value) || 1,
+              })
+            }
+            className="w-full px-3.5 py-2.5 border border-[#d0d5dd] rounded-xl text-[14px] text-[#101828] focus:outline-none focus:ring-2 focus:ring-neutral-100 focus:border-neutral-400 transition-all shadow-sm disabled:bg-neutral-50 read-only:bg-neutral-50"
+          />
+          <p className="mt-1 text-[12px] text-gray-400">
+            Position in the queue. Also decides which provider lane this line is
+            matched to when a centre is linked.
+          </p>
+        </div>
+
+        <div>
+          <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">
+            Provider lane
+          </label>
+          {isReadOnly ? (
+            <div className="rounded-xl border border-[#d0d5dd] bg-neutral-50 px-3.5 py-2.5 text-[14px] text-[#101828]">
+              {formData.provider_lane_id || 'Not mapped'}
+            </div>
+          ) : (
+            <CustomSelect
+              label={laneLabel}
+              value={formData.provider_lane_id}
+              onChange={(val) =>
+                setFormData({ ...formData, provider_lane_id: val })
+              }
+              options={laneOptions}
+              disabled={!formData.centre_id || lanesLoading}
+            />
+          )}
+          <p className="mt-1 text-[12px] text-gray-400">
+            {!formData.centre_id
+              ? 'Select a centre first.'
+              : lanes.length === 0 && !lanesLoading
+                ? 'This centre is not linked to a provider branch yet.'
+                : "The appointment provider's lane this line runs on."}
+          </p>
+        </div>
+      </div>
+
       <div>
         <label className="block text-[13px] font-semibold text-[#344054] mb-1.5">Description</label>
         <textarea
@@ -640,6 +802,32 @@ const LineMasterPage: React.FC = () => {
           </form>
         )}
       </SideDrawer>
+
+      <ConfirmationModal
+        variant="warning"
+        isOpen={laneConflict !== null}
+        onClose={() => setLaneConflict(null)}
+        onConfirm={async () => {
+          if (!laneConflict) return;
+          setIsSubmitting(true);
+          try {
+            // Re-send with the swap accepted: the two lines exchange lanes, so
+            // neither is left unmapped.
+            await laneConflict.save(true);
+            setLaneConflict(null);
+            closeDrawer();
+            fetchLines();
+            toast.success('Lanes swapped successfully.');
+          } catch (err) {
+            toast.error(getApiErrorMessage(err, 'Failed to swap lanes.'));
+          } finally {
+            setIsSubmitting(false);
+          }
+        }}
+        title="Swap lanes?"
+        message={laneConflict?.message ?? ''}
+        isSubmitting={isSubmitting}
+      />
 
       <ConfirmationModal
         variant="danger"

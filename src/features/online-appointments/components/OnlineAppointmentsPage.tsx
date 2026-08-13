@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { RefreshCw, TriangleAlert } from 'lucide-react';
-import { shouldShowApiErrorToast } from '@/lib/apiResponse';
+import { getApiErrorMessage, shouldShowApiErrorToast } from '@/lib/apiResponse';
 import { DataTable } from '@/components/ui/DataTable';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -122,6 +122,22 @@ const OnlineAppointmentsPage: React.FC = () => {
     value: centre.id,
   }));
 
+  /**
+   * Refresh pulls the provider before re-reading, so it can fail on their side.
+   * Only confirm once it actually succeeded — a toast on a failed refresh would
+   * tell the operator the list is current when it is not.
+   */
+  const handleRefresh = async () => {
+    try {
+      await online.refetch();
+      toast.success('Online appointments refreshed successfully');
+    } catch (err) {
+      toast.error(
+        getApiErrorMessage(err, 'Failed to refresh online appointments'),
+      );
+    }
+  };
+
 
   return (
     <div className="w-full flex flex-col relative">
@@ -195,13 +211,17 @@ const OnlineAppointmentsPage: React.FC = () => {
             />
             <button
               type="button"
-              onClick={() => void online.refetch()}
+              onClick={() => void handleRefresh()}
               disabled={!online.centreId || online.isFetching}
-              className="flex h-9 items-center gap-2 rounded-lg border border-[#d0d5dd] px-3 text-[13px] font-medium text-neutral-700 shadow-sm hover:bg-neutral-50 disabled:opacity-50"
+              className="group flex h-9 items-center gap-2 rounded-lg border border-[#d0d5dd] bg-white px-3 text-[13px] font-semibold text-[#344054] shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition-all hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
+              {/* Spins while fetching, rotates on hover — the same refresh
+                  affordance used on the job detail screen. */}
               <RefreshCw
                 size={14}
-                className={online.isFetching ? 'animate-spin' : ''}
+                className={`text-slate-500 transition-transform duration-500 ease-out ${
+                  online.isFetching ? 'animate-spin' : 'group-hover:rotate-180'
+                }`}
               />
               Refresh
             </button>

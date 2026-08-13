@@ -19,6 +19,7 @@ import type {
   CreateLinePayload,
   UpdateLinePayload,
   LineListParams,
+  ApiLaneOption,
 } from '@/types/line.interface';
 import type {
   ApiAdminPc,
@@ -146,6 +147,18 @@ export const masterService = {
     },
   },
   centres: {
+    /**
+     * The provider lanes this centre's branch offers, annotated with the line
+     * holding each and whether it is locked by an active job. Read live from
+     * the provider rather than a local master — the lanes are theirs.
+     */
+    getLanes: async (centreId: string): Promise<ApiLaneOption[]> => {
+      const response = await axiosInstance.get<ApiEnvelope<ApiLaneOption[]>>(
+        ENDPOINTS.CENTRES.LANES(centreId),
+      );
+      return unwrapData(response);
+    },
+
     getAll: async (params?: CentreListParams): Promise<PaginatedResult<ApiCentre>> => {
       const response = await axiosInstance.get<ApiEnvelope<ApiCentre[]>>(
         ENDPOINTS.CENTRES.BASE,
