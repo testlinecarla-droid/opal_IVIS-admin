@@ -19,6 +19,7 @@ import { getUser } from '@/utils/storage';
 import { canAccessMenu } from '@/utils/landingRoute';
 import { staticAssetUrl } from '@/utils/staticAsset';
 import { formatRoleName, getDisplayInitials } from '@/utils/format';
+import { AnimatedIcon } from '@/components/icons/AnimatedIcon';
 import { DashboardIcon, type DashboardIconHandle } from '@/components/icons/DashboardIcon';
 import { ChartColumnIcon, type ChartColumnIconHandle } from '@/components/icons/ChartColumnIcon';
 import CalendarCheck2 from '@animated-color-icons/lucide-react/CalendarCheck2';
@@ -234,6 +235,9 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
   const defaultMenuItems: MenuItem[] = [
     {
       name: 'Dashboard',
+      // Animates its own paths, so it opts out of the generic wrapper below —
+      // two gestures at once reads as a glitch rather than a flourish.
+      selfAnimated: true,
       icon: (
         <DashboardIcon ref={dashboardIconRef} size={20} className="flex-none" />
       )
@@ -252,6 +256,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
     },
     {
       name: 'Reports & Analytics',
+      selfAnimated: true,
       icon: (
         <ChartColumnIcon ref={reportsIconRef} size={20} className="flex-none" />
       )
@@ -419,9 +424,12 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
                 >
                   <div className="flex items-center gap-3" style={{ display: 'flex', alignItems: 'center', justifyContent: sidebarCollapsed ? 'center' : 'flex-start', gap: sidebarCollapsed ? '0px' : '12px' }}>
                     {item.icon && (
-                      <span className={`flex-none transition-colors ${isActive ? 'text-[#111827]' : 'text-slate-600'}`}>
+                      <AnimatedIcon
+                        isAnimated={!item.selfAnimated}
+                        className={`flex-none transition-colors ${isActive ? 'text-[#111827]' : 'text-slate-600'}`}
+                      >
                         {item.icon}
-                      </span>
+                      </AnimatedIcon>
                     )}
                     {!sidebarCollapsed && <span className="font-semibold text-[15px]">{item.name}</span>}
                   </div>
@@ -498,9 +506,13 @@ const Sidebar: React.FC<SidebarProps> = ({ activeMenu, onMenuChange }) => {
             >
               <div className="flex items-center gap-3 w-full" style={{ display: 'flex', alignItems: 'center', justifyContent: sidebarCollapsed ? 'center' : 'flex-start', gap: sidebarCollapsed ? '0px' : '12px' }}>
                 {item.icon && (
-                  <span style={{ color: isActive ? '#111827' : '#4a5568' }} className="flex-none transition-colors">
+                  <AnimatedIcon
+                    isAnimated={!item.selfAnimated}
+                    style={{ color: isActive ? '#111827' : '#4a5568' }}
+                    className="flex-none transition-colors"
+                  >
                     {item.icon}
-                  </span>
+                  </AnimatedIcon>
                 )}
                 {(!sidebarCollapsed || !item.icon) && <span className="truncate">{item.name}</span>}
               </div>

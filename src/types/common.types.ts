@@ -29,6 +29,12 @@ export interface SidebarProps {
 export interface MenuItem {
   name: string;
   icon?: React.ReactNode;
+  /**
+   * True when the icon animates its own paths (DashboardIcon, ChartColumnIcon).
+   * The sidebar's generic hover animation stands aside for these, so the two
+   * gestures never run together.
+   */
+  selfAnimated?: boolean;
   isCollapsible?: boolean;
   subItems?: { name: string; path: string }[];
   path?: string;

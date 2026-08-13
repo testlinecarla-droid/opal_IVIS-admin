@@ -1,7 +1,15 @@
 "use client";
 
 import { toast } from 'sonner';
-import { Pencil, Trash2, UserX, LogIn } from 'lucide-react';
+import {
+  Pencil,
+  Trash2,
+  UserX,
+  LogIn,
+  ShieldCheck,
+  Building2,
+  User,
+} from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 
 import { ROUTES } from '@/constants/routes';
@@ -351,19 +359,25 @@ const UsersPage: React.FC = () => {
       id: 'scope',
       header: 'Role Type',
       cell: ({ row: role }) => {
+        // Icons follow the scope each tier actually has: a globe for the one
+        // role that spans every centre, a building for the admin of a single
+        // centre, and a person for an ordinary user within it.
         if (role.accessScope === 'global') {
           return (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-violet-50 text-violet-700 border border-violet-200">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-violet-50 text-violet-700 border border-violet-200">
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden />
               Super Admin
             </span>
           );
         }
         return role.isCenterAdmin ? (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+            <Building2 className="w-3.5 h-3.5" aria-hidden />
             Centre Admin
           </span>
         ) : (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+            <User className="w-3.5 h-3.5" aria-hidden />
             Centre User
           </span>
         );

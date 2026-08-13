@@ -1,5 +1,6 @@
 'use client';
 
+import { Building2, ShieldCheck, User, type LucideIcon } from 'lucide-react';
 import React from 'react';
 import type { AccessScope } from '@/types/role.interface';
 
@@ -21,24 +22,29 @@ const OPTIONS: {
   type: RoleType;
   title: string;
   desc: string;
+  // Same icon per tier as the Roles table, so the two read as one vocabulary.
+  Icon: LucideIcon;
   value: RoleScopeValue;
 }[] = [
     {
       type: 'super_admin',
       title: 'Super Admin',
       desc: 'All centres and modules',
+      Icon: ShieldCheck,
       value: { access_scope: 'global', is_center_admin: false },
     },
     {
       type: 'centre_admin',
       title: 'Centre Admin',
       desc: 'Manages one assigned centre',
+      Icon: Building2,
       value: { access_scope: 'centre', is_center_admin: true },
     },
     {
       type: 'centre_user',
       title: 'Centre User',
       desc: 'Operates within one centre',
+      Icon: User,
       value: { access_scope: 'centre', is_center_admin: false },
     },
   ];
@@ -76,7 +82,13 @@ export const AccessScopeSelector: React.FC<AccessScopeSelectorProps> = ({
                   : 'border-slate-200 hover:border-slate-300'
                 }`}
             >
-              <span className="text-[13px] font-semibold text-slate-800">{opt.title}</span>
+              <span className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
+                <opt.Icon
+                  className={`w-4 h-4 ${active ? 'text-[#101828]' : 'text-slate-400'}`}
+                  aria-hidden
+                />
+                {opt.title}
+              </span>
               <span className="text-[11.5px] leading-tight text-slate-500 mt-0.5">{opt.desc}</span>
             </button>
           );
