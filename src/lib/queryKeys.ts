@@ -18,6 +18,9 @@ export const queryKeys = {
     all: ['appointments'] as const,
     list: (page: number, search: string) =>
       [...queryKeys.appointments.all, 'list', { page, search }] as const,
+    /** Users assignable to a line, for the convert-to-job assignee picker. */
+    lineUsers: (lineId: string) =>
+      [...queryKeys.appointments.all, 'line-users', lineId] as const,
   },
   payments: {
     all: ['payments'] as const,

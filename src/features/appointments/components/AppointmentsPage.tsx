@@ -10,7 +10,8 @@ import { AppointmentsCalendarView } from '@/features/appointments/components/App
 import { AppointmentsListView } from '@/features/appointments/components/AppointmentsListView';
 import { AppointmentViewDrawer } from '@/features/appointments/components/AppointmentViewDrawer';
 import { AppointmentWalkInModal } from '@/features/appointments/components/AppointmentWalkInModal';
-import { AppointmentCustomerModal } from '@/features/appointments/components/AppointmentCustomerModal';
+import { AppointmentConvertModal } from '@/features/appointments/components/AppointmentConvertModal';
+import { toAppointmentListRow } from '@/features/appointments/mappers';
 import type { ApiAppointment } from '@/types/appointment.interface';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import {
@@ -80,12 +81,12 @@ const AppointmentsPage: React.FC = () => {
     setShowCustomerModal(true);
   };
 
-  const [showConvertModal, setShowConvertModal] = useState(false);
-  const [convertTarget, setConvertTarget] = useState<ApiAppointment | null>(null);
-
+  // Customer details and Convert to Job are one flow now — the same modal,
+  // entered at step 1 either way. "Add Customer Details" saves and closes;
+  // converting continues through the summary to job creation.
   const openConvert = (appointment: ApiAppointment) => {
-    setConvertTarget(appointment);
-    setShowConvertModal(true);
+    setCustomerTarget(toAppointmentListRow(appointment, 0));
+    setShowCustomerModal(true);
     setShowViewDrawer(false);
     setViewTarget(null);
   };
@@ -185,7 +186,7 @@ const AppointmentsPage: React.FC = () => {
         plateLookup={appointmentsApi.plateLookup}
       />
 
-      <AppointmentCustomerModal
+      <AppointmentConvertModal
         open={showCustomerModal}
         row={customerTarget}
         isSubmitting={appointmentsApi.isSubmitting}
@@ -194,33 +195,22 @@ const AppointmentsPage: React.FC = () => {
           setCustomerTarget(null);
         }}
         onSave={appointmentsApi.updateCustomer}
+        onConvert={async (id, assignment) => {
+          const job = await appointmentsApi.convertToJob(id, assignment);
+          if (!job) {
+            toast.error(
+              appointmentsApi.error || 'Failed to convert appointment to a job.',
+            );
+          }
+          return job;
+        }}
+        onDone={(job) => {
+          setShowCustomerModal(false);
+          setCustomerTarget(null);
+          router.push(ROUTES.JOB_DETAIL.replace(':id', job.id));
+        }}
       />
 
-      <ConfirmationModal
-        variant="info"
-        isOpen={showConvertModal}
-        confirmText="Yes, Convert"
-        onClose={() => {
-          setShowConvertModal(false);
-          setConvertTarget(null);
-        }}
-        onConfirm={async () => {
-          if (convertTarget) {
-            const job = await appointmentsApi.convertToJob(convertTarget.id);
-            setShowConvertModal(false);
-            setConvertTarget(null);
-            if (job) {
-              toast.success('Job created from appointment.');
-              router.push(ROUTES.JOB_DETAIL.replace(':id', job.id));
-            } else {
-              toast.error(appointmentsApi.error || 'Failed to convert appointment to a job.');
-            }
-          }
-        }}
-        title="Convert to Job"
-        message="Create an inspection job from this appointment? The appointment will be locked as Converted."
-        isSubmitting={appointmentsApi.isSubmitting}
-      />
     </div>
   );
 };

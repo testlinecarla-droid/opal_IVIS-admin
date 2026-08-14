@@ -116,6 +116,18 @@ app/(dashboard)/<path>/page.tsx     → thin shell
 
 **Row actions — view is row-click, not an icon:** In DataTable lists, "View details" is triggered by clicking the row (`onRowClick` → open the detail drawer/modal). Do NOT add a separate eye/view icon in the Actions column. The Actions column holds only mutating actions (Edit, Delete, Convert, etc.), each with `e.stopPropagation()` so they don't also fire the row's view handler.
 
+**Never render a raw enum — use `formatEnumLabel`:** Values from the database or an external provider arrive as SCREAMING_SNAKE or snake_case (`ONLINE_CARD`, `IN_PROGRESS`, `super_admin`). Those are machine identifiers, not labels, and must never reach the screen as-is. Pass them through `formatEnumLabel` from `@/utils/format` → `Online Card`, `In Progress`, `Super Admin`.
+
+```tsx
+// wrong — leaks the wire format to the operator
+<Field label="Method" value={raw.payment_method} />
+
+// right
+<Field label="Method" value={formatEnumLabel(raw.payment_method) || '—'} />
+```
+
+Applies to status badges too: `StatusBadge` keys on title-case (`Paid`, not `PAID`), so a provider value must be formatted before it is passed in or the badge silently falls through to its neutral default. `formatRoleName` is a deprecated alias of the same function — prefer `formatEnumLabel` in new code.
+
 ## Skills
 
 - `/nextjs-page` — create App Router page + feature component shell

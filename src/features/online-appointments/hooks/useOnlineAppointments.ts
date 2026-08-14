@@ -16,14 +16,24 @@ const CENTER_LOOKUP = [MasterLookupKey.Center] as const;
 
 const PAGE_SIZE = 10;
 
-/** Today as YYYY-MM-DD in Oman local time, independent of browser timezone. */
-function todayInOman(): string {
+/**
+ * How far back the default view reaches. This screen is a record of every
+ * booking ingested, not a live worklist, so defaulting to today alone hid
+ * everything the moment the date rolled over — yesterday's bookings are still
+ * the ones an operator is most likely looking for.
+ */
+const DEFAULT_HISTORY_DAYS = 30;
+
+/** YYYY-MM-DD in Oman local time, `offset` days from today. */
+function omanDate(offset = 0): string {
+  const base = new Date();
+  base.setUTCDate(base.getUTCDate() + offset);
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Muscat',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).formatToParts(new Date());
+  }).formatToParts(base);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
@@ -36,8 +46,9 @@ function todayInOman(): string {
  * never sees a picker. The centre is what selects the provider branch, so this
  * is also how the branch filter is applied.
  *
- * The list is not paginated or server-searched — the provider returns a single
- * branch-day, so filtering happens client-side over an already-small set.
+ * Read from the local mirror the ingest maintains, not live from the provider:
+ * this is a record of every booking seen, so it spans dates the provider would
+ * no longer return, and search/paging happen in SQL.
  */
 export function useOnlineAppointments() {
   const { user } = useAuth();
@@ -46,11 +57,14 @@ export function useOnlineAppointments() {
 
   const { centres } = useMasterLookups({ include: CENTER_LOOKUP });
   const [centreId, setCentreId] = useState<string>('');
-  // A date RANGE. The provider serves one branch-day per call, so a range is
-  // fetched day by day and merged — see the query below.
-  const today = todayInOman();
-  const [dateFrom, setDateFrom] = useState<string>(today);
-  const [dateTo, setDateTo] = useState<string>(today);
+  // Defaults to the last 30 days through the end of the ingest window, so the
+  // screen opens on real history rather than an empty today. Served from the
+  // local mirror, so the span costs one query regardless of its length.
+  const today = omanDate();
+  const defaultFrom = omanDate(-DEFAULT_HISTORY_DAYS);
+  const defaultTo = omanDate(7);
+  const [dateFrom, setDateFrom] = useState<string>(defaultFrom);
+  const [dateTo, setDateTo] = useState<string>(defaultTo);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
@@ -147,6 +161,8 @@ export function useOnlineAppointments() {
     dateTo,
     setDateTo,
     today,
+    defaultFrom,
+    defaultTo,
     /** Both ends in one update, so the query key changes once per selection. */
     setDateRange: (nextFrom: string, nextTo: string) => {
       setDateFrom(nextFrom);

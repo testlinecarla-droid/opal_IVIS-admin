@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { formatDateTime } from '@/utils/format';
+import { formatDateTime, formatEnumLabel } from '@/utils/format';
 import { toStatusLabel } from '../mappers';
 import type { OnlineAppointmentListItem } from '../types';
 
@@ -91,7 +91,7 @@ export const OnlineAppointmentDetail: React.FC<{
       <Section title="Payment">
         <Field label="Status" value={item.paymentStatus} />
         <Field label="Fee" value={item.fee} />
-        <Field label="Method" value={raw.payment_method ?? '—'} />
+        <Field label="Method" value={formatEnumLabel(raw.payment_method) || '—'} />
         <Field label="Reference" value={raw.payment_reference ?? '—'} />
       </Section>
     </div>

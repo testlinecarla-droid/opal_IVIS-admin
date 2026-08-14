@@ -16,15 +16,25 @@ export function normalizeUserCode(userCode: string): string {
   return userCode.trim().replace(/\s+/g, '');
 }
 
-/** Role label for UI (e.g. "ORGANIZATION_ADMIN" → "Organization Admin"). */
-export function formatRoleName(name: string): string {
-  if (!name) return '';
-  return name
+/**
+ * Turns a machine value into a human label: `ONLINE_CARD` -> `Online Card`,
+ * `super_admin` -> `Super Admin`, `IN_PROGRESS` -> `In Progress`.
+ *
+ * External systems and database enums use SCREAMING_SNAKE or snake_case; the UI
+ * never shows those directly. Use this wherever such a value reaches the screen
+ * so the same value reads identically on every page.
+ */
+export function formatEnumLabel(value?: string | null): string {
+  if (!value) return '';
+  return value
     .replace(/_/g, ' ')
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .toLowerCase()
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
+
+/** @deprecated Use {@link formatEnumLabel} - kept so existing callers compile. */
+export const formatRoleName = formatEnumLabel;
 
 /**
  * App-wide display timezone: Oman Gulf Standard Time (GST = UTC+4, no DST).

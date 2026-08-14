@@ -10,6 +10,7 @@ import type {
   UpdateAppointmentPayload,
 } from '@/types/appointment.interface';
 import type { ApiJob } from '@/types/job.interface';
+import type { ApiLineUser } from '@/features/appointments/types';
 
 export const appointmentService = {
   getAll: async (params?: AppointmentListParams): Promise<PaginatedResult<ApiAppointment>> => {
@@ -44,9 +45,22 @@ export const appointmentService = {
     return unwrapData(response);
   },
 
-  convertToJob: async (appointmentId: string): Promise<ApiJob> => {
+  /** Both fields are required: a job runs on a line and belongs to someone. */
+  convertToJob: async (
+    appointmentId: string,
+    assignment: { line_id: string; assigned_user_id: string },
+  ): Promise<ApiJob> => {
     const response = await axiosInstance.post<ApiEnvelope<ApiJob>>(
       ENDPOINTS.JOBS.FROM_APPOINTMENT(appointmentId),
+      assignment,
+    );
+    return unwrapData(response);
+  },
+
+  /** Users assignable to a line, for the convert flow's assignee picker. */
+  getLineUsers: async (lineId: string): Promise<ApiLineUser[]> => {
+    const response = await axiosInstance.get<ApiEnvelope<ApiLineUser[]>>(
+      ENDPOINTS.LINES.USERS(lineId),
     );
     return unwrapData(response);
   },

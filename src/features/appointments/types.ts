@@ -27,3 +27,13 @@ export interface AppointmentListRow {
   id: string;
   raw: ApiAppointment;
 }
+
+/** A user assignable to a line, from GET /masters/lines/:id/users. */
+export interface ApiLineUser {
+  id: string;
+  user_id: number;
+  user_code: string;
+  user_name: string;
+  email: string;
+  role?: { id: string; role_name: string };
+}

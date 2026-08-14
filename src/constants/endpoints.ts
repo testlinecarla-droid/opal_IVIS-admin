@@ -58,6 +58,8 @@ export const ENDPOINTS = {
   LINES: {
     BASE: '/masters/lines',
     BY_ID: (id: string) => `/masters/lines/${id}`,
+    /** Users mapped to a line — the candidates a job on it can be assigned to. */
+    USERS: (id: string) => `/masters/lines/${id}/users`,
   },
   ADMIN_PCS: {
     BASE: '/masters/admin-pcs',

@@ -205,8 +205,8 @@ const OnlineAppointmentsPage: React.FC = () => {
               from={online.dateFrom}
               to={online.dateTo}
               onChange={online.setDateRange}
-              defaultFrom={online.today}
-              defaultTo={online.today}
+              defaultFrom={online.defaultFrom}
+              defaultTo={online.defaultTo}
               disabled={!online.centreId}
             />
             <button

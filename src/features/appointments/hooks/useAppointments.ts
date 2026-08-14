@@ -120,11 +120,17 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
     }
   };
 
-  const convertToJob = async (appointmentId: string) => {
+  const convertToJob = async (
+    appointmentId: string,
+    assignment: { line_id: string; assigned_user_id: string },
+  ) => {
     setIsSubmitting(true);
     setError(null);
     try {
-      const job = await appointmentService.convertToJob(appointmentId);
+      const job = await appointmentService.convertToJob(
+        appointmentId,
+        assignment,
+      );
       await fetchList();
       return job;
     } catch (err) {

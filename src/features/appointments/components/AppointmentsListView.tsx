@@ -1,17 +1,5 @@
 import React, { useMemo } from 'react';
-import { Trash2, UserPen } from 'lucide-react';
-
-const ConvertToJobIcon: React.FC<{ className?: string }> = ({ className }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M12 16L16 12M16 12L12 8M16 12H8M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
+import { ArrowRight, Trash2, UserPen } from 'lucide-react';
 
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
@@ -62,7 +50,40 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
     {
       header: 'Status',
       accessorKey: 'status',
-      cell: ({ value }) => <StatusBadge status={String(value ?? '—')} coloredText />,
+      cell: ({ row }) => {
+        const needsDetails =
+          missingRequiredCustomerFields(row.raw.customer).length > 0;
+        const isConverted = row.raw.status === 'Converted';
+        const hasArrived = !!row.raw.anpr_capture_id;
+
+        // Once the details are complete and the vehicle is here, the status
+        // itself becomes the call to action — the operator reads "ready" and
+        // acts on it in one place, rather than reading a status here and
+        // hunting for an icon at the far end of the row.
+        if (!isConverted && !needsDetails && hasArrived) {
+          return (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onConvert(row);
+              }}
+              className="group flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[12.5px] font-semibold text-emerald-700 transition-colors hover:border-emerald-300 hover:bg-emerald-100"
+            >
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              </span>
+              Ready to Convert
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </button>
+          );
+        }
+
+        return (
+          <StatusBadge status={String(row.status ?? '—')} coloredText />
+        );
+      },
       enableSorting: false,
     },
     {
@@ -93,44 +114,37 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
         // name/phone, mulkiya) — a ROP-prefilled customer can exist yet be
         // incomplete, so gate on completeness, not just customer_id presence.
         const needsDetails = missingRequiredCustomerFields(row.raw.customer).length > 0;
-        // The vehicle hasn't physically arrived (no ANPR capture linked) yet —
-        // Convert to Job must wait until the car is actually seen on-site.
-        const hasArrived = !!row.raw.anpr_capture_id;
-
         const actions = [];
-        // Step 1 — required details missing: nudge the operator to fill them.
-        if (needsDetails) {
+
+        // Customer details stay reachable until the appointment is converted:
+        // they are entered before the car arrives, and an operator needs a way
+        // back in to correct a phone number or a misheard name. The label
+        // shifts from Add to Edit, and only the incomplete state shakes for
+        // attention. Converting is not here — it lives on the Status cell.
+        if (!isConverted) {
           actions.push({
             id: 'edit-customer',
-            label: 'Add Customer Details',
-            icon: <UserPen className="w-4 h-4 animate-shake" />,
+            label: needsDetails ? 'Add Customer Details' : 'Edit Customer Details',
+            icon: (
+              <UserPen
+                className={`w-4 h-4 ${needsDetails ? 'animate-shake text-amber-600' : 'text-slate-500'}`}
+              />
+            ),
             onClick: () => onEditCustomer(row),
           });
-        } else if (!isConverted && !hasArrived) {
+
+          // A converted appointment owns a job — and, for an online booking,
+          // the payment linked to it. Deleting it would hide the parent while
+          // leaving that work intact, so once converted the row becomes a
+          // historical record. Delete the job instead if it needs undoing.
           actions.push({
-            id: 'convert',
-            label: 'Waiting for vehicle to arrive',
-            icon: <ConvertToJobIcon className="w-4 h-4 text-slate-400" />,
-            onClick: () => onConvert(row),
-            disabled: true,
-          });
-        } else if (!isConverted) {
-          // Step 2 — details complete, vehicle arrived, not yet converted: nudge convert-to-job.
-          actions.push({
-            id: 'convert',
-            label: 'Convert to Job',
-            icon: <ConvertToJobIcon className="w-4 h-4 text-emerald-600 animate-shake" />,
-            onClick: () => onConvert(row),
+            id: 'delete',
+            label: 'Delete Appointment',
+            icon: <Trash2 className="w-4 h-4 text-rose-500" />,
+            onClick: () => onDelete(row),
+            variant: 'danger' as const,
           });
         }
-        // Step 3 — converted: only delete remains.
-        actions.push({
-          id: 'delete',
-          label: 'Delete Appointment',
-          icon: <Trash2 className="w-4 h-4 text-rose-500" />,
-          onClick: () => onDelete(row),
-          variant: 'danger' as const,
-        });
 
         return <RowActions actions={actions} />;
       },

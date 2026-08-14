@@ -49,6 +49,15 @@ export interface ApiAppointment {
     vehicle_type?: string;
     vehicle_color?: string;
   };
+  /* What the appointment provider says about an online booking. Absent on
+     walk-ins, which have no upstream payment. */
+  provider_booking_id?: string | null;
+  provider_status?: string | null;
+  provider_payment_status?: string | null;
+  provider_fee_amount?: string | null;
+  provider_payment_method?: string | null;
+  is_reinspection?: boolean;
+
   vehicleRecord?: {
     id: string;
     plate_number?: string;
