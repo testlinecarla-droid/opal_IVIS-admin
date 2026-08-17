@@ -159,6 +159,7 @@ export function SearchableSelect({
       window.removeEventListener('scroll', handler, true);
       window.removeEventListener('resize', handler);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   const selectedOption = options.find((opt) => opt.value === value);

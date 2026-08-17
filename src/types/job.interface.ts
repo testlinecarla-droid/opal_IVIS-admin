@@ -39,7 +39,7 @@ export interface ApiJob {
   updated_at?: string;
   /** Calculated payment (from configured charges, filtered by vehicle type) — included on create/get responses. */
   pricing?: JobPricing | null;
-  appointment?: { id: string; booking_type?: string };
+  appointment?: { id: string; booking_type?: string; payment_mode?: string };
   customer?: {
     id: string;
     owner_name?: string;

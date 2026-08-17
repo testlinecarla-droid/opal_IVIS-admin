@@ -58,6 +58,12 @@ export interface ApiAppointment {
   provider_payment_method?: string | null;
   is_reinspection?: boolean;
 
+  /** Present once ROP has been looked up for this appointment's capture. */
+  ropVerification?: {
+    id: string;
+    fetch_status?: 'Pending' | 'Fetched' | 'Failed';
+  } | null;
+
   vehicleRecord?: {
     id: string;
     plate_number?: string;

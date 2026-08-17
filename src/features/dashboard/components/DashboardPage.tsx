@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import NoResultFoundImg from '@/assets/images/No-Result-Found.png';
@@ -24,6 +24,7 @@ import { MasterLookupKey } from '@/enum/common.enum';
 import { useMasterLookups } from '@/hooks/useMasterLookups';
 import { useAuth } from '@/features/auth/components/AuthProvider';
 import { useDashboard, type DashboardStatCard } from '../hooks/useDashboard';
+import type { DashboardInProgressJob } from '@/types/dashboard.interface';
 
 const AnimatedNumber = ({ target }: { target: number }) => {
   const [count, setCount] = useState(0);
@@ -233,11 +234,13 @@ const DashboardPage: React.FC = () => {
   });
   const [centreId, setCentreId] = useState<string>('');
 
-  const availableCentres = isSuperAdmin
-    ? centres
-    : userCenterId
-      ? centres.filter((c) => c.id === userCenterId)
-      : [];
+  const availableCentres = useMemo(() => {
+    return isSuperAdmin
+      ? centres
+      : userCenterId
+        ? centres.filter((c) => c.id === userCenterId)
+        : [];
+  }, [isSuperAdmin, centres, userCenterId]);
 
   useEffect(() => {
     if (!availableCentres.length) return;
@@ -327,7 +330,7 @@ const DashboardPage: React.FC = () => {
                         </td>
                       </tr>
                     ) : (
-                      inProgressJobs.map((job) => (
+                      inProgressJobs.map((job: DashboardInProgressJob) => (
                         <tr
                           key={job.job_id}
                           className="transition-colors hover:bg-neutral-50/50"

@@ -264,6 +264,22 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
 
   const busy = isSubmitting || converting;
 
+  // A job records an inspection of a car that is here and verified. The backend
+  // enforces both, but finding out at the final click is a poor way to learn
+  // it — so the same two conditions are shown up front and the button is
+  // disabled until they hold.
+  const hasArrived = Boolean(row.raw.anpr_capture_id);
+  const ropStatus = row.raw.ropVerification?.fetch_status;
+  const ropFetched = ropStatus === 'Fetched';
+
+  const blockedReason = !hasArrived
+    ? 'The vehicle has not been captured at a lane yet. Convert once the ANPR reading arrives.'
+    : ropStatus === 'Failed'
+      ? 'ROP verification failed for this vehicle. Resolve it before converting to a job.'
+      : !ropFetched
+        ? 'ROP verification is still pending. Convert once it completes.'
+        : null;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
       <div className="max-h-[90vh] w-[44rem] overflow-y-auto rounded-xl border border-neutral-200 bg-white p-6 shadow-[4px_4px_0px_0px_#D6D6D6]">
@@ -621,11 +637,21 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                 )}
               </div>
 
-              <p className="mt-4 text-[12.5px] leading-relaxed text-slate-500">
-                Creating the job locks this appointment as{' '}
-                <span className="font-semibold text-slate-700">Converted</span>.
-                Go back to amend any detail before continuing.
-              </p>
+              {blockedReason ? (
+                <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[12.5px] leading-relaxed text-amber-800">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                  <span>
+                    {blockedReason} Everything else is saved — reopen this once
+                    it clears.
+                  </span>
+                </div>
+              ) : (
+                <p className="mt-4 text-[12.5px] leading-relaxed text-slate-500">
+                  Creating the job locks this appointment as{' '}
+                  <span className="font-semibold text-slate-700">Converted</span>
+                  . Go back to amend any detail before continuing.
+                </p>
+              )}
 
               <div className="mt-5 flex items-center justify-end gap-2">
                 <button
@@ -647,13 +673,13 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                 <motion.button
                   type="button"
                   onClick={() => void handleConvert()}
-                  disabled={busy}
+                  disabled={busy || Boolean(blockedReason)}
                   className={primaryBtn}
                   // A small nudge every few seconds, not a constant loop: it
                   // marks the primary action without becoming the thing the eye
                   // keeps returning to while reading the summary.
                   animate={
-                    busy
+                    busy || blockedReason
                       ? {}
                       : { x: [0, -1.5, 1.5, -1, 1, 0] }
                   }

@@ -222,13 +222,42 @@ const JobDetailPage: React.FC = () => {
     void loadCharges();
   }, []);
 
-  useEffect(() => {
-    if (job) {
-      setVehicleType(job.raw?.vehicleRecord?.vehicle_type || 'Sedan');
-    }
-  }, [job]);
-
   const displayCharges = chargesList;
+
+  const vehicleTypes = useMemo(() => {
+    const types = chargesList.map(c => c.vehicle_type).filter(Boolean);
+    return Array.from(new Set(types)).sort();
+  }, [chargesList]);
+
+  useEffect(() => {
+    if (!job) return;
+
+    const pricingCategoryId = pricing?.charge_category_id ?? job.raw?.pricing?.charge_category_id;
+    const chargeFromPricing = pricingCategoryId
+      ? chargesList.find((c) => c.charge_category_id === pricingCategoryId || c.id === pricingCategoryId)
+      : undefined;
+
+    const rawVehicleType =
+      chargeFromPricing?.vehicle_type ||
+      job.raw?.vehicleRecord?.vehicle_type ||
+      job.raw?.pricing?.vehicle_type ||
+      '';
+
+    if (vehicleTypes.length > 0) {
+      const matched = vehicleTypes.find(
+        (t) => t.toLowerCase() === rawVehicleType.trim().toLowerCase()
+      );
+      if (matched) {
+        setVehicleType(matched);
+      } else if (rawVehicleType) {
+        setVehicleType(rawVehicleType);
+      } else {
+        setVehicleType(vehicleTypes[0]);
+      }
+    } else if (rawVehicleType) {
+      setVehicleType(rawVehicleType);
+    }
+  }, [job, pricing, chargesList, vehicleTypes]);
 
   useEffect(() => {
     if (!selectedChargeId && displayCharges.length > 0) {
@@ -239,11 +268,6 @@ const JobDetailPage: React.FC = () => {
   const selectedCharge = useMemo(() => {
     return displayCharges.find((c: ApiCharge) => c.id === selectedChargeId) || displayCharges[0];
   }, [selectedChargeId, displayCharges]);
-
-  const vehicleTypes = useMemo(() => {
-    const types = chargesList.map(c => c.vehicle_type).filter(Boolean);
-    return Array.from(new Set(types)).sort();
-  }, [chargesList]);
 
   // Human label for a charge's category (legacy label, else weight/engine range).
   const chargeCategoryLabel = (c?: ApiCharge): string => {
@@ -295,10 +319,6 @@ const JobDetailPage: React.FC = () => {
 
   const advanceAmount = pricing ? pricing.advance : 0;
   const nextPaymentId = pricing?.next_payment_id ?? 0;
-  // Booking type comes from the linked appointment; jobs created directly via
-  // intake have no appointment and are treated as walk-ins.
-  const isWalkIn = /walk/i.test(job?.raw?.appointment?.booking_type ?? 'Walk-in');
-
   const payableAmount = pricing ? pricing.payable : Math.max(0, grandTotal - advanceAmount);
 
   const collectedAmount = payableAmount;
@@ -319,34 +339,36 @@ const JobDetailPage: React.FC = () => {
   const advanceRows = useMemo<PaymentRow[]>(() => {
     if (!advanceAmount) return [];
     const advVat = (advanceAmount * vatPercent) / (100 + vatPercent);
+    const advPaymentType = job?.raw?.appointment?.booking_type || 'Online';
     return [
       {
         paymentId: '—',
         payDate: todayDisplay,
-        paymentType: '—',
+        paymentType: advPaymentType,
         charges: (advanceAmount - advVat).toFixed(3),
         vat: advVat.toFixed(3),
         grandTotal: advanceAmount.toFixed(3),
       },
     ];
-  }, [advanceAmount, vatPercent]);
+  }, [advanceAmount, vatPercent, todayDisplay, job]);
   // Payment Info — preview of the payment that will be generated for this job.
   // Shows the next payment id and, for walk-ins, the charges to be collected.
   const paymentRows = useMemo<PaymentRow[]>(() => {
     if (chargeMissing || grandTotal <= 0) return [];
     const baseCharges = centerCharges + ropCharges;
     const vatVal = Math.max(0, grandTotal - baseCharges);
+    const resolvedPaymentType = job?.raw?.appointment?.booking_type || 'Walk-in';
     return [
       {
         paymentId: nextPaymentId ? `#${nextPaymentId}` : '—',
         payDate: todayDisplay,
-        paymentType: isWalkIn ? 'Walk-in' : '—',
+        paymentType: resolvedPaymentType,
         charges: baseCharges.toFixed(3),
         vat: vatVal.toFixed(3),
         grandTotal: grandTotal.toFixed(3),
       },
     ];
-  }, [chargeMissing, grandTotal, centerCharges, ropCharges, nextPaymentId, isWalkIn, todayDisplay]);
+  }, [chargeMissing, grandTotal, centerCharges, ropCharges, nextPaymentId, job, todayDisplay]);
 
   // Created stage requires customer + driver details before advancing.
   const createdComplete =
@@ -997,6 +1019,11 @@ const JobDetailPage: React.FC = () => {
             centerCharges={centerCharges}
             ropCharges={ropCharges}
             vatPercent={vatPercent}
+            advanceAmount={advanceAmount}
+            payableAmount={payableAmount}
+            bookingType={job?.raw?.appointment?.booking_type || (advanceAmount > 0 ? 'Online' : 'Appointment')}
+            appointmentPaymentMode={job?.raw?.appointment?.payment_mode}
+            isPrepaid={advanceAmount > 0 || (payableAmount === 0 && grandTotal > 0) || job?.raw?.appointment?.booking_type === 'Online'}
             onCancel={() => setCurrentStep(2)}
             onSuccess={() => void handleStartTest()}
           />
@@ -1077,7 +1104,7 @@ const JobDetailPage: React.FC = () => {
                     {vehicleTypes.length > 0 ? (
                       <div className="w-32.5 relative z-40">
                         <CustomSelect
-                          label="Select type"
+                          label={vehicleType || 'Select type'}
                           options={vehicleTypes.map(type => ({ label: type, value: type }))}
                           value={vehicleType}
                           onChange={handleVehicleTypeChange}
@@ -1089,7 +1116,7 @@ const JobDetailPage: React.FC = () => {
                     )}
                   </div>
                   <div className="px-5 py-2 flex justify-between items-center text-sm">
-                    <span className="text-gray-500 font-semibold">Vechicle Category / Invoice Type</span>
+                    <span className="text-gray-500 font-semibold">Vehicle Category / Invoice Type</span>
                     {categoryChargesForType.length > 0 ? (
                       <div className="w-100 relative z-30">
                         <CustomSelect

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { dashboardService } from '@/features/dashboard/api/dashboard.api';
 import { queryKeys } from '@/lib/queryKeys';
-import type { DashboardKpiMetric } from '@/types/dashboard.interface';
+import type { DashboardKpiMetric, DashboardInProgressJob } from '@/types/dashboard.interface';
 
 export interface DashboardStatCard {
   title: string;
@@ -78,11 +78,13 @@ export function useDashboard(centreId: string | null) {
       ]
     : PLACEHOLDER_STATS;
 
+  const inProgressJobs: DashboardInProgressJob[] = overview?.in_progress_jobs ?? [];
+
   return {
     stats,
     lines: overview?.lines ?? [],
     cameras: overview?.cameras ?? { active: 0, total: 0 },
-    inProgressJobs: overview?.in_progress_jobs ?? [],
+    inProgressJobs,
     systemHealth: overview?.system_health ?? null,
     isLoading: overviewQuery.isLoading,
     refetch: () => overviewQuery.refetch(),
