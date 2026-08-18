@@ -95,6 +95,20 @@ const STATUS_CONFIG: Record<string, { ping: string; dot: string; text: string }>
     dot: 'bg-sky-500',
     text: 'text-neutral-700',
   },
+  // Provider booking lifecycle (Online Appointments): a confirmed booking is
+  // paid and good to go, so it reads green like the other settled states.
+  Confirmed: {
+    ping: 'bg-emerald-400',
+    dot: 'bg-emerald-500',
+    text: 'text-neutral-700',
+  },
+  // The customer has arrived but no lane is assigned yet — in flight, matching
+  // In Progress rather than a finished state.
+  'Checked In': {
+    ping: 'bg-sky-400',
+    dot: 'bg-sky-500',
+    text: 'text-neutral-700',
+  },
   Converted: {
     ping: 'bg-emerald-400',
     dot: 'bg-emerald-500',

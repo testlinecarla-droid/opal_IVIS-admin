@@ -4,6 +4,8 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
+import { CheckCircle2, Loader2, Printer } from 'lucide-react';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { jobService } from '@/features/jobs/api/jobs.api';
 import { customerTransactionService } from '@/features/customers/api/customers.api';
 import { masterService } from '@/features/masters/api/masters.api';
@@ -41,6 +43,29 @@ const JobDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Submitting is irreversible — it completes the job, sends the result to ROP
+  // and queues it to the appointment provider, who close the booking on it. So
+  // it is confirmed first, and the page stays put afterwards to offer the
+  // printout rather than navigating away from it.
+  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  // Set by this session's own Submit so the action bar flips immediately,
+  // without waiting for the refetch that confirms the new status.
+  const [justSubmitted, setJustSubmitted] = useState(false);
+
+  /**
+   * Whether this job is finished, and so past the point of submitting again.
+   *
+   * Read from the job's own status rather than only this session's Submit —
+   * otherwise reopening or refreshing an already-finished job offers Submit a
+   * second time, which ROP rejects for being past the same-day window.
+   *
+   * `submitJob` records completion as `status: 'Completed'`, so a completed job
+   * and a submitted one are the same row today; there is no separate Submitted
+   * status or `submitted_at` to key off.
+   */
+  const submitted = justSubmitted || job?.raw.status === 'Completed';
 
   const user = useMemo(() => getUser(), []);
   const isGlobalActor = useMemo(() => user?.access_scope === 'global', [user]);
@@ -150,25 +175,36 @@ const JobDetailPage: React.FC = () => {
   const [isVisualTestModalOpen, setIsVisualTestModalOpen] = useState(false);
   const [tempVisualTests, setTempVisualTests] = useState(visualTests);
 
-  // IN File Preview State
-  const [isInFilePreviewOpen, setIsInFilePreviewOpen] = useState(false);
-  const [inFileContent, setInFileContent] = useState<string>('');
+  // File Preview State — one modal serves both the IN and OUT file; `previewKind`
+  // decides which endpoint is called and what the modal is titled.
+  const [previewKind, setPreviewKind] = useState<'IN' | 'OUT' | null>(null);
+  const [previewContent, setPreviewContent] = useState<string>('');
   const [previewLoading, setPreviewLoading] = useState(false);
 
-  const handlePreviewInFile = async () => {
+  const handlePreviewFile = async (kind: 'IN' | 'OUT') => {
     if (!id) return;
     setPreviewLoading(true);
-    setIsInFilePreviewOpen(true);
+    setPreviewKind(kind);
     try {
       if (id.startsWith('dummy-')) {
-        setInFileContent("MOCK FILE CONTENT:\nJob ID: 3\nVehicle Type: Sedan\nPlate No: 9876\nLine: 1\nResult: Pass\nTimestamp: 2026-07-13 20:16:41");
+        setPreviewContent(
+          kind === 'IN'
+            ? 'MOCK FILE CONTENT:\nJob ID: 3\nVehicle Type: Sedan\nPlate No: 9876\nLine: 1\nResult: Pass\nTimestamp: 2026-07-13 20:16:41'
+            : 'MOCK FILE CONTENT:\n[DateTime]\nDate=17/08/2026\nTime=18:32:00\n\n[TestResult]\nBDETESTRESULT_BDE=pass\nFWTTESTRESULT_FWT=pass\nOverallResult=APPROVED',
+        );
       } else {
-        const content = await jobService.getInFile(id);
-        setInFileContent(content || 'No content found in file.');
+        const content =
+          kind === 'IN'
+            ? await jobService.getInFile(id)
+            : await jobService.getOutFile(id);
+        setPreviewContent(content || 'No content found in file.');
       }
     } catch (err) {
-      const message = getApiErrorMessage(err, 'Failed to load IN file contents from server.');
-      setInFileContent(message);
+      const message = getApiErrorMessage(
+        err,
+        `Failed to load ${kind} file contents from server.`,
+      );
+      setPreviewContent(message);
       toast.error(message);
     } finally {
       setPreviewLoading(false);
@@ -608,19 +644,31 @@ const JobDetailPage: React.FC = () => {
     }
   };
 
-  // Submit & Print → submit to ROP (same-day) + complete the job.
+  // Submit → submit to ROP (same-day) + complete the job, then print.
   const handleSubmit = async (): Promise<void> => {
     if (!id || !job) return;
+    setSubmitting(true);
     try {
       if (!id.startsWith('dummy-')) {
         const updated = await jobService.submit(id);
         setJob(toJobDetailView(updated));
       }
+      setShowSubmitConfirm(false);
+      setJustSubmitted(true);
       toast.success('Job submitted & completed');
-      navigate(ROUTES.JOB_MANAGEMENT);
+      // Deliberately no navigate here: the operator still has to print the
+      // certificate, and leaving the page would take the record away before
+      // they could.
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Failed to submit job'));
+      setShowSubmitConfirm(false);
+    } finally {
+      setSubmitting(false);
     }
+  };
+
+  const handlePrint = (): void => {
+    window.print();
   };
 
   // Redo Test → flag the job for a redo.
@@ -821,7 +869,7 @@ const JobDetailPage: React.FC = () => {
 
 
         {currentStep === 4 && (
-          <div className="flex items-center gap-3">
+          <div className="no-print flex items-center gap-3">
             <button
               onClick={() =>
                 void loadJobDetail(id, { silent: true }).then((success) => {
@@ -1265,7 +1313,7 @@ const JobDetailPage: React.FC = () => {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          void handlePreviewInFile();
+                          void handlePreviewFile('IN');
                         }}
                         className="p-1 hover:bg-gray-100 text-gray-500 hover:text-gray-900 rounded-lg transition-colors flex items-center justify-center cursor-pointer ml-1"
                         title="Preview"
@@ -1284,17 +1332,36 @@ const JobDetailPage: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-3 border border-gray-200 rounded-xl p-3.5 bg-[#F9FAFB] hover:bg-gray-100 transition-colors">
                     <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center border border-gray-200 flex-none shadow-sm">
-                      <svg className="w-4 h-4 text-purple-500" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                      </svg>
+                      {/* The rig writes this file on its own schedule, so while
+                          it is outstanding the card spins rather than showing a
+                          static icon that reads as "nothing is happening". */}
+                      {job.raw.outfile_name ? (
+                        <svg className="w-4 h-4 text-purple-500" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                      ) : (
+                        <Loader2 className="w-4 h-4 text-purple-500 animate-spin" />
+                      )}
                     </div>
                     <div className="flex-1 min-w-0 text-left">
                       <p className="text-sm font-semibold text-gray-900 truncate">{job.raw.outfile_name || `OUT_JOB-${job.displayId.replace('#', '')}`}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">{job.raw.outfile_name ? 'Received' : 'Awaiting result'}</p>
+                      <p className="text-xs text-gray-400 mt-0.5">{job.raw.outfile_name ? 'Received' : 'Awaiting result from the lane…'}</p>
                     </div>
-                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full flex-none ${job.raw.outfile_name ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
+                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full flex-none ${job.raw.outfile_name ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
                       {job.raw.outfile_name ? 'Received' : 'Waiting'}
                     </span>
+                    {job.raw.outfile_name && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handlePreviewFile('OUT');
+                        }}
+                        className="p-1 hover:bg-gray-100 text-gray-500 hover:text-gray-900 rounded-lg transition-colors flex items-center justify-center cursor-pointer ml-1"
+                        title="Preview"
+                      >
+                        <ScanEye size={20} primaryColor="currentColor" className="flex-none pointer-events-none" />
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -1442,7 +1509,7 @@ const JobDetailPage: React.FC = () => {
             </div>
 
             {/* ── Action Bar ────────────────────────────────────────────────── */}
-            <div className="flex justify-between items-center gap-3 w-full mt-5">
+            <div className="no-print flex justify-between items-center gap-3 w-full mt-5">
               <button
                 onClick={() => navigate(backToListPath)}
                 className="px-6 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
@@ -1458,23 +1525,63 @@ const JobDetailPage: React.FC = () => {
                     ← Back
                   </button>
                 )}
+                {/* Stays available after submission: a completed job can still
+                    be sent back for a re-test, and the operator has no other
+                    route to it from this page. */}
                 <button
                   onClick={() => void handleRedo()}
                   className="px-6 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
                 >
                   Redo Test
                 </button>
-                <button
-                  onClick={() => void handleSubmit()}
-                  className="px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
-                >
-                  Submit & Print
-                </button>
+                {submitted ? (
+                  <>
+                    <span className="flex items-center gap-1.5 px-3 text-sm font-semibold text-emerald-600">
+                      <CheckCircle2 className="h-4 w-4" />
+                      Submitted
+                    </span>
+                    <button
+                      onClick={handlePrint}
+                      className="flex items-center gap-2 px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
+                    >
+                      <Printer className="h-4 w-4" />
+                      Print Certificate
+                    </button>
+                    <button
+                      onClick={() => navigate(ROUTES.JOB_MANAGEMENT)}
+                      className="px-6 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
+                    >
+                      Done
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    onClick={() => setShowSubmitConfirm(true)}
+                    className="px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
+                  >
+                    Submit
+                  </button>
+                )}
               </div>
             </div>
           </>
         )}
       </div>
+
+      {/* Submitting locks the job, sends the result to ROP and queues it to the
+          appointment provider, who close the booking on it — none of which can
+          be undone from here, hence the confirmation. */}
+      <ConfirmationModal
+        variant="warning"
+        isOpen={showSubmitConfirm}
+        onClose={() => setShowSubmitConfirm(false)}
+        onConfirm={() => void handleSubmit()}
+        title="Submit this job?"
+        message={`This submits the ${job.raw.overall_result?.toLowerCase() ?? 'inspection'} result for ${job.raw.vehicleRecord?.plate_number ?? 'this vehicle'} to ROP and the appointment provider, and locks the job. This cannot be undone.`}
+        confirmText="Yes, Submit"
+        cancelText="Cancel"
+        isSubmitting={submitting}
+      />
 
       {/* Customer Details Edit Modal */}
       {isEditModalOpen && (
@@ -1781,14 +1888,14 @@ const JobDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* IN File Preview Modal */}
-      {isInFilePreviewOpen && (
+      {/* IN / OUT File Preview Modal */}
+      {previewKind && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center animate-fadeIn">
           <div className="relative bg-white rounded-2xl p-6 w-full max-w-2xl shadow-2xl flex flex-col gap-5 text-left border border-gray-100 animate-scaleIn">
 
             {/* Close Button */}
             <button
-              onClick={() => setIsInFilePreviewOpen(false)}
+              onClick={() => setPreviewKind(null)}
               className="absolute top-5 right-5 p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
               title="Close Dialog"
             >
@@ -1799,8 +1906,17 @@ const JobDetailPage: React.FC = () => {
 
             {/* Header */}
             <div>
-              <h2 className="text-lg font-bold text-gray-900">IN File Preview</h2>
-              <p className="text-xs text-gray-500 mt-1">Raw file content preview generated for the inspection machine</p>
+              <h2 className="text-lg font-bold text-gray-900">
+                {previewKind} File Preview
+              </h2>
+              <p className="text-xs text-gray-500 mt-1">
+                {previewKind === 'IN'
+                  ? 'Raw file content preview generated for the inspection machine'
+                  : 'Raw result file exactly as the inspection machine wrote it'}
+              </p>
+              <p className="text-xs text-gray-400 mt-1 font-mono truncate">
+                {previewKind === 'IN' ? job?.raw.infile_name : job?.raw.outfile_name}
+              </p>
             </div>
 
             {/* Content Container */}
@@ -1812,7 +1928,7 @@ const JobDetailPage: React.FC = () => {
                 </div>
               ) : (
                 <pre className="bg-slate-950 text-slate-50 border border-slate-800 rounded-xl p-4 overflow-auto max-h-96 font-mono text-[11px] leading-relaxed text-left whitespace-pre-wrap select-text">
-                  {inFileContent}
+                  {previewContent}
                 </pre>
               )}
             </div>
@@ -1821,7 +1937,7 @@ const JobDetailPage: React.FC = () => {
             <div className="flex justify-end gap-3 border-t border-gray-100 pt-4 w-full">
               <button
                 type="button"
-                onClick={() => setIsInFilePreviewOpen(false)}
+                onClick={() => setPreviewKind(null)}
                 className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
               >
                 Close Preview

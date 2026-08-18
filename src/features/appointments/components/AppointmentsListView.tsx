@@ -55,12 +55,17 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
           missingRequiredCustomerFields(row.raw.customer).length > 0;
         const isConverted = row.raw.status === 'Converted';
         const hasArrived = !!row.raw.anpr_capture_id;
+        // ROP is a hard gate on job creation, so it has to be part of "ready"
+        // here too. Without it the row invited a click that the convert step
+        // then refused, which reads as a broken button rather than a vehicle
+        // still being verified.
+        const ropFetched = row.raw.ropVerification?.fetch_status === 'Fetched';
 
-        // Once the details are complete and the vehicle is here, the status
-        // itself becomes the call to action — the operator reads "ready" and
-        // acts on it in one place, rather than reading a status here and
-        // hunting for an icon at the far end of the row.
-        if (!isConverted && !needsDetails && hasArrived) {
+        // Once the details are complete and the vehicle is here AND verified,
+        // the status itself becomes the call to action — the operator reads
+        // "ready" and acts on it in one place, rather than reading a status
+        // here and hunting for an icon at the far end of the row.
+        if (!isConverted && !needsDetails && hasArrived && ropFetched) {
           return (
             <button
               type="button"

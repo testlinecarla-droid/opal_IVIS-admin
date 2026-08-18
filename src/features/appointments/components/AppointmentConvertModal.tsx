@@ -119,6 +119,13 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
     [allLines, row],
   );
 
+  // The summary reads this rather than the appointment's stored line, so it
+  // reflects the selection even before the save lands.
+  const selectedLineLabel = useMemo(() => {
+    const match = lines.find((l) => l.id === lineId);
+    return match ? `${match.code} — ${match.name}` : '';
+  }, [lines, lineId]);
+
   const { data: lineUsers = [], isLoading: usersLoading } = useQuery({
     queryKey: queryKeys.appointments.lineUsers(lineId),
     queryFn: () => appointmentsApi.getLineUsers(lineId),
@@ -244,6 +251,23 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
     if (await persist()) setStep(2);
   };
 
+  /**
+   * Persist the chosen lane before showing the summary.
+   *
+   * The line used to travel only in the convert call, so an appointment that
+   * could not be converted yet — no ANPR capture, ROP still pending — lost the
+   * selection entirely when the modal closed, and the summary read the stale
+   * appointment instead of what was just picked.
+   */
+  const handleLineNext = async () => {
+    const res = await onSave(row.id, { line_id: lineId });
+    if (!res.ok) {
+      toast.error(res.error || 'Failed to save the selected line.');
+      return;
+    }
+    setStep(3);
+  };
+
   const handleConvert = async () => {
     setConverting(true);
     try {
@@ -282,7 +306,7 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
-      <div className="max-h-[90vh] w-[44rem] overflow-y-auto rounded-xl border border-neutral-200 bg-white p-6 shadow-[4px_4px_0px_0px_#D6D6D6]">
+      <div className="max-h-[90vh] w-176 overflow-y-auto rounded-xl border border-neutral-200 bg-white p-6 shadow-[4px_4px_0px_0px_#D6D6D6]">
         <div className="mb-4">
           <h3 className="text-[18px] font-bold text-slate-900">
             {step === 4 ? 'Job Created' : 'Convert to Job'}
@@ -493,11 +517,10 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                             key={user.id}
                             type="button"
                             onClick={() => setAssignedUserId(user.id)}
-                            className={`flex flex-col items-start rounded-xl border px-3.5 py-2.5 text-left transition-all ${
-                              active
+                            className={`flex flex-col items-start rounded-xl border px-3.5 py-2.5 text-left transition-all ${active
                                 ? 'border-[#101828] bg-[#101828]/4 ring-1 ring-[#101828]'
                                 : 'border-slate-200 hover:border-slate-300'
-                            }`}
+                              }`}
                           >
                             <span className="text-[13px] font-semibold text-slate-800">
                               {user.user_name}
@@ -532,7 +555,7 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                 </button>
                 <button
                   type="button"
-                  onClick={() => setStep(3)}
+                  onClick={() => void handleLineNext()}
                   disabled={busy || !lineId || !assignedUserId}
                   className={primaryBtn}
                 >
@@ -588,7 +611,7 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                 <div className="grid grid-cols-2 gap-2.5 items-stretch">
                   <Section title="Appointment">
                     <Row label="Centre" value={row.center} />
-                    <Row label="Line" value={row.line} />
+                    <Row label="Line" value={selectedLineLabel || row.line} />
                     <Row label="Booking type" value={row.raw.booking_type} />
                     <Row label="Scheduled" value={row.created} />
                   </Section>

@@ -55,6 +55,11 @@ export const jobService = {
     return unwrapData(response);
   },
 
+  getOutFile: async (id: string): Promise<string> => {
+    const response = await axiosInstance.get<ApiEnvelope<string>>(ENDPOINTS.JOBS.OUT_FILE(id));
+    return unwrapData(response);
+  },
+
   uploadImage: async (
     id: string,
     file: File,

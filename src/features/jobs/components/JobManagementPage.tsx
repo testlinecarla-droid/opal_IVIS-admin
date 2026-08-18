@@ -11,6 +11,7 @@ import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookup
 
 import { DataTable } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 
 import { cn } from '@/utils/cn';
 import type { JobTabFilter, JobListItem } from '../types';
@@ -214,6 +215,24 @@ const JobManagementPage: React.FC = () => {
   const [centerFilter, setCenterFilter] = useState('');
   const [lineFilter, setLineFilter] = useState('');
 
+  // Delete confirmation — the row is held rather than just its id so the prompt
+  // can name the job the operator is about to remove.
+  const [deleteTarget, setDeleteTarget] = useState<JobListItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const confirmDeleteJob = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const ok = await jobsApi.removeJob(deleteTarget.id);
+      if (ok) toast.success(`Job ${deleteTarget.displayId} deleted`);
+      else toast.error(jobsApi.error || 'Failed to delete job');
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const centerFilterOptions = activeCentres.map((c) => ({ label: c.centre_name, value: c.centre_name }));
   const selectedFilterCentre = activeCentres.find((c) => c.centre_name === centerFilter);
   const lineFilterOptions = (
@@ -286,13 +305,7 @@ const JobManagementPage: React.FC = () => {
           <button
             onClick={(e) => {
               e.stopPropagation();
-              if (
-                confirm(
-                  `Are you sure you want to delete inspection job ${row.displayId}?`
-                )
-              ) {
-                void jobsApi.removeJob(row.id);
-              }
+              setDeleteTarget(row);
             }}
             className="text-rose-500 hover:text-rose-700 transition-colors p-1.5 rounded-md hover:bg-rose-50"
             title="Delete"
@@ -401,6 +414,17 @@ const JobManagementPage: React.FC = () => {
           }
         />
       )}
+
+      <ConfirmationModal
+        variant="danger"
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => void confirmDeleteJob()}
+        title="Delete Inspection Job"
+        message={`This will permanently delete inspection job **${deleteTarget?.displayId ?? ''}** for vehicle **${deleteTarget?.vehicle ?? ''}**. **This action cannot be undone.**`}
+        confirmText="Yes, Delete"
+        isSubmitting={deleting}
+      />
     </div>
   );
 };

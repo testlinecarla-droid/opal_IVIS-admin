@@ -143,3 +143,26 @@ textarea::placeholder {
   font-style: normal !important;
   font-weight: 400 !important;
 }
+
+/* Printing.
+ *
+ * The certificate printed after submitting a job is the record the customer
+ * takes away, so the app's chrome must not be on it. Anything marked
+ * `no-print` is dropped, and backgrounds are forced to render so pass/fail
+ * colouring survives — browsers omit them by default. */
+@media print {
+  .no-print,
+  aside,
+  nav {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

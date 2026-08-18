@@ -137,6 +137,7 @@ export const ENDPOINTS = {
     SUBMIT: (id: string) => `/jobs/${id}/submit`,
     REDO: (id: string) => `/jobs/${id}/redo`,
     IN_FILE: (id: string) => `/jobs/${id}/in-file`,
+    OUT_FILE: (id: string) => `/jobs/${id}/out-file`,
   },
   CHARGE_CATEGORIES: {
     BASE: '/masters/charge-categories',

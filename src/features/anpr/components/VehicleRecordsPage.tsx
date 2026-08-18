@@ -26,6 +26,7 @@ import { PlateBadge } from '@/components/ui/PlateBadge';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { CreateButton } from '@/components/ui/CreateButton';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import {
   AuditLogToolbarButton,
   EntityAuditLogView,
@@ -225,6 +226,15 @@ const VehicleRecordsPage: React.FC = () => {
   const [ropForm, setRopForm] = useState<UpdateRopVerificationPayload>({});
   const [ropSubmitting, setRopSubmitting] = useState(false);
 
+  // Row delete confirmations. Both tabs share one in-flight flag because only
+  // one of the two modals can ever be open at a time.
+  const [ropDeleteTarget, setRopDeleteTarget] = useState<ApiRopVerification | null>(null);
+  const [captureDeleteTarget, setCaptureDeleteTarget] = useState<{
+    id: string;
+    plate: string;
+  } | null>(null);
+  const [rowDeleting, setRowDeleting] = useState(false);
+
   const updateRopForm = <K extends keyof UpdateRopVerificationPayload>(
     key: K,
     value: UpdateRopVerificationPayload[K],
@@ -268,16 +278,31 @@ const VehicleRecordsPage: React.FC = () => {
     }
   };
 
-  const handleRopDelete = async (row: ApiRopVerification) => {
-    if (!window.confirm(`Delete ROP verification for ${row.owner_name ?? row.reg_no ?? 'this record'}?`)) {
-      return;
-    }
+  const confirmRopDelete = async () => {
+    if (!ropDeleteTarget) return;
+    setRowDeleting(true);
     try {
-      await ropVerificationService.delete(row.id);
+      await ropVerificationService.delete(ropDeleteTarget.id);
       toast.success('ROP verification deleted');
+      setRopDeleteTarget(null);
       await rop.refetch();
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Failed to delete ROP verification'));
+    } finally {
+      setRowDeleting(false);
+    }
+  };
+
+  const confirmCaptureDelete = async () => {
+    if (!captureDeleteTarget) return;
+    setRowDeleting(true);
+    try {
+      const ok = await anpr.removeCapture(captureDeleteTarget.id);
+      if (ok) toast.success('Deleted');
+      else if (shouldShowApiErrorToast(anpr.error)) toast.error(anpr.error!);
+      setCaptureDeleteTarget(null);
+    } finally {
+      setRowDeleting(false);
     }
   };
 
@@ -538,13 +563,9 @@ const VehicleRecordsPage: React.FC = () => {
           <button
             type="button"
             title="Delete"
-            onClick={async (e) => {
+            onClick={(e) => {
               e.stopPropagation();
-              if (window.confirm(`Delete capture ${row.plate}?`)) {
-                const ok = await anpr.removeCapture(row.id);
-                if (ok) toast.success('Deleted');
-                else if (shouldShowApiErrorToast(anpr.error)) toast.error(anpr.error!);
-              }
+              setCaptureDeleteTarget({ id: row.id, plate: row.plate });
             }}
             className="p-1.5 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
           >
@@ -632,7 +653,7 @@ const VehicleRecordsPage: React.FC = () => {
           <button
             type="button"
             title="Delete"
-            onClick={(e) => { e.stopPropagation(); void handleRopDelete(row.raw); }}
+            onClick={(e) => { e.stopPropagation(); setRopDeleteTarget(row.raw); }}
             className="p-1.5 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
           >
             <Trash2 className="w-4 h-4" />
@@ -1173,6 +1194,28 @@ const VehicleRecordsPage: React.FC = () => {
           </div>
         </form>
       </SideDrawer>
+
+      <ConfirmationModal
+        variant="danger"
+        isOpen={!!ropDeleteTarget}
+        onClose={() => setRopDeleteTarget(null)}
+        onConfirm={() => void confirmRopDelete()}
+        title="Delete ROP Verification"
+        message={`This will permanently delete the ROP verification for **${ropDeleteTarget?.owner_name ?? ropDeleteTarget?.reg_no ?? 'this record'}**. **This action cannot be undone.**`}
+        confirmText="Yes, Delete"
+        isSubmitting={rowDeleting}
+      />
+
+      <ConfirmationModal
+        variant="danger"
+        isOpen={!!captureDeleteTarget}
+        onClose={() => setCaptureDeleteTarget(null)}
+        onConfirm={() => void confirmCaptureDelete()}
+        title="Delete ANPR Capture"
+        message={`This will permanently delete the capture for plate **${captureDeleteTarget?.plate ?? ''}**. **This action cannot be undone.**`}
+        confirmText="Yes, Delete"
+        isSubmitting={rowDeleting}
+      />
     </div>
   );
 };

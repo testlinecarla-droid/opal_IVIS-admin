@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
 import { CreateButton } from '@/components/ui/CreateButton';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { PermissionGate } from '@/components/PermissionGate';
 
 import { useCustomers } from '../hooks/useCustomers';
@@ -34,6 +35,23 @@ const CustomersPage: React.FC = () => {
 
   const [showDrawer, setShowDrawer] = useState(false);
   const [form, setForm] = useState<CustomerFormState>(emptyCustomerForm);
+
+  // Delete confirmation — holds the row so the prompt can name the customer.
+  const [deleteTarget, setDeleteTarget] = useState<CustomerListItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const confirmDeleteCustomer = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const ok = await removeCustomer(deleteTarget.id);
+      if (ok) toast.success('Customer deleted');
+      else toast.error('Failed to delete customer');
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const updateForm = <K extends keyof CustomerFormState>(key: K, value: CustomerFormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -156,13 +174,7 @@ const CustomersPage: React.FC = () => {
               id: 'delete',
               label: 'Delete',
               icon: <Trash2 className="w-4 h-4 text-rose-500" />,
-              onClick: async () => {
-                if (confirm(`Are you sure you want to delete customer ${row.name}?`)) {
-                  const ok = await removeCustomer(row.id);
-                  if (ok) toast.success('Customer deleted');
-                  else toast.error('Failed to delete customer');
-                }
-              },
+              onClick: () => setDeleteTarget(row),
               variant: 'danger' as const,
             },
           ]}
@@ -207,6 +219,17 @@ const CustomersPage: React.FC = () => {
         form={form}
         onFormChange={updateForm}
         isSubmitting={isSubmitting}
+      />
+
+      <ConfirmationModal
+        variant="danger"
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => void confirmDeleteCustomer()}
+        title="Delete Customer"
+        message={`This will permanently delete customer **${deleteTarget?.name ?? ''}**. **This action cannot be undone.**`}
+        confirmText="Yes, Delete"
+        isSubmitting={deleting}
       />
     </div>
   );
