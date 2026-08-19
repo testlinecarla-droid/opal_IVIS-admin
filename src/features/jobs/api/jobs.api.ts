@@ -4,6 +4,7 @@ import { unwrapData, unwrapPaginated } from '@/lib/apiResponse';
 import type { ApiEnvelope, PaginatedResult } from '@/types/api.types';
 import type {
   ApiJob,
+  ApiJobProviderEvent,
   ApiJobImage,
   JobListParams,
   JobPricing,
@@ -52,6 +53,21 @@ export const jobService = {
 
   getInFile: async (id: string): Promise<string> => {
     const response = await axiosInstance.get<ApiEnvelope<string>>(ENDPOINTS.JOBS.IN_FILE(id));
+    return unwrapData(response);
+  },
+
+  /** null when nothing was ever queued for the provider — see ApiJobProviderEvent. */
+  getProviderEvent: async (id: string): Promise<ApiJobProviderEvent | null> => {
+    const response = await axiosInstance.get<ApiEnvelope<ApiJobProviderEvent | null>>(
+      ENDPOINTS.JOBS.PROVIDER_EVENT(id),
+    );
+    return unwrapData(response);
+  },
+
+  retryProviderEvent: async (id: string): Promise<ApiJobProviderEvent> => {
+    const response = await axiosInstance.post<ApiEnvelope<ApiJobProviderEvent>>(
+      ENDPOINTS.JOBS.PROVIDER_EVENT_RETRY(id),
+    );
     return unwrapData(response);
   },
 

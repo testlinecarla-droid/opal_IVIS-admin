@@ -144,3 +144,28 @@ export interface CapturedImage {
   previewUrl: string;
   file: File;
 };
+/**
+ * Where a job's inspection result stands with the appointment provider.
+ *
+ * `null` from the API means nothing was ever queued — a walk-in, or a job the
+ * provider holds no booking for. That is a normal state, not a failure.
+ */
+export type ProviderDeliveryStatus =
+  | 'Pending'
+  | 'Accepted'
+  | 'Processed'
+  | 'Failed'
+  | 'Abandoned';
+
+export interface ApiJobProviderEvent {
+  transaction_id: string;
+  event_type: string;
+  delivery_status: ProviderDeliveryStatus;
+  event_status?: string | null;
+  last_error?: string | null;
+  /** When the automatic retry becomes due. */
+  next_attempt_at?: string | null;
+  accepted_at?: string | null;
+  processed_at?: string | null;
+  created_at: string;
+}

@@ -11,12 +11,12 @@ import { customerTransactionService } from '@/features/customers/api/customers.a
 import { masterService } from '@/features/masters/api/masters.api';
 import type { ApiCharge } from '@/types/charge.interface';
 import type { ApiLine } from '@/types/line.interface';
-import type { JobPricing } from '@/types/job.interface';
+import type { ApiJobProviderEvent, JobPricing } from '@/types/job.interface';
 import { toJobDetailView } from '../mappers';
 import type { JobDetailView } from '../types';
 import { queryKeys } from '@/lib/queryKeys';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
-import { formatDateOnly, formatVehicleType } from '@/utils/format';
+import { formatDateOnly, formatDateTime, formatVehicleType } from '@/utils/format';
 import { getUser } from '@/utils/storage';
 import { ROUTES } from '@/constants/routes';
 import { JobPaymentForm } from '@/features/jobs/components/JobPaymentForm';
@@ -66,6 +66,65 @@ const JobDetailPage: React.FC = () => {
    * status or `submitted_at` to key off.
    */
   const submitted = justSubmitted || job?.raw.status === 'Completed';
+
+  /**
+   * Whether the lane has written its result file for this job.
+   *
+   * The same field the OUT File card keys on, so the card and the Submit
+   * button can never disagree about whether a result has arrived.
+   */
+  const hasOutFile = Boolean(job?.raw.outfile_name);
+
+  /**
+   * Where this job's result stands with the appointment provider.
+   *
+   * Null means nothing was ever queued — a walk-in, or a booking the provider
+   * does not hold — which is a normal state with nothing to show. Re-read
+   * after a submit or a retry so the bar reflects the new attempt.
+   */
+  const [providerEvent, setProviderEvent] =
+    useState<ApiJobProviderEvent | null>(null);
+  const [retryingProvider, setRetryingProvider] = useState(false);
+
+  const loadProviderEvent = useCallback(async () => {
+    if (!id || id.startsWith('dummy-')) return;
+    try {
+      setProviderEvent(await jobService.getProviderEvent(id));
+    } catch {
+      // Advisory only — a job screen must still render if this lookup fails.
+      setProviderEvent(null);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void loadProviderEvent();
+  }, [loadProviderEvent, submitted]);
+
+  /**
+   * True while the provider has not confirmed the result.
+   *
+   * `Processed` is the only settled success; everything else — queued, sent
+   * but unconfirmed, rejected, abandoned — means the inspection is not yet
+   * filed and the operator may want to push it.
+   */
+  const providerPending =
+    providerEvent !== null && providerEvent.delivery_status !== 'Processed';
+
+  const retryProviderPush = async () => {
+    if (!id) return;
+    setRetryingProvider(true);
+    try {
+      await jobService.retryProviderEvent(id);
+      toast.success('Result re-queued for the appointment provider');
+      await loadProviderEvent();
+    } catch (err) {
+      toast.error(
+        getApiErrorMessage(err, 'Failed to re-send the result to the provider'),
+      );
+    } finally {
+      setRetryingProvider(false);
+    }
+  };
 
   const user = useMemo(() => getUser(), []);
   const isGlobalActor = useMemo(() => user?.access_scope === 'global', [user]);
@@ -1516,6 +1575,37 @@ const JobDetailPage: React.FC = () => {
               >
                 Go back to list
               </button>
+              {/* Provider delivery state. Shown only while the result is
+                  not filed — a settled job, or one the provider holds no
+                  booking for, has nothing to say here. The next attempt is
+                  named so the 30-minute wait is visible rather than silent. */}
+              {providerPending && (
+                <div className="flex items-center gap-3 mr-auto ml-3">
+                  <div className="flex flex-col text-left">
+                    <span className="text-[12.5px] font-semibold text-amber-700">
+                      Result not yet filed with the appointment provider
+                    </span>
+                    <span
+                      className="text-[11.5px] text-gray-500 max-w-md truncate"
+                      title={providerEvent?.last_error ?? undefined}
+                    >
+                      {providerEvent?.last_error ??
+                        'Waiting for the provider to confirm.'}
+                      {providerEvent?.next_attempt_at
+                        ? ` · Retrying ${formatDateTime(providerEvent.next_attempt_at)}`
+                        : ''}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => void retryProviderPush()}
+                    disabled={retryingProvider}
+                    className="px-4 py-2 border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 rounded-lg text-[12.5px] font-semibold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
+                  >
+                    {retryingProvider ? 'Sending…' : 'Push to provider'}
+                  </button>
+                </div>
+              )}
+
               <div className="flex gap-3">
                 {isGlobalActor && (
                   <button
@@ -1555,9 +1645,22 @@ const JobDetailPage: React.FC = () => {
                     </button>
                   </>
                 ) : (
+                  /*
+                   * Submit stays disabled until the lane has written its OUT
+                   * file. Submitting sends the inspection result to ROP and
+                   * completes the job, and without the OUT file there is no
+                   * result to send — the push would carry nothing and the job
+                   * would be closed on an inspection that never reported.
+                   */
                   <button
                     onClick={() => setShowSubmitConfirm(true)}
-                    className="px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
+                    disabled={!hasOutFile}
+                    title={
+                      hasOutFile
+                        ? undefined
+                        : 'Waiting for the OUT file — the lane has not reported a result for this job yet.'
+                    }
+                    className="px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:cursor-not-allowed disabled:bg-gray-300 disabled:hover:bg-gray-300"
                   >
                     Submit
                   </button>
