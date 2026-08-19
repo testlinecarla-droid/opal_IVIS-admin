@@ -257,6 +257,47 @@ const ConfigurationPage: React.FC = () => {
             <span className="text-[13.5px] font-semibold text-slate-700">Automatic Sync Mode</span>
           </label>
 
+          {/* Only meaningful while Automatic is on — in Manual mode the centre
+              syncs from the Sync Log page's button and no schedule applies.
+              Mirrors how Auto-Close reveals its own time below. */}
+          {configForm.sync_mode === 'Automatic' && (
+            <>
+              <div className="flex items-center gap-3">
+                <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-400">
+                  Sync Time (Morning)
+                </span>
+                <TimePicker12h
+                  value={configForm.sync_time_morning}
+                  onChange={(v) =>
+                    updateConfigAndSave(
+                      'sync_time_morning',
+                      v,
+                      'Morning sync time updated',
+                    )
+                  }
+                  disabled={savingConfig}
+                />
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-400">
+                  Sync Time (Evening)
+                </span>
+                <TimePicker12h
+                  value={configForm.sync_time_evening}
+                  onChange={(v) =>
+                    updateConfigAndSave(
+                      'sync_time_evening',
+                      v,
+                      'Evening sync time updated',
+                    )
+                  }
+                  disabled={savingConfig}
+                />
+              </div>
+            </>
+          )}
+
           <label className="flex items-center gap-3 cursor-pointer select-none">
             <ToggleSwitch
               checked={configForm.auto_close}

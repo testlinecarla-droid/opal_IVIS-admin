@@ -62,9 +62,9 @@ export const SuccessPanel: React.FC<SuccessPanelProps> = ({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.25, duration: 0.3 }}
     >
-      <h3 className="text-[17px] font-bold text-slate-900">{title}</h3>
+      <h3 className="text-[19px] font-bold text-slate-900">{title}</h3>
       {message && (
-        <div className="mx-auto max-w-sm text-[13px] leading-relaxed text-slate-500">
+        <div className="mx-auto max-w-md text-[14.5px] leading-relaxed text-slate-500">
           {message}
         </div>
       )}

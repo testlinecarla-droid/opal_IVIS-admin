@@ -166,3 +166,70 @@ textarea::placeholder {
     print-color-adjust: exact !important;
   }
 }
+/* ── Tetromino sync loader ───────────────────────────────────────────────
+ * Four isometric blocks that tumble around each other in a loop, after
+ * Brandon Mathis's "Compose" animation. Used while a Database Sync run is in
+ * flight: a run pushes and pulls in phases with no meaningful percentage to
+ * report, so the modal shows motion plus the live activity feed rather than a
+ * progress bar that would have to lie about how far along it is.
+ *
+ * The 48/27px steps are half the block width and roughly half its visual
+ * height — that is what makes a block land exactly on its neighbour's face
+ * instead of drifting past it. */
+@keyframes ivis-tetromino1 {
+  0%,
+  40% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(48px, -27px);
+  }
+  60%,
+  100% {
+    transform: translate(96px, 0);
+  }
+}
+
+@keyframes ivis-tetromino2 {
+  0%,
+  20% {
+    transform: translate(96px, 0);
+  }
+  40%,
+  100% {
+    transform: translate(144px, 27px);
+  }
+}
+
+@keyframes ivis-tetromino3 {
+  0% {
+    transform: translate(144px, 27px);
+  }
+  20%,
+  60% {
+    transform: translate(96px, 54px);
+  }
+  90%,
+  100% {
+    transform: translate(48px, 27px);
+  }
+}
+
+@keyframes ivis-tetromino4 {
+  0%,
+  60% {
+    transform: translate(48px, 27px);
+  }
+  90%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+/* Respect a reduced-motion preference: the blocks hold their starting
+ * positions and the modal's text carries the "still working" signal. */
+@media (prefers-reduced-motion: reduce) {
+  .ivis-tetromino {
+    animation: none !important;
+  }
+}

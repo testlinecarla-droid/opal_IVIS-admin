@@ -56,7 +56,7 @@ const routeToTitle: Record<string, string> = {
   [ROUTES.USERS_ROLES]: 'Role & Permissions Management',
   [ROUTES.AUDIT_LOG]: 'Audit Log',
   [ROUTES.CONFIGURATION]: 'Configuration',
-  [ROUTES.CONFIGURATION_SYNC_LOG]: 'Database Sync Logs',
+  [ROUTES.CONFIGURATION_SYNC_LOG]: 'Database Sync',
   [ROUTES.FILE_PROCESSING]: 'File Processing',
 };
 
@@ -125,12 +125,12 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
     if (isRolesPage) return routeToTitle[ROUTES.USERS_ROLES];
     if (isAuditLogPage) return routeToTitle[ROUTES.AUDIT_LOG];
     if (isUsersManagementPage) return routeToTitle[ROUTES.USERS_MANAGEMENT];
-    
+
     const path = pathname;
     if (path.startsWith(ROUTES.JOB_MANAGEMENT)) return 'Job Management';
     if (path.startsWith(ROUTES.APPOINTMENTS)) return 'Vehicles Queue - Job Queue Appointments';
     if (path.startsWith(ROUTES.REPORTS)) return 'Reports & Analytics';
-    
+
     return routeToTitle[path] || 'Dashboard';
   };
 
@@ -138,12 +138,12 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
     if (isRolesPage) return routeToSubtitle[ROUTES.USERS_ROLES];
     if (isAuditLogPage) return routeToSubtitle[ROUTES.AUDIT_LOG];
     if (isUsersManagementPage) return routeToSubtitle[ROUTES.USERS_MANAGEMENT];
-    
+
     const path = pathname;
     if (path.startsWith(ROUTES.JOB_MANAGEMENT)) return 'Manage inspection jobs and assignments';
     if (path.startsWith(ROUTES.APPOINTMENTS)) return 'ANPR capture and ROP verification records';
     if (path.startsWith(ROUTES.REPORTS)) return 'Analytics and reporting insights';
-    
+
     return routeToSubtitle[path] || '';
   };
 
