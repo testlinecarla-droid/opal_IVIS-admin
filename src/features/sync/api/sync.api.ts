@@ -2,11 +2,19 @@ import axiosInstance from '@/lib/axios';
 import { ENDPOINTS } from '@/constants/endpoints';
 import { unwrapData } from '@/lib/apiResponse';
 import type { ApiEnvelope } from '@/types/api.types';
-import type { ApiSyncRun } from '@/features/sync/types';
+import type { ApiSyncRun, SyncMode } from '@/features/sync/types';
 
 export const syncService = {
-  trigger: async (): Promise<ApiSyncRun> => {
-    const response = await axiosInstance.post<ApiEnvelope<ApiSyncRun>>(ENDPOINTS.SYNC.TRIGGER);
+  /**
+   * `push` sends this centre's transactions up, `pull` brings central's
+   * masters down, `full` does both. The Sync Log page drives these explicitly;
+   * the backend defaults to `full` for any caller that omits it.
+   */
+  trigger: async (mode: SyncMode = 'full'): Promise<ApiSyncRun> => {
+    const response = await axiosInstance.post<ApiEnvelope<ApiSyncRun>>(
+      ENDPOINTS.SYNC.TRIGGER,
+      { mode },
+    );
     return unwrapData(response);
   },
 

@@ -6,7 +6,11 @@ import { Check, TriangleAlert, X, XCircle } from 'lucide-react';
 
 import { TetrominoLoader } from '@/components/ui/TetrominoLoader';
 import { SuccessPanel } from '@/components/ui/SuccessPanel';
-import type { ApiSyncRun, SyncActivityEvent } from '@/features/sync/types';
+import type {
+  ApiSyncRun,
+  SyncActivityEvent,
+  SyncMode,
+} from '@/features/sync/types';
 
 export type SyncRunPhase = 'running' | 'done';
 
@@ -15,6 +19,8 @@ interface SyncRunModalProps {
   phase: SyncRunPhase;
   activity: SyncActivityEvent[];
   result: ApiSyncRun | null;
+  /** Which half is running, so the copy names the real direction. */
+  mode: SyncMode;
   onClose: () => void;
 }
 
@@ -26,15 +32,43 @@ interface SyncRunModalProps {
  * seconds. Without these the modal would sit on a single frozen sentence for
  * the whole wake-up and read as hung.
  */
-const STAGE_MESSAGES = [
+const SHARED_OPENING = [
   'Connecting to the central database…',
   'Verifying this centre’s credentials…',
   'Checking schema versions match…',
-  'Reading the tables to synchronise…',
-  'Pushing this centre’s changes…',
-  'Pulling updates from central…',
-  'Still working — large tables take a moment…',
 ];
+
+/**
+ * Copy per direction. The opening three are shared because they describe the
+ * handshake, which happens either way; only the working lines differ.
+ */
+const STAGE_MESSAGES: Record<SyncMode, string[]> = {
+  push: [
+    ...SHARED_OPENING,
+    'Reading this centre’s new records…',
+    'Sending jobs, payments and appointments up…',
+    'Still working — a busy day takes a moment…',
+  ],
+  pull: [
+    ...SHARED_OPENING,
+    'Requesting the latest master data…',
+    'Applying centres, lines, users and charges…',
+    'Still working — large tables take a moment…',
+  ],
+  full: [
+    ...SHARED_OPENING,
+    'Sending this centre’s changes up…',
+    'Pulling updates from central…',
+    'Still working — large tables take a moment…',
+  ],
+};
+
+/** Matches the button that started the run, so the modal confirms the choice. */
+const TITLE: Record<SyncMode, string> = {
+  push: 'Pushing data to central',
+  pull: 'Syncing masters from central',
+  full: 'Syncing with the central database',
+};
 
 /** How long a stage reads as "in progress" before it ticks. */
 const STAGE_INTERVAL_MS = 2000;
@@ -90,6 +124,7 @@ export const SyncRunModal: React.FC<SyncRunModalProps> = ({
   phase,
   activity,
   result,
+  mode,
   onClose,
 }) => {
   const [stage, setStage] = useState(0);
@@ -114,7 +149,7 @@ export const SyncRunModal: React.FC<SyncRunModalProps> = ({
       setStageDone(false);
       return;
     }
-    if (stage >= STAGE_MESSAGES.length - 1) return;
+    if (stage >= STAGE_MESSAGES[mode].length - 1) return;
 
     const tickAt = window.setTimeout(
       () => setStageDone(true),
@@ -122,14 +157,14 @@ export const SyncRunModal: React.FC<SyncRunModalProps> = ({
     );
     const advanceAt = window.setTimeout(() => {
       setStageDone(false);
-      setStage((s) => Math.min(s + 1, STAGE_MESSAGES.length - 1));
+      setStage((s) => Math.min(s + 1, STAGE_MESSAGES[mode].length - 1));
     }, STAGE_INTERVAL_MS + TICK_HOLD_MS);
 
     return () => {
       window.clearTimeout(tickAt);
       window.clearTimeout(advanceAt);
     };
-  }, [open, running, stage]);
+  }, [open, running, stage, mode]);
 
   if (!open) return null;
 
@@ -138,7 +173,7 @@ export const SyncRunModal: React.FC<SyncRunModalProps> = ({
   // then drives the indicator, so a real failure shows as one instead of being
   // ticked off by the scripted timer.
   const live = activity.length ? activity[activity.length - 1] : null;
-  const statusLine = live?.message ?? STAGE_MESSAGES[stage];
+  const statusLine = live?.message ?? STAGE_MESSAGES[mode][stage];
   const lineState: 'active' | 'done' | 'failed' = live
     ? live.status === 'completed'
       ? 'done'
@@ -160,7 +195,7 @@ export const SyncRunModal: React.FC<SyncRunModalProps> = ({
             <TetrominoLoader />
 
             <h3 className="mt-7 text-[19px] font-bold text-slate-900">
-              Syncing with the central database
+              {TITLE[mode]}
             </h3>
 
             {/* Keyed on the text so each new line cross-fades in place instead
@@ -200,7 +235,11 @@ export const SyncRunModal: React.FC<SyncRunModalProps> = ({
               {failed ? 'Sync failed' : 'Sync partly completed'}
             </h3>
             <p className="mt-1 text-[14.5px] text-slate-500">
-              Pushed {totalOf(result?.pushed)} · Pulled {totalOf(result?.pulled)}
+              {mode === 'pull'
+                ? `Pulled ${totalOf(result?.pulled)}`
+                : mode === 'push'
+                  ? `Pushed ${totalOf(result?.pushed)}`
+                  : `Pushed ${totalOf(result?.pushed)} · Pulled ${totalOf(result?.pulled)}`}
             </p>
             {result?.error && (
               <p className="mt-3 max-h-28 w-full overflow-y-auto rounded-lg bg-rose-50 px-3 py-2 text-left text-[13px] leading-relaxed text-rose-700">
@@ -215,17 +254,38 @@ export const SyncRunModal: React.FC<SyncRunModalProps> = ({
           <SuccessPanel
             title="Sync complete"
             message={
-              <>
-                Pushed{' '}
-                <span className="font-semibold text-slate-700">
-                  {totalOf(result?.pushed)}
-                </span>{' '}
-                row{totalOf(result?.pushed) === 1 ? '' : 's'} and pulled{' '}
-                <span className="font-semibold text-slate-700">
-                  {totalOf(result?.pulled)}
-                </span>{' '}
-                row{totalOf(result?.pulled) === 1 ? '' : 's'} for this centre.
-              </>
+              // Only report the direction that actually ran — a push-only run
+              // saying "pulled 0 rows" reads as a failure rather than a
+              // phase that was never asked for.
+              mode === 'pull' ? (
+                <>
+                  Pulled{' '}
+                  <span className="font-semibold text-slate-700">
+                    {totalOf(result?.pulled)}
+                  </span>{' '}
+                  row{totalOf(result?.pulled) === 1 ? '' : 's'} from central.
+                </>
+              ) : mode === 'push' ? (
+                <>
+                  Pushed{' '}
+                  <span className="font-semibold text-slate-700">
+                    {totalOf(result?.pushed)}
+                  </span>{' '}
+                  row{totalOf(result?.pushed) === 1 ? '' : 's'} to central.
+                </>
+              ) : (
+                <>
+                  Pushed{' '}
+                  <span className="font-semibold text-slate-700">
+                    {totalOf(result?.pushed)}
+                  </span>{' '}
+                  and pulled{' '}
+                  <span className="font-semibold text-slate-700">
+                    {totalOf(result?.pulled)}
+                  </span>{' '}
+                  row(s) for this centre.
+                </>
+              )
             }
           >
             <button type="button" onClick={onClose} className={closeButton}>

@@ -1,7 +1,7 @@
 'use client';
 
 import { toast } from 'sonner';
-import { RefreshCw } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
 import React, { useState, useEffect, useCallback } from 'react';
 
 import { getApiErrorMessage } from '@/lib/apiResponse';
@@ -10,7 +10,7 @@ import { CustomSelect } from '@/components/ui/CustomSelect';
 import { useAuth } from '@/features/auth/components/AuthProvider';
 import { masterService } from '@/features/masters/api/masters.api';
 import { syncService } from '@/features/sync/api/sync.api';
-import type { ApiSyncRun } from '@/features/sync/types';
+import type { ApiSyncRun, SyncMode } from '@/features/sync/types';
 import { useSyncActivityStream } from '@/features/sync/hooks/useSyncActivityStream';
 import { SyncRunHistoryTable } from '@/features/sync/components/SyncRunHistoryTable';
 import { SyncRunModal } from '@/features/sync/components/SyncRunModal';
@@ -33,6 +33,9 @@ const SyncLogPage: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [runResult, setRunResult] = useState<ApiSyncRun | null>(null);
   const [previewing, setPreviewing] = useState(false);
+  // Which half is running, so the modal can name it rather than always
+  // claiming a two-way sync.
+  const [runMode, setRunMode] = useState<SyncMode>('push');
   const [detailRun, setDetailRun] = useState<ApiSyncRun | null>(null);
 
   const { user } = useAuth();
@@ -64,8 +67,9 @@ const SyncLogPage: React.FC = () => {
   // the HTTP POST /sync/trigger call below remains the authoritative result.
   const { activity, connect, disconnect } = useSyncActivityStream();
 
-  const triggerSync = async () => {
+  const triggerSync = async (mode: SyncMode) => {
     setSyncing(true);
+    setRunMode(mode);
     setRunResult(null);
     setModalOpen(true);
     connect(() => {
@@ -73,7 +77,7 @@ const SyncLogPage: React.FC = () => {
       // below is what drives the toast/history refresh. The stream closes itself.
     });
     try {
-      const result = await syncService.trigger();
+      const result = await syncService.trigger(mode);
       setRunResult(result);
       const pulledCount = Object.values(result.pulled).reduce((sum, n) => sum + n, 0);
       const pushedCount = Object.values(result.pushed).reduce((sum, n) => sum + n, 0);
@@ -197,16 +201,32 @@ const SyncLogPage: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => void triggerSync()}
+          onClick={() => void triggerSync('pull')}
           disabled={!selectedCenterId || syncing}
+          title="Bring central's master data down: centres, lines, users, roles, charges, cameras"
           className="group flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <RefreshCw
-            className={`h-3.5 w-3.5 transition-transform duration-500 ease-out ${
-              syncing ? 'animate-spin' : 'group-hover:rotate-180'
+          <ArrowDownToLine
+            className={`h-3.5 w-3.5 transition-transform duration-300 ${
+              syncing ? '' : 'group-hover:translate-y-0.5'
             }`}
           />
-          Sync Now
+          Sync Masters
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void triggerSync('push')}
+          disabled={!selectedCenterId || syncing}
+          title="Send this centre's jobs, payments, appointments and customers up to central"
+          className="group flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <ArrowUpFromLine
+            className={`h-3.5 w-3.5 transition-transform duration-300 ${
+              syncing ? '' : 'group-hover:-translate-y-0.5'
+            }`}
+          />
+          Push Data
         </button>
       </div>
 
@@ -215,6 +235,7 @@ const SyncLogPage: React.FC = () => {
       <SyncRunModal
         open={modalOpen}
         phase={syncing || previewing ? 'running' : 'done'}
+        mode={runMode}
         activity={activity}
         result={runResult}
         onClose={() => setModalOpen(false)}

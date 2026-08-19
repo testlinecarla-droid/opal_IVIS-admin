@@ -1,3 +1,6 @@
+/** Which half of a run to perform — mirrors SyncMode on the backend. */
+export type SyncMode = 'push' | 'pull' | 'full';
+
 export type SyncRunStatus = 'IN_PROGRESS' | 'SUCCESS' | 'PARTIAL' | 'FAILED';
 
 /** One persisted sync run — see Database_sync_arch_replan.md §10/§11. Replaces the old single-row cursor status. */

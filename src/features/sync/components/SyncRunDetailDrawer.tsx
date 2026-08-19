@@ -50,8 +50,8 @@ export const SyncRunDetailDrawer: React.FC<SyncRunDetailDrawerProps> = ({
 }) => {
   const entityKeys = run
     ? [
-        ...new Set([...Object.keys(run.pushed), ...Object.keys(run.pulled)]),
-      ].sort()
+      ...new Set([...Object.keys(run.pushed), ...Object.keys(run.pulled)]),
+    ].sort()
     : [];
 
   return (
@@ -88,7 +88,7 @@ export const SyncRunDetailDrawer: React.FC<SyncRunDetailDrawerProps> = ({
               <p className="text-[12px] font-bold uppercase tracking-wider text-rose-700">
                 Error
               </p>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-rose-700 break-words">
+              <p className="mt-1 text-[12.5px] leading-relaxed text-rose-700 wrap-break-word">
                 {run.error}
               </p>
             </div>
