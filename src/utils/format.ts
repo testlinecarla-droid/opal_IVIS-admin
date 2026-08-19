@@ -37,6 +37,19 @@ export function formatEnumLabel(value?: string | null): string {
 export const formatRoleName = formatEnumLabel;
 
 /**
+ * Vehicle type for display: `private` -> `PRIVATE`, `suv` -> `SUV`.
+ *
+ * Stored lower-case because that is what the masters, ANPR reads and the ROP
+ * feed all write, but shown upper-case everywhere so the same vehicle reads
+ * identically on every screen — and so acronyms like SUV are not rendered as
+ * "Suv". Display-only: never pass the result back into a payload.
+ */
+export function formatVehicleType(value?: string | null): string {
+  if (!value) return '';
+  return value.trim().replace(/_/g, ' ').toUpperCase();
+}
+
+/**
  * App-wide display timezone: Oman Gulf Standard Time (GST = UTC+4, no DST).
  * Backend stores UTC; the UI always renders Asia/Muscat regardless of the viewer's machine.
  */

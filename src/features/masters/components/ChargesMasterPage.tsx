@@ -1,5 +1,5 @@
 import { cn } from '@/utils/cn';
-import { formatDateOnly } from '@/utils/format';
+import { formatDateOnly, formatVehicleType } from '@/utils/format';
 import { toast } from 'sonner';
 import { Pencil, Trash2, UserX } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -477,7 +477,7 @@ const ChargesMasterPage: React.FC = () => {
       header: 'Vehicle Type',
       accessorKey: 'vehicle_type',
       cell: ({ row: item }) => (
-        <span className="text-gray-600 font-medium">{item.vehicle_type || '—'}</span>
+        <span className="text-gray-600 font-medium">{formatVehicleType(item.vehicle_type) || '—'}</span>
       ),
       enableSorting: false,
     },

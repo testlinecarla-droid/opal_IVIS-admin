@@ -1,5 +1,6 @@
 import React from 'react';
 import type { AppointmentCalendarItem } from '@/features/appointments/types';
+import { formatVehicleType } from '@/utils/format';
 
 interface AppointmentDetailModalProps {
   appointment: AppointmentCalendarItem;
@@ -44,7 +45,7 @@ export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
         </div>
         <div className="flex justify-between items-center">
           <span className="text-gray-500">Vehicle Type</span>
-          <span className="font-semibold text-gray-800">{appointment.type}</span>
+          <span className="font-semibold text-gray-800">{formatVehicleType(appointment.type)}</span>
         </div>
         <div className="flex justify-between items-center">
           <span className="text-gray-500">Diagnostic Stage</span>

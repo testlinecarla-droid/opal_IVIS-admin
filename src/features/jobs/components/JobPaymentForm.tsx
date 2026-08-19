@@ -7,7 +7,7 @@ import { masterService } from '@/features/masters/api/masters.api';
 import { paymentTransactionService } from '@/features/payments/api/payments.api';
 import { getApiErrorMessage } from '@/lib/apiResponse';
 import { DownloadIcon, DownloadIconHandle } from '@/components/icons/DownloadIcon';
-import { formatDateShort } from '@/utils/format';
+import { formatDateShort, formatVehicleType } from '@/utils/format';
 
 interface JobPaymentFormProps {
   job: JobDetailView;
@@ -458,7 +458,7 @@ export const JobPaymentForm: React.FC<JobPaymentFormProps> = ({
               </div>
               <div>
                 <span className="text-gray-400 block font-semibold text-[9px] uppercase tracking-wider mb-0.5">Vehicle Type</span>
-                <span className="text-gray-800 font-bold text-[13px] capitalize">{vehicleType}</span>
+                <span className="text-gray-800 font-bold text-[13px]">{formatVehicleType(vehicleType)}</span>
               </div>
             </div>
 

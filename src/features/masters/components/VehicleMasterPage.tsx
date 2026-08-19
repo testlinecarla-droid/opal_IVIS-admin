@@ -1,5 +1,5 @@
 import { usePathname } from 'next/navigation';
-import { formatDateOnly } from '@/utils/format';
+import { formatDateOnly, formatVehicleType } from '@/utils/format';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { toast } from 'sonner';
@@ -453,7 +453,7 @@ const VehicleMasterPage: React.FC = () => {
         accessorKey: 'vehicle_type',
         cell: ({ value }) => (
           <span className="text-gray-700 text-[13.5px]">
-            {value ? String(value) : '—'}
+            {formatVehicleType(value as string) || '—'}
           </span>
         ),
         enableSorting: true,

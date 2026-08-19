@@ -16,7 +16,7 @@ import { toJobDetailView } from '../mappers';
 import type { JobDetailView } from '../types';
 import { queryKeys } from '@/lib/queryKeys';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
-import { formatDateOnly } from '@/utils/format';
+import { formatDateOnly, formatVehicleType } from '@/utils/format';
 import { getUser } from '@/utils/storage';
 import { ROUTES } from '@/constants/routes';
 import { JobPaymentForm } from '@/features/jobs/components/JobPaymentForm';
@@ -1152,15 +1152,15 @@ const JobDetailPage: React.FC = () => {
                     {vehicleTypes.length > 0 ? (
                       <div className="w-32.5 relative z-40">
                         <CustomSelect
-                          label={vehicleType || 'Select type'}
-                          options={vehicleTypes.map(type => ({ label: type, value: type }))}
+                          label={formatVehicleType(vehicleType) || 'Select type'}
+                          options={vehicleTypes.map(type => ({ label: formatVehicleType(type), value: type }))}
                           value={vehicleType}
                           onChange={handleVehicleTypeChange}
                           buttonClassName="py-1.5 px-3"
                         />
                       </div>
                     ) : (
-                      <span className="text-gray-900 font-semibold">{vehicleType || '—'}</span>
+                      <span className="text-gray-900 font-semibold">{formatVehicleType(vehicleType) || '—'}</span>
                     )}
                   </div>
                   <div className="px-5 py-2 flex justify-between items-center text-sm">

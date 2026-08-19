@@ -4,7 +4,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 
 import { cn } from '@/utils/cn';
 import { resolveAssetUrl } from '@/lib/assetUrl';
-import { formatDateTime, nowOmanInput, isoToOmanInput } from '@/utils/format';
+import { formatDateTime, formatVehicleType, nowOmanInput, isoToOmanInput } from '@/utils/format';
 import { getConfidenceColorClass } from '@/lib/confidence';
 import { shouldShowApiErrorToast, getApiErrorMessage } from '@/lib/apiResponse';
 import { isValidVin } from '@/utils/validators';
@@ -473,7 +473,11 @@ const VehicleRecordsPage: React.FC = () => {
       id: 'vehicleType',
       header: 'Vehicle Type',
       accessorKey: 'vehicleType',
-      cell: ({ value }) => <span className="text-gray-600 font-medium">{value || '—'}</span>,
+      cell: ({ value }) => (
+        <span className="text-gray-600 font-medium">
+          {formatVehicleType(value as string) || '—'}
+        </span>
+      ),
       enableSorting: true,
     },
     {
@@ -1020,7 +1024,7 @@ const VehicleRecordsPage: React.FC = () => {
               <DetailSection
                 title="Vehicle & Plate"
                 rows={[
-                  ['Vehicle Type', dash(viewItem.vehicle_type)],
+                  ['Vehicle Type', dash(formatVehicleType(viewItem.vehicle_type))],
                   ['Vehicle Colour', dash(viewItem.vehicle_color)],
                   ['Vehicle Brand', dash(viewItem.vehicle_brand)],
                   ['Plate Colour', dash(viewItem.plate_color)],

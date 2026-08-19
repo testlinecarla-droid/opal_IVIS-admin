@@ -4,6 +4,7 @@ import { ArrowRight, Trash2, UserPen } from 'lucide-react';
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { formatVehicleType } from '@/utils/format';
 
 import type { ColumnDef } from '@/types/ui.interfaces';
 import type { AppointmentListRow } from '@/features/appointments/types';
@@ -44,7 +45,9 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
     {
       header: 'Vehicle Type',
       accessorKey: 'vehicleType',
-      cell: ({ value }) => <span className="text-gray-500">{value}</span>,
+      cell: ({ value }) => (
+        <span className="text-gray-500">{formatVehicleType(value as string) || '—'}</span>
+      ),
       enableSorting: false,
     },
     {

@@ -1,4 +1,5 @@
 import type { ApiTransactionCustomer } from '@/types/customer-transaction.interface';
+import { formatVehicleType } from '@/utils/format';
 import type { CustomerListItem } from './types';
 
 export function toCustomerListItem(row: ApiTransactionCustomer): CustomerListItem {
@@ -10,7 +11,7 @@ export function toCustomerListItem(row: ApiTransactionCustomer): CustomerListIte
     idNumber: row.id_number ?? '—',
     plate: vr?.plate_number ?? row.plate_number ?? '—',
     chassis: vr?.chassis_no ?? row.chassis_no ?? '—',
-    vehicle: vr?.vehicle_type ?? '—',
+    vehicle: formatVehicleType(vr?.vehicle_type) || '—',
     raw: row,
   };
 }

@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { RefreshCw, TriangleAlert } from 'lucide-react';
+import { Info, RefreshCw, TriangleAlert } from 'lucide-react';
+import { cn } from '@/utils/cn';
 import { getApiErrorMessage, shouldShowApiErrorToast } from '@/lib/apiResponse';
 import { DataTable } from '@/components/ui/DataTable';
 import { SideDrawer } from '@/components/ui/SideDrawer';
@@ -14,6 +15,34 @@ import { useOnlineAppointments } from '../hooks/useOnlineAppointments';
 import { toStatusLabel } from '../mappers';
 import type { OnlineAppointmentListItem } from '../types';
 import { OnlineAppointmentDetail } from './OnlineAppointmentDetail';
+
+/**
+ * One-line status strip above the table.
+ *
+ * Deliberately a single row rather than the stacked banner blocks this page
+ * used to carry: the message explains why the list is empty, which takes one
+ * sentence, and anything taller pushes the data off the screen.
+ */
+const StatusStrip: React.FC<{ tone: 'warn' | 'muted'; message: string }> = ({
+  tone,
+  message,
+}) => (
+  <div
+    className={cn(
+      'mb-3 flex items-center gap-2 rounded-lg border px-3 py-2 text-[13px]',
+      tone === 'warn'
+        ? 'border-amber-200 bg-amber-50 text-amber-800'
+        : 'border-neutral-200 bg-neutral-50 text-slate-600',
+    )}
+  >
+    {tone === 'warn' ? (
+      <TriangleAlert size={14} className="shrink-0" />
+    ) : (
+      <Info size={14} className="shrink-0" />
+    )}
+    <span>{message}</span>
+  </div>
+);
 
 const OnlineAppointmentsPage: React.FC = () => {
   const online = useOnlineAppointments();
@@ -141,35 +170,17 @@ const OnlineAppointmentsPage: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col relative">
-      {online.isUnlinked && (
-        <div className="mb-4 flex items-start gap-3 rounded-[10px] border border-amber-200 bg-amber-50 p-4">
-          <TriangleAlert size={18} className="mt-0.5 shrink-0 text-amber-600" />
-          <div className="text-[13px]">
-            <p className="font-medium text-amber-900">
-              This centre is not linked to an appointment branch yet
-            </p>
-            <p className="mt-0.5 text-amber-700">
-              Online bookings cannot be read until a branch is selected for it.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {!online.isUnlinked && (online.branchStatus?.drift?.length ?? 0) > 0 && (
-        <div className="mb-4 flex items-start gap-3 rounded-[10px] border border-amber-200 bg-amber-50 p-4">
-          <TriangleAlert size={18} className="mt-0.5 shrink-0 text-amber-600" />
-          <div className="text-[13px]">
-            <p className="font-medium text-amber-900">
-              Lane mapping needs attention
-            </p>
-            <ul className="mt-1 list-inside list-disc text-amber-700">
-              {online.branchStatus?.drift.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
+      {!online.centreId ? (
+        <StatusStrip
+          tone="muted"
+          message="Select a centre to load its online appointments."
+        />
+      ) : online.isUnlinked ? (
+        <StatusStrip
+          tone="warn"
+          message="This centre is not mapped to a branch, so there are no online appointments to show."
+        />
+      ) : null}
 
       <DataTable
         data={online.items}

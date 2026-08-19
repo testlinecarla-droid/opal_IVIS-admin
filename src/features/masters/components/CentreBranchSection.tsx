@@ -58,16 +58,21 @@ export const CentreBranchSection: React.FC<CentreBranchSectionProps> = ({
   const branches = branchesQuery.data ?? [];
   const selected = branches.find((b) => b.branch_code === value);
 
-  // Every branch the provider returns is offered. One already held by another
-  // centre is annotated rather than hidden — re-assigning is allowed, and the
-  // label makes it a visible decision instead of a silent one.
+  // A branch belongs to one centre only, so one already held elsewhere is not
+  // offered — the API refuses it anyway, and listing it would only turn into a
+  // conflict on save. The current link stays in the list even if the server
+  // reports it as taken, so the field can still render its own value.
+  const selectableBranches = branches.filter(
+    (b) => b.selectable || b.branch_code === value,
+  );
+  const takenBranches = branches.filter(
+    (b) => !b.selectable && b.branch_code !== value,
+  );
+
   const options = [
     { label: 'Not linked', value: '' },
-    ...branches.map((b) => ({
-      label:
-        b.taken_by_centre_code && b.branch_code !== value
-          ? `${b.branch_code} — ${b.name} (currently ${b.taken_by_centre_code})`
-          : `${b.branch_code} — ${b.name}`,
+    ...selectableBranches.map((b) => ({
+      label: `${b.branch_code} — ${b.name}`,
       value: b.branch_code,
     })),
   ];
@@ -105,6 +110,18 @@ export const CentreBranchSection: React.FC<CentreBranchSectionProps> = ({
         centre&apos;s lines when saved.
         {!isSuperAdmin && ' Only a Super Admin can change it.'}
       </p>
+
+      {/* Named rather than silently omitted: without this the operator only
+          sees a branch missing from the list and cannot tell why. */}
+      {isSuperAdmin && !readOnly && takenBranches.length > 0 && (
+        <p className="text-[12px] text-gray-400">
+          Not listed, already mapped to another centre:{' '}
+          {takenBranches
+            .map((b) => `${b.branch_code} (${b.taken_by_centre_code})`)
+            .join(', ')}
+          . Unlink it there first to move it.
+        </p>
+      )}
 
       {branchesQuery.isError && (
         <p className="text-[12px] text-red-600">

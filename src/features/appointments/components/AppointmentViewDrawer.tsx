@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { SideDrawer } from '@/components/ui/SideDrawer';
-import { formatDateTime } from '@/utils/format';
+import { formatDateTime, formatVehicleType } from '@/utils/format';
 import type { ApiAppointment } from '@/types/appointment.interface';
 import {
   isCustomerFieldMissing,
@@ -106,7 +106,7 @@ export const AppointmentViewDrawer: React.FC<AppointmentViewDrawerProps> = ({
           <Row label="Mulkiya Id" value={customer?.mulkiya_id} warn={miss('mulkiya_id')} />
           <Row label="Plate Number" value={plate} />
           <Row label="Plate Colour" value={a.anprCapture?.plate_color} />
-          <Row label="Vehicle Type" value={a.vehicleRecord?.vehicle_type ?? a.anprCapture?.vehicle_type} />
+          <Row label="Vehicle Type" value={formatVehicleType(a.vehicleRecord?.vehicle_type ?? a.anprCapture?.vehicle_type)} />
           <Row label="Chassis / VIN No" value={a.vehicleRecord?.chassis_no ?? a.customer?.chassis_no} />
           <Row label="Centre" value={a.centre?.centre_name} />
           <Row label="Line" value={a.line?.name} />

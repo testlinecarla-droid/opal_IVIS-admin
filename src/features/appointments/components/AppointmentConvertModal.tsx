@@ -17,7 +17,7 @@ import { useMasterLookups } from '@/hooks/useMasterLookups';
 import { MasterLookupKey } from '@/enum/common.enum';
 import { queryKeys } from '@/lib/queryKeys';
 import { appointmentService as appointmentsApi } from '@/features/appointments/api/appointments.api';
-import { formatEnumLabel } from '@/utils/format';
+import { formatEnumLabel, formatVehicleType } from '@/utils/format';
 import { isValidMulkiyaId } from '@/utils/validators';
 
 interface AppointmentConvertModalProps {
@@ -593,7 +593,7 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                       Type
                     </p>
                     <p className="mt-0.5 text-[15px] font-medium text-slate-800">
-                      {row.raw.vehicleRecord?.vehicle_type || '—'}
+                      {formatVehicleType(row.raw.vehicleRecord?.vehicle_type) || '—'}
                     </p>
                   </div>
                   <div className="px-4 py-3">
