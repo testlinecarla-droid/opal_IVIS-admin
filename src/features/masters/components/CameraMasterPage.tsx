@@ -1,5 +1,5 @@
 import { toast } from 'sonner';
-import { formatDateOnly } from '@/utils/format';
+import { formatDateOnly, formatDateTime } from '@/utils/format';
 import { Pencil, Trash2, UserX } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 
@@ -544,7 +544,36 @@ const CameraMasterPage: React.FC = () => {
         id: 'status',
         header: 'Status',
         accessorKey: 'status',
-        cell: ({ value }) => <StatusBadge status={value} />,
+        /*
+         * Reachability, not the record flag.
+         *
+         * Every row read "Active" because that is the master's enabled/disabled
+         * field, which an operator sets once and never looks at again. The
+         * question this column is actually asked is whether the camera is
+         * answering right now — the health checker already writes `is_online`
+         * on a schedule, so surface that instead.
+         *
+         * A disabled camera still shows Inactive: it is not offline, it is
+         * switched off, and the health checker does not poll it at all.
+         */
+        cell: ({ row }) => (
+          <div className="flex flex-col gap-0.5">
+            <StatusBadge
+              status={
+                row.status === 'Inactive'
+                  ? 'Inactive'
+                  : row.is_online
+                    ? 'Online'
+                    : 'Offline'
+              }
+            />
+            {row.status !== 'Inactive' && row.last_health_check && (
+              <span className="text-[11px] text-gray-400">
+                Checked {formatDateTime(row.last_health_check)}
+              </span>
+            )}
+          </div>
+        ),
         enableSorting: true,
       },
       {

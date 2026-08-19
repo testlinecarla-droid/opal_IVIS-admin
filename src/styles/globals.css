@@ -226,6 +226,28 @@ textarea::placeholder {
   }
 }
 
+/* The four block animations MUST be applied from CSS, not from an inline
+ * style in the component.
+ *
+ * Production minification strips any @keyframes whose name never appears in a
+ * CSS `animation` declaration. Driving these from `style={{ animation: ... }}`
+ * in JS left the names unreferenced as far as the minifier could see, so all
+ * four rules were removed from the built stylesheet — the blocks then stacked
+ * motionless at translate(0,0) and rendered as a single static cube. Dev never
+ * showed it because dev does not minify. */
+.ivis-tetromino-1 {
+  animation: ivis-tetromino1 1.5s ease-out infinite;
+}
+.ivis-tetromino-2 {
+  animation: ivis-tetromino2 1.5s ease-out infinite;
+}
+.ivis-tetromino-3 {
+  animation: ivis-tetromino3 1.5s ease-out infinite;
+}
+.ivis-tetromino-4 {
+  animation: ivis-tetromino4 1.5s ease-out infinite;
+}
+
 /* Respect a reduced-motion preference: the blocks hold their starting
  * positions and the modal's text carries the "still working" signal. */
 @media (prefers-reduced-motion: reduce) {

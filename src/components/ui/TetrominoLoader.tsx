@@ -14,7 +14,20 @@ import React from 'react';
 const BLOCK_IMAGE =
   "url('data:image/svg+xml;utf-8,%3Csvg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 612 684\"%3E%3Cpath fill=\"%23010101\" d=\"M305.7 0L0 170.9v342.3L305.7 684 612 513.2V170.9L305.7 0z\"/%3E%3Cpath fill=\"%23fff\" d=\"M305.7 80.1l-233.6 131 233.6 131 234.2-131-234.2-131\"/%3E%3C/svg%3E')";
 
-const SPEED = '1.5s';
+/**
+ * Static class names, not `ivis-tetromino-${n}`.
+ *
+ * Written out in full so the literal strings exist in the source for any tool
+ * that scans it, and so the link between component and stylesheet is
+ * greppable. The animations themselves live in globals.css — see the comment
+ * there for why they cannot be inline styles.
+ */
+const ANIMATION_CLASS = [
+  'ivis-tetromino-1',
+  'ivis-tetromino-2',
+  'ivis-tetromino-3',
+  'ivis-tetromino-4',
+] as const;
 
 const BLOCK_W = 90;
 const BLOCK_H = 112;
@@ -76,10 +89,10 @@ export const TetrominoLoader: React.FC<{ className?: string }> = ({
       }}
     >
       <div style={{ position: 'absolute', top: TOP_OVERSHOOT, left: 0 }}>
-        {[1, 2, 3, 4].map((n) => (
+        {ANIMATION_CLASS.map((animationClass, i) => (
           <div
-            key={n}
-            className="ivis-tetromino"
+            key={animationClass}
+            className={`ivis-tetromino ${animationClass}`}
             style={{
               width: BLOCK_W,
               height: BLOCK_H,
@@ -95,9 +108,8 @@ export const TetrominoLoader: React.FC<{ className?: string }> = ({
               // makes one block render at exactly BLOCK_W.
               backgroundSize: `${BLOCK_W}px auto`,
               transition: 'all ease .3s',
-              animation: `ivis-tetromino${n} ${SPEED} ease-out infinite`,
               // Straight from the source: box3 passes in front mid-tumble.
-              ...(n === 3 ? { zIndex: 2 } : {}),
+              ...(i === 2 ? { zIndex: 2 } : {}),
             }}
           />
         ))}

@@ -65,6 +65,18 @@ const STATUS_CONFIG: Record<string, { ping: string; dot: string; text: string }>
     dot: 'bg-rose-500',
     text: 'text-neutral-700',
   },
+  // Device reachability, distinct from a record's Active/Inactive flag: a
+  // camera can be Active in the master and still unreachable on the network.
+  Online: {
+    ping: 'bg-emerald-400',
+    dot: 'bg-emerald-500',
+    text: 'text-neutral-700',
+  },
+  Offline: {
+    ping: 'bg-rose-400',
+    dot: 'bg-rose-500',
+    text: 'text-neutral-700',
+  },
   Cancelled: {
     ping: 'bg-rose-400',
     dot: 'bg-rose-500',
