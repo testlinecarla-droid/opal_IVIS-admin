@@ -62,8 +62,6 @@ const ConfigurationPage: React.FC = () => {
         const cfg = await configurationService.getByCentre(selectedCenterId);
         setConfigForm({
           sync_mode: cfg.sync_mode ?? 'Manual',
-          sync_time_morning: cfg.sync_time_morning ?? '',
-          sync_time_evening: cfg.sync_time_evening ?? '',
           redo_test_enabled: cfg.redo_test_enabled ?? true,
           auto_close: cfg.auto_close ?? false,
           auto_close_time: cfg.auto_close_time ?? '',
@@ -96,8 +94,6 @@ const ConfigurationPage: React.FC = () => {
       await configurationService.upsert({
         centre_id: selectedCenterId,
         sync_mode: next.sync_mode,
-        sync_time_morning: next.sync_time_morning.trim() || undefined,
-        sync_time_evening: next.sync_time_evening.trim() || undefined,
         redo_test_enabled: next.redo_test_enabled,
         auto_close: next.auto_close,
         auto_close_time: next.auto_close_time.trim() || undefined,
@@ -257,45 +253,20 @@ const ConfigurationPage: React.FC = () => {
             <span className="text-[13.5px] font-semibold text-slate-700">Automatic Sync Mode</span>
           </label>
 
-          {/* Only meaningful while Automatic is on — in Manual mode the centre
-              syncs from the Sync Log page's button and no schedule applies.
-              Mirrors how Auto-Close reveals its own time below. */}
+          {/* The schedule is fixed, not chosen. Both slots sit outside working
+              hours on purpose — a run competes with the inspection lanes for
+              the same database — so leaving the times editable only offered the
+              operator a way to move the load INTO the working day. Stated here
+              rather than hidden so the toggle still says what it will do. */}
           {configForm.sync_mode === 'Automatic' && (
-            <>
-              <div className="flex items-center gap-3">
-                <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-400">
-                  Sync Time (Morning)
-                </span>
-                <TimePicker12h
-                  value={configForm.sync_time_morning}
-                  onChange={(v) =>
-                    updateConfigAndSave(
-                      'sync_time_morning',
-                      v,
-                      'Morning sync time updated',
-                    )
-                  }
-                  disabled={savingConfig}
-                />
-              </div>
-
-              <div className="flex items-center gap-3">
-                <span className="text-[12px] font-semibold uppercase tracking-wider text-slate-400">
-                  Sync Time (Evening)
-                </span>
-                <TimePicker12h
-                  value={configForm.sync_time_evening}
-                  onChange={(v) =>
-                    updateConfigAndSave(
-                      'sync_time_evening',
-                      v,
-                      'Evening sync time updated',
-                    )
-                  }
-                  disabled={savingConfig}
-                />
-              </div>
-            </>
+            <span className="text-[12.5px] text-slate-500">
+              Pushes this centre&apos;s data to central at{' '}
+              <span className="font-semibold text-slate-700">5:30 AM</span> and{' '}
+              <span className="font-semibold text-slate-700">10:30 PM</span>{' '}
+              Oman time. Master data is never pulled automatically — use{' '}
+              <span className="font-semibold text-slate-700">Sync Masters</span>{' '}
+              on the Sync Log page.
+            </span>
           )}
 
           <label className="flex items-center gap-3 cursor-pointer select-none">
