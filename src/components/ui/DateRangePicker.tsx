@@ -15,6 +15,12 @@ export interface DateRangePickerProps {
   /** Shown as a Clear affordance when the range differs from this. */
   defaultFrom?: string;
   defaultTo?: string;
+  /**
+   * Button text when no range is selected. Lets a caller whose backend has its
+   * own default say what the unfiltered view actually shows ("Today") rather
+   * than implying nothing is loaded.
+   */
+  placeholder?: string;
   /** Upper bound on the span, in days. Beyond it the end date snaps back. */
   maxDays?: number;
   numberOfMonths?: number;
@@ -54,6 +60,7 @@ export function DateRangePicker({
   onChange,
   defaultFrom,
   defaultTo,
+  placeholder = 'Pick a date',
   maxDays,
   numberOfMonths = 2,
   className,
@@ -111,10 +118,10 @@ export function DateRangePicker({
   const label = React.useMemo(() => {
     const start = fromIso(from);
     const end = fromIso(to);
-    if (!start) return 'Pick a date';
+    if (!start) return placeholder;
     if (!end || toIso(start) === toIso(end)) return format(start, 'LLL dd, y');
     return `${format(start, 'LLL dd')} – ${format(end, 'LLL dd, y')}`;
-  }, [from, to]);
+  }, [from, to, placeholder]);
 
   const isDefault =
     defaultFrom !== undefined &&

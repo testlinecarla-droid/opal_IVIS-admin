@@ -56,6 +56,18 @@ export const jobService = {
     return unwrapData(response);
   },
 
+  /** Provider state for a page of jobs. Jobs with nothing queued are absent. */
+  getProviderEvents: async (
+    jobIds: string[],
+  ): Promise<ApiJobProviderEvent[]> => {
+    if (!jobIds.length) return [];
+    const response = await axiosInstance.get<ApiEnvelope<ApiJobProviderEvent[]>>(
+      ENDPOINTS.JOBS.PROVIDER_EVENTS,
+      { params: { jobIds: jobIds.join(',') } },
+    );
+    return unwrapData(response);
+  },
+
   /** null when nothing was ever queued for the provider — see ApiJobProviderEvent. */
   getProviderEvent: async (id: string): Promise<ApiJobProviderEvent | null> => {
     const response = await axiosInstance.get<ApiEnvelope<ApiJobProviderEvent | null>>(

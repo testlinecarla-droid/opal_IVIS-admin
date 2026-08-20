@@ -17,12 +17,15 @@ const CENTER_LOOKUP = [MasterLookupKey.Center] as const;
 const PAGE_SIZE = 10;
 
 /**
- * How far back the default view reaches. This screen is a record of every
- * booking ingested, not a live worklist, so defaulting to today alone hid
- * everything the moment the date rolled over — yesterday's bookings are still
- * the ones an operator is most likely looking for.
+ * No date is sent until the operator picks one.
+ *
+ * The screen opens on the current day, and the backend already defaults to
+ * today when the range is absent — so sending a computed default range would
+ * only be this client restating a decision the server owns, and would bake a
+ * browser-derived date into every request. An empty string here means "no
+ * filter", which is also what the Clear affordance returns to.
  */
-const DEFAULT_HISTORY_DAYS = 30;
+const NO_DATE_FILTER = '';
 
 /** YYYY-MM-DD in Oman local time, `offset` days from today. */
 function omanDate(offset = 0): string {
@@ -57,14 +60,14 @@ export function useOnlineAppointments() {
 
   const { centres } = useMasterLookups({ include: CENTER_LOOKUP });
   const [centreId, setCentreId] = useState<string>('');
-  // Defaults to the last 30 days through the end of the ingest window, so the
-  // screen opens on real history rather than an empty today. Served from the
-  // local mirror, so the span costs one query regardless of its length.
+  // Unfiltered on open — see NO_DATE_FILTER. The backend resolves an absent
+  // range to today, so the first paint is the current day's bookings without
+  // this client having to ask for them by date.
   const today = omanDate();
-  const defaultFrom = omanDate(-DEFAULT_HISTORY_DAYS);
-  const defaultTo = omanDate(7);
-  const [dateFrom, setDateFrom] = useState<string>(defaultFrom);
-  const [dateTo, setDateTo] = useState<string>(defaultTo);
+  const defaultFrom = NO_DATE_FILTER;
+  const defaultTo = NO_DATE_FILTER;
+  const [dateFrom, setDateFrom] = useState<string>(NO_DATE_FILTER);
+  const [dateTo, setDateTo] = useState<string>(NO_DATE_FILTER);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
@@ -109,8 +112,12 @@ export function useOnlineAppointments() {
     }),
     queryFn: () =>
       onlineAppointmentService.getByCentre(centreId, {
-        date_from: dateFrom,
-        date_to: dateTo,
+        // Omitted entirely when unfiltered rather than sent empty: the backend
+        // distinguishes "no range given" (→ today) from a range, and axios
+        // drops undefined params, so the query string carries no date at all
+        // until the operator picks one.
+        ...(dateFrom ? { date_from: dateFrom } : {}),
+        ...(dateTo ? { date_to: dateTo } : {}),
         search: debouncedSearch.trim() || undefined,
         page,
         limit: PAGE_SIZE,

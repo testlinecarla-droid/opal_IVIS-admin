@@ -601,7 +601,16 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                       Make / model
                     </p>
                     <p className="mt-0.5 text-[15px] font-medium text-slate-800">
-                      {[row.raw.vehicleRecord?.make, row.raw.vehicleRecord?.model]
+                      {/* ROP first — it is the government record and the origin
+                          of make/model. The vehicle record is a local mirror
+                          that can predate the ROP fetch, so it is the fallback
+                          rather than the source. */}
+                      {[
+                        row.raw.ropVerification?.vehicle_make ??
+                          row.raw.vehicleRecord?.vehicle_make,
+                        row.raw.ropVerification?.vehicle_model ??
+                          row.raw.vehicleRecord?.vehicle_model,
+                      ]
                         .filter(Boolean)
                         .join(' ') || '—'}
                     </p>

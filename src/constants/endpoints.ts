@@ -138,6 +138,7 @@ export const ENDPOINTS = {
     REDO: (id: string) => `/jobs/${id}/redo`,
     IN_FILE: (id: string) => `/jobs/${id}/in-file`,
     OUT_FILE: (id: string) => `/jobs/${id}/out-file`,
+    PROVIDER_EVENTS: '/jobs/provider-events',
     PROVIDER_EVENT: (id: string) => `/jobs/${id}/provider-event`,
     PROVIDER_EVENT_RETRY: (id: string) => `/jobs/${id}/provider-event/retry`,
   },

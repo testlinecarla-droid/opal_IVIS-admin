@@ -13,6 +13,11 @@ import type { ApiCharge } from '@/types/charge.interface';
 import type { ApiLine } from '@/types/line.interface';
 import type { ApiJobProviderEvent, JobPricing } from '@/types/job.interface';
 import { toJobDetailView } from '../mappers';
+import {
+  describeProviderFiling,
+  isProviderFilingMissing,
+  isProviderFilingOutstanding,
+} from '../providerEvent';
 import type { JobDetailView } from '../types';
 import { queryKeys } from '@/lib/queryKeys';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
@@ -101,14 +106,19 @@ const JobDetailPage: React.FC = () => {
   }, [loadProviderEvent, submitted]);
 
   /**
-   * True while the provider has not confirmed the result.
+   * True while the result still needs pushing to the provider.
    *
-   * `Processed` is the only settled success; everything else — queued, sent
-   * but unconfirmed, rejected, abandoned — means the inspection is not yet
-   * filed and the operator may want to push it.
+   * Shared with the job list so the two screens cannot disagree — see
+   * isProviderFilingOutstanding for why Accepted counts as settled.
    */
-  const providerPending =
-    providerEvent !== null && providerEvent.delivery_status !== 'Processed';
+  const providerPending = isProviderFilingOutstanding(providerEvent);
+
+  /**
+   * The other half of the same question: nothing was ever queued for a job that
+   * holds a booking. Nothing to retry here — it needs the centre mapped — so it
+   * gets its own bar without the push button.
+   */
+  const providerNeverFiled = isProviderFilingMissing(job?.raw, providerEvent);
 
   const retryProviderPush = async () => {
     if (!id) return;
@@ -1589,8 +1599,9 @@ const JobDetailPage: React.FC = () => {
                       className="text-[11.5px] text-gray-500 max-w-md truncate"
                       title={providerEvent?.last_error ?? undefined}
                     >
-                      {providerEvent?.last_error ??
-                        'Waiting for the provider to confirm.'}
+                      {providerEvent
+                        ? describeProviderFiling(providerEvent)
+                        : ''}
                       {providerEvent?.next_attempt_at
                         ? ` · Retrying ${formatDateTime(providerEvent.next_attempt_at)}`
                         : ''}
@@ -1603,6 +1614,24 @@ const JobDetailPage: React.FC = () => {
                   >
                     {retryingProvider ? 'Sending…' : 'Push to provider'}
                   </button>
+                </div>
+              )}
+
+              {/* Booking present, event never queued. Deliberately has no push
+                  button: there is no event to re-send, and the submit path will
+                  keep skipping until the centre is mapped to a branch. */}
+              {providerNeverFiled && (
+                <div className="flex items-center gap-3 mr-auto ml-3">
+                  <div className="flex flex-col text-left">
+                    <span className="text-[12.5px] font-semibold text-amber-700">
+                      Result was not filed with the appointment provider
+                    </span>
+                    <span className="text-[11.5px] text-gray-500 max-w-md">
+                      This job holds a provider booking, but no result was
+                      queued. Check that its centre is mapped to a provider
+                      branch, then submit again.
+                    </span>
+                  </div>
                 </div>
               )}
 

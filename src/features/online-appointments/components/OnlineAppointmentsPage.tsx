@@ -212,12 +212,16 @@ const OnlineAppointmentsPage: React.FC = () => {
                 />
               </div>
             )}
+            {/* No range selected means no date is sent at all and the backend
+                serves the current day — so the button reads "Today" rather than
+                "Pick a date", which would suggest nothing is loaded. */}
             <DateRangePicker
               from={online.dateFrom}
               to={online.dateTo}
               onChange={online.setDateRange}
               defaultFrom={online.defaultFrom}
               defaultTo={online.defaultTo}
+              placeholder="Today"
               disabled={!online.centreId}
             />
             <button

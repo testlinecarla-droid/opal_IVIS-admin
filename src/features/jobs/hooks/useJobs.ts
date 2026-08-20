@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { jobService } from '@/features/jobs/api/jobs.api';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -47,9 +47,19 @@ export function useJobs(activeTab: JobTabFilter) {
     setPage(1);
   }, [debouncedSearch, activeTab]);
 
-  const items = allItems.filter((j) => j.status === activeTab);
+  // Memoized so the returned `items` array keeps a stable reference when
+  // allItems/activeTab/page haven't changed — otherwise every render hands
+  // consumers a brand-new array, which breaks useMemo/useCallback/useEffect
+  // dependency chains built on top of it (infinite update loops).
+  const items = useMemo(
+    () => allItems.filter((j) => j.status === activeTab),
+    [allItems, activeTab],
+  );
   const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-  const paginatedItems = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const paginatedItems = useMemo(
+    () => items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [items, page],
+  );
 
   const loadDetail = async (id: string) => {
     setDetailLoading(true);

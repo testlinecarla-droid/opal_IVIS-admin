@@ -62,6 +62,10 @@ export interface ApiAppointment {
   ropVerification?: {
     id: string;
     fetch_status?: 'Pending' | 'Fetched' | 'Failed';
+    /* ROP is where make/model originate — neither the ANPR capture nor the
+       walk-in form carries them, so this is the authoritative pair. */
+    vehicle_make?: string | null;
+    vehicle_model?: string | null;
   } | null;
 
   vehicleRecord?: {
@@ -69,8 +73,11 @@ export interface ApiAppointment {
     plate_number?: string;
     chassis_no?: string;
     vehicle_type?: string;
-    make?: string;
-    model?: string;
+    /* Named to match what is actually on the wire. These were declared as
+       `make`/`model`, which type-checked everywhere and silently read
+       undefined, because the API never sends keys by those names. */
+    vehicle_make?: string | null;
+    vehicle_model?: string | null;
     vehicleMaster?: { id: string; vehicle_type?: string; charge_category_id?: string };
   };
 }

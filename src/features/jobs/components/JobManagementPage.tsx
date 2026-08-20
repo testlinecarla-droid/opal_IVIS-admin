@@ -1,12 +1,17 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { RefreshCw, TriangleAlert } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { ROUTES } from '@/constants/routes';
 
 import { useJobs } from '../hooks/useJobs';
+import { jobService } from '../api/jobs.api';
+import { getApiErrorMessage } from '@/lib/apiResponse';
+import { formatDateTime } from '@/utils/format';
+import type { ApiJobProviderEvent } from '@/types/job.interface';
 import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookups';
 
 import { DataTable } from '@/components/ui/DataTable';
@@ -15,6 +20,10 @@ import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 
 import { cn } from '@/utils/cn';
 import type { JobTabFilter, JobListItem } from '../types';
+import {
+  describeProviderFiling,
+  isProviderFilingOutstanding,
+} from '../providerEvent';
 import {
   AuditLogToolbarButton,
   EntityAuditLogView,
@@ -220,7 +229,76 @@ const JobManagementPage: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<JobListItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const confirmDeleteJob = async () => {
+/**
+   * Provider delivery state for the rows currently on screen, keyed by job.
+   *
+   * Fetched in one batched call per page rather than per row — the Actions
+   * column needs it for every visible job, and a request each would be ten
+   * round trips on every render.
+   */
+  const [providerEvents, setProviderEvents] = useState<
+    Record<string, ApiJobProviderEvent>
+  >({});
+  const [retryingJobId, setRetryingJobId] = useState<string | null>(null);
+
+  // Keyed off a joined string rather than the raw array: `jobsApi.items` can
+  // still hand back a structurally-identical-but-new array reference on some
+  // renders (e.g. from an upstream source that isn't reference-stable), and
+  // deriving visibleJobIds straight from that would recreate it — and every
+  // hook built on top of it — every render. The string collapses that to a
+  // primitive so useMemo/useCallback below only change identity when the
+  // actual set of visible job ids changes.
+  const visibleJobIdsKey = useMemo(
+    () => (jobsApi.items || []).map((j) => j.id).join(','),
+    [jobsApi.items],
+  );
+  const visibleJobIds = useMemo(
+    () => (visibleJobIdsKey ? visibleJobIdsKey.split(',') : []),
+    [visibleJobIdsKey],
+  );
+
+  const loadProviderEvents = useCallback(async () => {
+    if (!visibleJobIds.length) {
+      // Functional update: bails out (no re-render) when providerEvents is
+      // already empty, instead of always committing a fresh {} literal —
+      // {} !== {} would otherwise force a re-render on every call even when
+      // nothing actually changed, which is what fed the update loop.
+      setProviderEvents((prev) => (Object.keys(prev).length ? {} : prev));
+      return;
+    }
+    try {
+      const rows = await jobService.getProviderEvents(visibleJobIds);
+      setProviderEvents(
+        Object.fromEntries(
+          rows.filter((r) => r.job_id).map((r) => [String(r.job_id), r]),
+        ),
+      );
+    } catch {
+      // Advisory only — the list must still render without it.
+      setProviderEvents((prev) => (Object.keys(prev).length ? {} : prev));
+    }
+  }, [visibleJobIds]);
+
+  useEffect(() => {
+    void loadProviderEvents();
+  }, [loadProviderEvents]);
+
+  const retryProviderPush = async (jobId: string) => {
+    setRetryingJobId(jobId);
+    try {
+      await jobService.retryProviderEvent(jobId);
+      toast.success('Result re-queued for the appointment provider');
+      await loadProviderEvents();
+    } catch (err) {
+      toast.error(
+        getApiErrorMessage(err, 'Failed to re-send the result to the provider'),
+      );
+    } finally {
+      setRetryingJobId(null);
+    }
+  };
+
+    const confirmDeleteJob = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
@@ -297,11 +375,47 @@ const JobManagementPage: React.FC = () => {
       id: 'action',
       enableSorting: false,
       enableHiding: false,
-      cell: ({ row }) => (
+      cell: ({ row }) => {
+        const event = providerEvents[row.id];
+        // Shared with the job detail screen so the two cannot disagree about
+        // when a result still needs pushing — see isProviderFilingOutstanding.
+        const notFiled = isProviderFilingOutstanding(event);
+        const detail = event ? describeProviderFiling(event) : '';
+        const retryAt = event?.next_attempt_at
+          ? ` Retrying ${formatDateTime(event.next_attempt_at)}.`
+          : '';
+
+        return (
         <div
           className="flex items-center justify-start gap-3"
           onClick={(e) => e.stopPropagation()}
         >
+          {notFiled && (
+            <>
+              {/* Warning marker and the retry share one tooltip: the icon says
+                  something is wrong, the button is what to do about it. */}
+              <span
+                title={`${detail}${retryAt}`}
+                className="text-amber-500 cursor-help"
+                aria-label="Not filed with the appointment provider"
+              >
+                <TriangleAlert className="w-4 h-4" />
+              </span>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void retryProviderPush(row.id);
+                }}
+                disabled={retryingJobId === row.id}
+                title={`Push to the appointment provider now. ${detail}${retryAt}`}
+                className="text-amber-600 hover:text-amber-800 transition-colors p-1.5 rounded-md hover:bg-amber-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <RefreshCw
+                  className={`w-4 h-4 ${retryingJobId === row.id ? 'animate-spin' : ''}`}
+                />
+              </button>
+            </>
+          )}
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -325,7 +439,8 @@ const JobManagementPage: React.FC = () => {
             </svg>
           </button>
         </div>
-      ),
+        );
+      },
     },
   ];
 

@@ -39,7 +39,18 @@ export interface ApiJob {
   updated_at?: string;
   /** Calculated payment (from configured charges, filtered by vehicle type) — included on create/get responses. */
   pricing?: JobPricing | null;
-  appointment?: { id: string; booking_type?: string; payment_mode?: string };
+  appointment?: {
+    id: string;
+    booking_type?: string;
+    payment_mode?: string;
+    /**
+     * The provider's booking number. Present only for bookings that came from
+     * the appointment provider — a walk-in or a locally-created appointment has
+     * none. Its presence is what makes a missing provider event a fault rather
+     * than a normal state, so the job screen reads it directly.
+     */
+    provider_booking_id?: string | null;
+  };
   customer?: {
     id: string;
     owner_name?: string;
@@ -158,6 +169,8 @@ export type ProviderDeliveryStatus =
   | 'Abandoned';
 
 export interface ApiJobProviderEvent {
+  /** Present on the batched list response, so rows can be keyed by job. */
+  job_id?: string | null;
   transaction_id: string;
   event_type: string;
   delivery_status: ProviderDeliveryStatus;
