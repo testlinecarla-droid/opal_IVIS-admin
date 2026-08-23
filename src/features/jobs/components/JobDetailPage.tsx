@@ -114,6 +114,25 @@ const JobDetailPage: React.FC = () => {
   const providerPending = isProviderFilingOutstanding(providerEvent);
 
   /**
+   * Re-read the provider event while it is unsettled.
+   *
+   * Submit ENQUEUES the event; the dispatcher delivers it a second or two
+   * later. Fetching only on mount therefore captured the row at its one
+   * guaranteed-Pending moment and never looked again, so the amber bar stayed
+   * up on jobs that had in fact filed successfully — indefinitely, until
+   * someone reloaded the page. The operator's screen was the last place to
+   * learn the result had landed.
+   *
+   * Polls only while something is outstanding and stops as soon as it settles,
+   * so a quiet job screen makes no requests at all.
+   */
+  useEffect(() => {
+    if (!providerPending) return;
+    const timer = setInterval(() => void loadProviderEvent(), 10_000);
+    return () => clearInterval(timer);
+  }, [providerPending, loadProviderEvent]);
+
+  /**
    * The other half of the same question: nothing was ever queued for a job that
    * holds a booking. Nothing to retry here — it needs the centre mapped — so it
    * gets its own bar without the push button.
@@ -940,11 +959,15 @@ const JobDetailPage: React.FC = () => {
         {currentStep === 4 && (
           <div className="no-print flex items-center gap-3">
             <button
-              onClick={() =>
+              onClick={() => {
+                // Provider filing too — it is rendered on this screen, so a
+                // refresh that left it stale would still show the operator an
+                // out-of-date warning after they pressed the button.
+                void loadProviderEvent();
                 void loadJobDetail(id, { silent: true }).then((success) => {
                   if (success) toast.success('Job details refreshed successfully');
-                })
-              }
+                });
+              }}
               disabled={refreshing}
               className="group flex items-center gap-2 px-4 py-2 bg-white border border-[#d0d5dd] hover:bg-neutral-50 text-[#344054] rounded-lg text-sm font-semibold transition-all shadow-[0_1px_2px_rgba(16,24,40,0.05)] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
