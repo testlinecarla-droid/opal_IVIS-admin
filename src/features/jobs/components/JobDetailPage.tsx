@@ -21,7 +21,7 @@ import {
 import type { JobDetailView } from '../types';
 import { queryKeys } from '@/lib/queryKeys';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
-import { formatDateOnly, formatDateTime, formatVehicleType } from '@/utils/format';
+import { formatDateOnly, formatDateTime, formatEnumLabel, formatVehicleType } from '@/utils/format';
 import { getUser } from '@/utils/storage';
 import { ROUTES } from '@/constants/routes';
 import { JobPaymentForm } from '@/features/jobs/components/JobPaymentForm';
@@ -207,10 +207,11 @@ const JobDetailPage: React.FC = () => {
   };
 
   const [vehicleType, setVehicleType] = useState('');
-  const [selectedChargeId, setSelectedChargeId] = useState('');
   const [selectedCategoryChargeId, setSelectedCategoryChargeId] = useState('');
   const [chargesList, setChargesList] = useState<ApiCharge[]>([]);
   const [pricing, setPricing] = useState<JobPricing | null>(null);
+  /** Set once the operator picks a type/category, so refetches stop re-seeding it. */
+  const [chargeTouched, setChargeTouched] = useState(false);
 
   // Line editing (Job Info card) — centre stays fixed, only the line can change.
   const [isEditingLine, setIsEditingLine] = useState(false);
@@ -333,13 +334,45 @@ const JobDetailPage: React.FC = () => {
     }
   };
 
+  /**
+   * Persists the operator's pricing choice on the job.
+   *
+   * The mapping IS the price — the server derives the payable amount from this
+   * charge and refuses a payment that disagrees — so it has to be saved, not
+   * held in component state where a refetch would drop it and quietly revert
+   * the job to an unpriced vehicle type.
+   */
+  const persistCharge = async (chargeId: string | null): Promise<void> => {
+    if (!id || id.startsWith('dummy-')) return;
+    try {
+      const updated = await jobService.setCharge(id, chargeId);
+      setJob(toJobDetailView(updated));
+      if (updated.pricing) setPricing(updated.pricing);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to save the vehicle type'));
+      // Reload so the dropdown shows what is actually stored rather than a
+      // selection the server rejected.
+      void loadJobDetail(id, { silent: true });
+    }
+  };
+
   const handleVehicleTypeChange = (newType: string) => {
     setVehicleType(newType);
     setSelectedCategoryChargeId('');
+    setChargeTouched(true);
+
+    // A type has many categories; save the first as a provisional choice so the
+    // job is priced immediately, and let the category dropdown refine it.
+    const firstForType = chargesList.find(
+      (c) => (c.vehicle_type || '').toLowerCase() === newType.toLowerCase(),
+    );
+    if (firstForType) void persistCharge(firstForType.id);
   };
 
   const handleVehicleCategoryChange = (chargeId: string) => {
     setSelectedCategoryChargeId(chargeId);
+    setChargeTouched(true);
+    void persistCharge(chargeId);
   };
 
   useEffect(() => {
@@ -355,6 +388,23 @@ const JobDetailPage: React.FC = () => {
 
   useEffect(() => {
     if (!job) return;
+
+    // Never overwrite a choice the operator has made. This effect re-runs on
+    // every job/pricing refetch, and without this guard each refresh reset the
+    // dropdown to the vehicle's own (unpriced) type and brought the "no charge
+    // configured" warning back on a job that had just been mapped.
+    if (chargeTouched) return;
+
+    // A saved mapping is the authoritative choice — prefer the charge the job
+    // is actually stored against over anything derived from the vehicle.
+    const mappedCharge = job.raw?.charge_id
+      ? chargesList.find((c) => c.id === job.raw.charge_id)
+      : undefined;
+    if (mappedCharge) {
+      setVehicleType(mappedCharge.vehicle_type || '');
+      setSelectedCategoryChargeId(mappedCharge.id);
+      return;
+    }
 
     const pricingCategoryId = pricing?.charge_category_id ?? job.raw?.pricing?.charge_category_id;
     const chargeFromPricing = pricingCategoryId
@@ -381,17 +431,12 @@ const JobDetailPage: React.FC = () => {
     } else if (rawVehicleType) {
       setVehicleType(rawVehicleType);
     }
-  }, [job, pricing, chargesList, vehicleTypes]);
+  }, [job, pricing, chargesList, vehicleTypes, chargeTouched]);
 
-  useEffect(() => {
-    if (!selectedChargeId && displayCharges.length > 0) {
-      setSelectedChargeId(displayCharges[0].id);
-    }
-  }, [selectedChargeId, displayCharges]);
-
-  const selectedCharge = useMemo(() => {
-    return displayCharges.find((c: ApiCharge) => c.id === selectedChargeId) || displayCharges[0];
-  }, [selectedChargeId, displayCharges]);
+  // "First charge in the master" was only ever a fallback for the category
+  // label, and defaulting to an unrelated charge is exactly what made an
+  // unpriced job look priced. Nothing selects a charge implicitly any more —
+  // it comes from the operator's type/category choice or from the server.
 
   // Human label for a charge's category (legacy label, else weight/engine range).
   const chargeCategoryLabel = (c?: ApiCharge): string => {
@@ -419,20 +464,28 @@ const JobDetailPage: React.FC = () => {
     return categoryChargesForType[0] ?? null;
   }, [categoryChargesForType, vehicleType, selectedCategoryChargeId]);
 
-  // Invoice category — driven by the Vehicle Category dropdown selection when
-  // present, else falls back to whatever charge is otherwise resolved.
+  /**
+   * Invoice category — only ever the category of the charge this job is
+   * actually priced from.
+   *
+   * A dash when there is none. The category belongs to a charge row, so
+   * without a selected vehicle type that has one there is no category to name:
+   * this previously fell back to the first charge in the master, which printed
+   * a real-looking category ("Below 3 tones – Less than 1500cc") next to an
+   * unpriced vehicle type and 0.000 amounts, describing a charge that had
+   * nothing to do with the job.
+   */
   const vehicleCategoryLabel = useMemo(() => {
     if (activeCharge) {
       return chargeCategoryLabel(activeCharge);
     }
-    const byCategory = pricing?.charge_category_id
-      ? displayCharges.find((c: ApiCharge) => c.charge_category_id === pricing.charge_category_id)
+    // The server resolved a charge even though the local list has not matched
+    // one — trust its id rather than guessing from the type string.
+    const fromPricing = pricing?.charge_id
+      ? displayCharges.find((c: ApiCharge) => c.id === pricing.charge_id)
       : undefined;
-    const byType = displayCharges.find(
-      (c: ApiCharge) => (c.vehicle_type || '').toLowerCase() === (vehicleType || '').toLowerCase(),
-    );
-    return chargeCategoryLabel(byCategory ?? byType ?? selectedCharge);
-  }, [activeCharge, displayCharges, vehicleType, selectedCharge, pricing]);
+    return fromPricing ? chargeCategoryLabel(fromPricing) : '—';
+  }, [activeCharge, displayCharges, pricing]);
 
   // Real pricing from the backend (charges master). Falls back to activeCharge if matching.
   const chargeMissing = activeCharge ? false : (pricing?.charge_missing ?? true);
@@ -440,6 +493,18 @@ const JobDetailPage: React.FC = () => {
   const ropCharges = Number(activeCharge ? activeCharge.rop_charges : (pricing && !pricing.charge_missing ? pricing.rop_charges : 0));
   const vatPercent = Number(activeCharge ? activeCharge.vat_percent : (pricing && !pricing.charge_missing ? pricing.vat_percent : 0));
   const grandTotal = Number(activeCharge ? activeCharge.grand_total : (pricing && !pricing.charge_missing ? pricing.grand_total : 0));
+
+  /**
+   * The vehicle's own type when the job is priced from a mapping instead.
+   *
+   * Taken from the server's resolved pricing rather than compared locally: the
+   * server is what actually decided which charge produced the amount, and a
+   * client-side guess could disagree with the number on screen.
+   */
+  const mappedFromVehicleType =
+    pricing?.mapped_from_vehicle_type ??
+    job?.raw?.pricing?.mapped_from_vehicle_type ??
+    null;
 
   const advanceAmount = pricing ? pricing.advance : 0;
   const nextPaymentId = pricing?.next_payment_id ?? 0;
@@ -464,10 +529,17 @@ const JobDetailPage: React.FC = () => {
     if (!advanceAmount) return [];
     const advVat = (advanceAmount * vatPercent) / (100 + vatPercent);
     const advPaymentType = job?.raw?.appointment?.booking_type || 'Online';
+    // Most of the advance on an online job IS a real payment row on this job
+    // (settled at the provider before arrival), so its own id and date are
+    // shown rather than the "—" and today's date used when the advance comes
+    // only from the external payment API.
+    const settled = job?.raw?.payments?.[0];
     return [
       {
-        paymentId: '—',
-        payDate: todayDisplay,
+        paymentId: settled ? `#${settled.payment_id}` : '—',
+        payDate: settled?.pay_date
+          ? formatDateOnly(settled.pay_date)
+          : todayDisplay,
         paymentType: advPaymentType,
         charges: (advanceAmount - advVat).toFixed(3),
         vat: advVat.toFixed(3),
@@ -475,9 +547,45 @@ const JobDetailPage: React.FC = () => {
       },
     ];
   }, [advanceAmount, vatPercent, todayDisplay, job]);
-  // Payment Info — preview of the payment that will be generated for this job.
-  // Shows the next payment id and, for walk-ins, the charges to be collected.
+  /**
+   * Payment Info — what has actually been settled against this job.
+   *
+   * Real rows win over the pricing preview. An online booking is paid at the
+   * provider before the vehicle ever arrives, so by the time this screen opens
+   * there is a genuine payment with an id, a date and an amount; showing a
+   * computed preview instead reported "No records found" for money that had
+   * already been taken, because the preview collapses to nothing whenever the
+   * Charges master has no row for the centre and vehicle type.
+   *
+   * The preview is kept only for a job with no payment yet — a walk-in before
+   * the operator reaches the Payment step — where it shows what will be
+   * collected.
+   */
   const paymentRows = useMemo<PaymentRow[]>(() => {
+    const settled = job?.raw?.payments ?? [];
+
+    if (settled.length > 0) {
+      return settled.map((payment) => {
+        const total = Number(payment.grand_total ?? 0);
+        // Charges and VAT are not stored on a payment — only the total is (see
+        // the payments entity). For a provider-settled payment there is no
+        // local breakdown to show, so the total is reported as charges and VAT
+        // is left blank rather than invented by back-computing a rate.
+        return {
+          paymentId: `#${payment.payment_id}`,
+          payDate: payment.pay_date ? formatDateOnly(payment.pay_date) : '—',
+          paymentType:
+            payment.paymentType?.name ||
+            formatEnumLabel(payment.provider_payment_method ?? '') ||
+            job?.raw?.appointment?.booking_type ||
+            'Walk-in',
+          charges: total.toFixed(3),
+          vat: '—',
+          grandTotal: total.toFixed(3),
+        };
+      });
+    }
+
     if (chargeMissing || grandTotal <= 0) return [];
     const baseCharges = centerCharges + ropCharges;
     const vatVal = Math.max(0, grandTotal - baseCharges);
@@ -643,16 +751,14 @@ const JobDetailPage: React.FC = () => {
   const handleSaveDetails = async (): Promise<void> => {
     // --- Validate ---
     const errors: Record<string, string> = {};
-    const nameRegex = /^[A-Za-z\s.'-]+$/;
     // Oman phone: exactly 8 digits
     const omanPhoneRegex = /^\d{8}$/;
     // Mulkiya ID: 10 digits + 1 uppercase/lowercase letter
     const mulkiyaRegex = /^\d{10}[A-Za-z]$/;
 
+    // Names are required but otherwise unconstrained — stored as typed.
     if (!tempCustomerName.trim()) {
       errors.customerName = 'Customer name is required.';
-    } else if (!nameRegex.test(tempCustomerName.trim())) {
-      errors.customerName = 'Name must contain letters only (no numbers).';
     }
 
     if (!tempCustomerContact.trim()) {
@@ -663,8 +769,6 @@ const JobDetailPage: React.FC = () => {
 
     if (!tempDriverName.trim()) {
       errors.driverName = 'Driver name is required.';
-    } else if (!nameRegex.test(tempDriverName.trim())) {
-      errors.driverName = 'Name must contain letters only (no numbers).';
     }
 
     if (!tempDriverContact.trim()) {
@@ -1349,7 +1453,22 @@ const JobDetailPage: React.FC = () => {
             {chargeMissing && (
               <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
                 No charge is configured in the Charges master for this vehicle type / category.
-                Add the charge before proceeding — the payable amount is shown as 0.
+                Pick a configured type above to price this job, or add the charge in the
+                Charges master — until then the payable amount is 0.
+              </div>
+            )}
+
+            {/* A mapped job is priced as a DIFFERENT vehicle type than the one on
+                the vehicle record. That has to be visible: the operator is
+                collecting money under it, and the amount would otherwise look
+                simply wrong next to the vehicle's own type. */}
+            {!chargeMissing && mappedFromVehicleType && (
+              <div className="rounded-lg border border-sky-300 bg-sky-50 px-4 py-3 text-sm font-medium text-sky-900">
+                This vehicle is recorded as{' '}
+                <span className="font-semibold">{formatVehicleType(mappedFromVehicleType)}</span>,
+                which has no charge configured. It is priced as{' '}
+                <span className="font-semibold">{formatVehicleType(vehicleType)}</span>
+                {vehicleCategoryLabel !== '—' ? ` · ${vehicleCategoryLabel}` : ''} for this job only.
               </div>
             )}
 

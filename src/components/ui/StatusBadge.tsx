@@ -107,6 +107,15 @@ const STATUS_CONFIG: Record<string, { ping: string; dot: string; text: string }>
     dot: 'bg-sky-500',
     text: 'text-neutral-700',
   },
+  // The provider stopped returning a booking we hold — a cancellation on their
+  // side. Rose like Cancelled, because that is what it is to an operator; the
+  // separate word matters only because the withdrawal is inferred from the
+  // booking's absence rather than stated by the provider.
+  Withdrawn: {
+    ping: 'bg-rose-400',
+    dot: 'bg-rose-500',
+    text: 'text-neutral-700',
+  },
   // Provider booking lifecycle (Online Appointments): a confirmed booking is
   // paid and good to go, so it reads green like the other settled states.
   Confirmed: {

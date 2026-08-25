@@ -36,6 +36,19 @@ export const jobService = {
     return unwrapData(response);
   },
 
+  /**
+   * Maps this job onto a Charges-master row — the operator's pricing choice
+   * when the vehicle's own type is not configured at the centre. Pass null to
+   * clear it. The response carries the re-resolved pricing.
+   */
+  setCharge: async (id: string, chargeId: string | null): Promise<ApiJob> => {
+    const response = await axiosInstance.patch<ApiEnvelope<ApiJob>>(
+      ENDPOINTS.JOBS.CHARGE(id),
+      { charge_id: chargeId },
+    );
+    return unwrapData(response);
+  },
+
   start: async (id: string): Promise<ApiJob> => {
     const response = await axiosInstance.post<ApiEnvelope<ApiJob>>(ENDPOINTS.JOBS.START(id));
     return unwrapData(response);

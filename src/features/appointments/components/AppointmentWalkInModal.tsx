@@ -199,24 +199,25 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
   );
 
   const isStep1Complete = useMemo(() => {
-    const nameRegex = /^[A-Za-z\s.'-]+$/;
     const phoneRegex = /^\d{8}$/;
     const plateTrimmed = plate.trim();
     const ownerNameTrimmed = ownerName.trim();
     const ownerPhoneTrimmed = ownerPhone.trim();
-    const driverNameTrimmed = driverName.trim();
     const driverPhoneTrimmed = driverPhone.trim();
     const mulkiyaIdTrimmed = mulkiyaId.trim();
 
+    // Names only need to be present — their content is free text, so a name
+    // must never be what holds the Next button shut.
     return Boolean(
       plateTrimmed &&
-      ownerNameTrimmed && nameRegex.test(ownerNameTrimmed) &&
+      ownerNameTrimmed &&
       ownerPhoneTrimmed && phoneRegex.test(ownerPhoneTrimmed) &&
-      (!driverNameTrimmed || nameRegex.test(driverNameTrimmed)) &&
       (!driverPhoneTrimmed || phoneRegex.test(driverPhoneTrimmed)) &&
       mulkiyaIdTrimmed && isValidMulkiyaId(mulkiyaIdTrimmed),
     );
-  }, [plate, ownerName, ownerPhone, driverName, driverPhone, mulkiyaId]);
+    // driverName is deliberately absent: the driver's name no longer gates this
+    // step, so depending on it would recompute the gate on every keystroke.
+  }, [plate, ownerName, ownerPhone, driverPhone, mulkiyaId]);
 
   const categoryLabel = useMemo(() => {
     return chargeCategories.find((cc) => cc.value === chargeCategoryId)?.label ?? '—';
@@ -349,12 +350,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
       toast.error('Owner name is required.');
       return false;
     }
-    const nameRegex = /^[A-Za-z\s.'-]+$/;
-    if (!nameRegex.test(ownerNameTrimmed)) {
-      toast.error('Owner name must contain letters only.');
-      return false;
-    }
-
+    // Names are free text — required, but otherwise stored as typed.
     const ownerPhoneTrimmed = ownerPhone.trim();
     if (!ownerPhoneTrimmed) {
       toast.error('Owner phone number is required.');
@@ -363,12 +359,6 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
     const phoneRegex = /^\d{8}$/;
     if (!phoneRegex.test(ownerPhoneTrimmed)) {
       toast.error('Owner phone number must be exactly 8 digits (e.g. 91234567).');
-      return false;
-    }
-
-    const driverNameTrimmed = driverName.trim();
-    if (driverNameTrimmed && !nameRegex.test(driverNameTrimmed)) {
-      toast.error('Driver name must contain letters only.');
       return false;
     }
 

@@ -52,8 +52,23 @@ export function toOnlineAppointmentListItem(
     fee: feeLabel(booking),
     isReinspection: booking.is_reinspection,
     paymentStatus: booking.payment_status,
+    isWithdrawn: booking.is_withdrawn ?? false,
     raw: booking,
   };
+}
+
+/**
+ * The status to display for a booking.
+ *
+ * A withdrawn booking's `status` is frozen at whatever it was when the
+ * provider last returned it — usually CONFIRMED — so showing it verbatim
+ * presents a cancelled booking as a live one. The withdrawal outranks it.
+ */
+export function toDisplayStatus(item: {
+  status: string;
+  isWithdrawn: boolean;
+}): string {
+  return item.isWithdrawn ? 'Withdrawn' : toStatusLabel(item.status);
 }
 
 /** Provider status → the label set StatusBadge already styles. */

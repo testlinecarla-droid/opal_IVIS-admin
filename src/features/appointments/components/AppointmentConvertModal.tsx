@@ -193,14 +193,11 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
       return false;
     }
 
-    const nameRegex = /^[A-Za-z\s.'-]+$/;
     const phoneRegex = /^\d{8}$/;
 
+    // Names are free text — see the DTO. The required check above is the only
+    // constraint; what a customer calls themselves is not ours to reject.
     const owner = customerName.trim();
-    if (!nameRegex.test(owner)) {
-      toast.error('Customer / Owner Name must contain letters only.');
-      return false;
-    }
     const ownerPhone = customerPhone.trim();
     if (!phoneRegex.test(ownerPhone)) {
       toast.error(
@@ -209,10 +206,6 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
       return false;
     }
     const drv = driverName.trim();
-    if (!nameRegex.test(drv)) {
-      toast.error('Driver Name must contain letters only.');
-      return false;
-    }
     const drvPhone = driverPhone.trim();
     if (!phoneRegex.test(drvPhone)) {
       toast.error('Driver Phone must be exactly 8 digits (e.g. 91234567).');

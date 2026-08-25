@@ -11,7 +11,7 @@ const APPOINTMENT_FIELD_LABELS: Record<string, string> = {
 };
 
 const APPOINTMENT_FIELD_SHORT_MESSAGES: Record<string, string> = {
-  customer_name: 'Customer name must contain letters only.',
+  customer_name: 'Customer name is required.',
   customer_phone: 'Phone number must be 8 digits (e.g. 91234567).',
   chassis_no: 'Chassis number must be a 17-character VIN.',
   mulkiya_id: 'Mulkiya ID must have 10 digits and 1 letter.',

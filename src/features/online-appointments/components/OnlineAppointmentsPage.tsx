@@ -12,7 +12,7 @@ import { CustomSelect } from '@/components/ui/CustomSelect';
 import { DateRangePicker } from '@/components/ui/DateRangePicker';
 import type { ColumnDef } from '@/types/ui.interfaces';
 import { useOnlineAppointments } from '../hooks/useOnlineAppointments';
-import { toStatusLabel } from '../mappers';
+import { toDisplayStatus } from '../mappers';
 import type { OnlineAppointmentListItem } from '../types';
 import { OnlineAppointmentDetail } from './OnlineAppointmentDetail';
 
@@ -49,6 +49,8 @@ const OnlineAppointmentsPage: React.FC = () => {
   const [selected, setSelected] = useState<OnlineAppointmentListItem | null>(
     null,
   );
+  /** True while the provider-event modal is open over the drawer. */
+  const [eventModalOpen, setEventModalOpen] = useState(false);
 
   useEffect(() => {
     if (shouldShowApiErrorToast(online.error)) {
@@ -141,7 +143,10 @@ const OnlineAppointmentsPage: React.FC = () => {
       id: 'status',
       header: 'Status',
       accessorKey: 'status',
-      cell: ({ value }) => <StatusBadge status={toStatusLabel(String(value))} />,
+      // Read off the row, not the cell value: a withdrawn booking's status is
+      // frozen at whatever the provider last returned, so the raw value alone
+      // would render a cancelled booking as a live one.
+      cell: ({ row }) => <StatusBadge status={toDisplayStatus(row)} />,
       enableSorting: true,
     },
   ];
@@ -247,13 +252,26 @@ const OnlineAppointmentsPage: React.FC = () => {
       <SideDrawer
         open={selected !== null}
         onOpenChange={(open) => {
+          // The provider-event modal is portaled onto the body so it can centre
+          // on the page, which puts it outside the drawer's DOM — so the drawer
+          // reads every click in it, Next included, as an interaction outside
+          // and asks to close. Closing would unmount the modal along with it,
+          // which is why one Next click dismissed both. While that modal is up,
+          // the only thing that may close this drawer is the modal closing
+          // first.
+          if (!open && eventModalOpen) return;
           if (!open) setSelected(null);
         }}
         title="Booking details"
         description={selected?.bookingId}
         size="md"
       >
-        {selected && <OnlineAppointmentDetail item={selected} />}
+        {selected && (
+          <OnlineAppointmentDetail
+            item={selected}
+            onModalOpenChange={setEventModalOpen}
+          />
+        )}
       </SideDrawer>
 
     </div>

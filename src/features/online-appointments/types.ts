@@ -43,6 +43,19 @@ export interface ApiOnlineBooking {
   payment_reference: string | null;
   vehicle: ApiOnlineVehicle;
   customer: ApiOnlineCustomer;
+  /**
+   * The provider stopped returning this booking — a cancellation upstream.
+   *
+   * Not a provider field: a withdrawal is the ABSENCE of the booking from
+   * their day, which only our mirror can record. `status` therefore stays
+   * frozen at whatever it was when last seen, so this flag is the only thing
+   * that distinguishes a cancelled booking from a live one. Optional because
+   * the single-booking and by-plate lookups are live pass-throughs with no
+   * mirror row behind them.
+   */
+  is_withdrawn?: boolean;
+  /** When the mirror last saw this booking at the provider. */
+  last_seen_at?: string | null;
 }
 
 export interface ApiOnlineAppointmentList {
@@ -107,6 +120,44 @@ export interface ApiBranchOption {
   unavailable_reason: string | null;
 }
 
+/**
+ * One event IVIS pushed to the provider for a booking.
+ *
+ * Two status fields, deliberately kept apart: `delivery_status` is ours — did
+ * the event reach them — and `event_status` is theirs — did their worker apply
+ * it. A row can be Accepted and still FAILED, which is exactly the case an
+ * operator needs to see, so the UI must never collapse the two into one badge.
+ */
+export interface ApiProviderEvent {
+  id: string;
+  transaction_id: string;
+  event_type: 'INSPECTION_RESULT' | 'LANE_STATUS';
+  branch_code: string;
+  /** The envelope payload we sent, verbatim. */
+  payload: Record<string, unknown>;
+  delivery_status: 'Pending' | 'Accepted' | 'Processed' | 'Failed' | 'Abandoned';
+  event_status:
+    | 'RECEIVED'
+    | 'PROCESSING'
+    | 'PROCESSED'
+    | 'FAILED'
+    | 'NOT_FOUND'
+    | null;
+  attempt_count: number;
+  next_attempt_at: string | null;
+  last_error: string | null;
+  /**
+   * The provider's raw bodies. Null on rows pushed before these were recorded,
+   * and on a transport failure that produced no body at all — so the UI must
+   * render an explicit "nothing came back", not an empty code block.
+   */
+  last_push_response: Record<string, unknown> | null;
+  last_status_response: Record<string, unknown> | null;
+  accepted_at: string | null;
+  processed_at: string | null;
+  created_at: string;
+}
+
 /** Row shape rendered by the list table. */
 export interface OnlineAppointmentListItem {
   bookingId: string;
@@ -126,5 +177,7 @@ export interface OnlineAppointmentListItem {
   fee: string;
   isReinspection: boolean;
   paymentStatus: 'PAID' | 'FREE';
+  /** Cancelled upstream. The row is kept — see ApiOnlineBooking.is_withdrawn. */
+  isWithdrawn: boolean;
   raw: ApiOnlineBooking;
 }

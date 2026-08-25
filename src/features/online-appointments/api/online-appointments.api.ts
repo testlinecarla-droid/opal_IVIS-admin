@@ -8,6 +8,7 @@ import type {
   ApiBranchVerification,
   ApiOnlineAppointmentList,
   ApiOnlineBooking,
+  ApiProviderEvent,
   LinkBranchPayload,
 } from '../types';
 
@@ -51,6 +52,17 @@ export const onlineAppointmentService = {
       ENDPOINTS.ONLINE_APPOINTMENTS.BY_BOOKING_ID(bookingId),
     );
     return unwrapData(response);
+  },
+
+  /**
+   * Events pushed to the provider for one booking, newest first. An empty
+   * array is the normal answer for a booking whose vehicle has not arrived.
+   */
+  getEvents: async (bookingId: string): Promise<ApiProviderEvent[]> => {
+    const response = await axiosInstance.get<ApiEnvelope<ApiProviderEvent[]>>(
+      ENDPOINTS.ONLINE_APPOINTMENTS.EVENTS(bookingId),
+    );
+    return unwrapData(response) ?? [];
   },
 
   /**

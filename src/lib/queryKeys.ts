@@ -70,6 +70,8 @@ export const queryKeys = {
         'by-plate',
         { centreId, plateNumber, plateType },
       ] as const,
+    events: (bookingId: string) =>
+      [...queryKeys.onlineAppointments.all, 'events', bookingId] as const,
     branchOptions: (centreId: string) =>
       [...queryKeys.onlineAppointments.all, 'branch-options', centreId] as const,
     branchStatus: (centreId: string) =>

@@ -119,6 +119,9 @@ export const ENDPOINTS = {
     // No centre: booking numbers are globally unique, so this needs no branch.
     BY_BOOKING_ID: (bookingId: string) =>
       `/transactions/online-appointments/bookings/${encodeURIComponent(bookingId)}`,
+    // What IVIS pushed to the provider for this booking, and what came back.
+    EVENTS: (bookingId: string) =>
+      `/transactions/online-appointments/bookings/${encodeURIComponent(bookingId)}/events`,
     BY_PLATE: (centreId: string, plateNumber: string) =>
       `/transactions/online-appointments/centres/${centreId}/by-plate/${encodeURIComponent(plateNumber)}`,
   },
@@ -133,6 +136,8 @@ export const ENDPOINTS = {
     IMAGE_BY_ID: (id: string, imageId: string) => `/jobs/${id}/images/${imageId}`,
     FROM_APPOINTMENT: (appointmentId: string) => `/jobs/from-appointment/${appointmentId}`,
     PRICING: (id: string) => `/jobs/${id}/pricing`,
+    // The operator's vehicle-type mapping for an unpriced vehicle.
+    CHARGE: (id: string) => `/jobs/${id}/charge`,
     START: (id: string) => `/jobs/${id}/start`,
     SUBMIT: (id: string) => `/jobs/${id}/submit`,
     REDO: (id: string) => `/jobs/${id}/redo`,

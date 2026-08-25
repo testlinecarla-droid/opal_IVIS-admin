@@ -39,6 +39,12 @@ export interface ApiJob {
   updated_at?: string;
   /** Calculated payment (from configured charges, filtered by vehicle type) — included on create/get responses. */
   pricing?: JobPricing | null;
+  /**
+   * The Charges-master row an operator mapped this job onto, when the vehicle's
+   * own type is not priced at this centre. Null on the normal path, where the
+   * price comes from the vehicle type itself.
+   */
+  charge_id?: string | null;
   appointment?: {
     id: string;
     booking_type?: string;
@@ -70,6 +76,24 @@ export interface ApiJob {
     vehicle_make?: string;
     vehicle_model?: string;
   };
+  /**
+   * Payments actually settled against this job — not a pricing preview.
+   *
+   * An online booking's payment is created by the ingest days before the
+   * vehicle arrives and linked here on conversion, so it exists long before
+   * anyone opens this screen. Walk-ins have none until the operator records
+   * one at the Payment step.
+   */
+  payments?: {
+    id: string;
+    payment_id: number;
+    status?: string;
+    grand_total?: number | string;
+    pay_date?: string | null;
+    provider_payment_method?: string | null;
+    provider_payment_reference?: string | null;
+    paymentType?: { id: string; name?: string } | null;
+  }[];
   centre?: { id: string; centre_name: string; code?: string };
   center?: { id: string; centre_name: string; code?: string };
   line?: { id: string; name: string; code?: string };
@@ -133,8 +157,17 @@ export type UpdateJobPayload = Partial<
 
 export interface JobPricing {
   charge_missing: boolean;
+  /** The type the price came from — the mapped one on a mapped job. */
   vehicle_type: string | null;
   charge_category_id: string | null;
+  /** The Charges-master row this price was resolved from. */
+  charge_id?: string | null;
+  /**
+   * The vehicle's OWN type when a mapping was used instead of it — e.g.
+   * "sedan" on a job priced as SUV. Null on an unmapped job, so its presence
+   * is exactly "this price came from an operator mapping".
+   */
+  mapped_from_vehicle_type?: string | null;
   center_charges: number;
   rop_charges: number;
   vat_percent: number;

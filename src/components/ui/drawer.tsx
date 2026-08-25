@@ -39,8 +39,23 @@ function DrawerOverlay({
   );
 }
 
+/**
+ * Elements that live OUTSIDE the drawer in the DOM but belong to it logically.
+ *
+ * A dropdown or a modal opened from inside the drawer is portaled to the body
+ * so it can escape the drawer's stacking context and size itself against the
+ * viewport. Radix then sees any click on it as an interaction outside the
+ * drawer and closes the drawer underneath it — which also unmounts whatever
+ * was portaled, so a single Next click dismissed both.
+ *
+ * Anything carrying one of these markers is treated as inside.
+ */
+const PORTALED_INSIDE_SELECTOR = '[data-select-dropdown], [data-portal-modal]';
+
 function isPortaledSelectEvent(target: EventTarget | null): boolean {
-  return target instanceof Element && Boolean(target.closest('[data-select-dropdown]'));
+  return (
+    target instanceof Element && Boolean(target.closest(PORTALED_INSIDE_SELECTOR))
+  );
 }
 
 function DrawerContent({
