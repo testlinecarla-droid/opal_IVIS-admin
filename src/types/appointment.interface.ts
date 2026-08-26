@@ -109,6 +109,8 @@ export interface CreateAppointmentPayload {
   vehicle_type?: string;
   charge_category_id?: string;
   vehicle_color?: string;
+  vehicle_make?: string;
+  vehicle_model?: string;
   camera_id?: string;
   amount?: number;
 }

@@ -183,7 +183,6 @@ const AppointmentsPage: React.FC = () => {
         isSubmitting={appointmentsApi.isSubmitting}
         onClose={() => setShowWalkInModal(false)}
         onCreate={appointmentsApi.createAppointment}
-        plateLookup={appointmentsApi.plateLookup}
       />
 
       <AppointmentConvertModal

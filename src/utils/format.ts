@@ -37,16 +37,20 @@ export function formatEnumLabel(value?: string | null): string {
 export const formatRoleName = formatEnumLabel;
 
 /**
- * Vehicle type for display: `private` -> `PRIVATE`, `suv` -> `SUV`.
+ * Vehicle type for display: `private` -> `Private`, `suv` -> `Suv`.
  *
  * Stored lower-case because that is what the masters, ANPR reads and the ROP
- * feed all write, but shown upper-case everywhere so the same vehicle reads
- * identically on every screen — and so acronyms like SUV are not rendered as
- * "Suv". Display-only: never pass the result back into a payload.
+ * feed all write, but title-cased for display everywhere so the same vehicle
+ * reads identically on every screen. Display-only: never pass the result back
+ * into a payload.
  */
 export function formatVehicleType(value?: string | null): string {
   if (!value) return '';
-  return value.trim().replace(/_/g, ' ').toUpperCase();
+  return value
+    .trim()
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 /**

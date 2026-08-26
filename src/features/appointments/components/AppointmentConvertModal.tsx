@@ -18,7 +18,7 @@ import { MasterLookupKey } from '@/enum/common.enum';
 import { queryKeys } from '@/lib/queryKeys';
 import { appointmentService as appointmentsApi } from '@/features/appointments/api/appointments.api';
 import { formatEnumLabel, formatVehicleType } from '@/utils/format';
-import { isValidMulkiyaId } from '@/utils/validators';
+import { isValidMulkiyaId, maskMulkiyaId } from '@/utils/validators';
 
 interface AppointmentConvertModalProps {
   open: boolean;
@@ -403,8 +403,8 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                   <input
                     type="text"
                     value={mulkiyaId}
-                    onChange={(e) => setMulkiyaId(e.target.value)}
-                    placeholder="Enter Mulkiya ID"
+                    onChange={(e) => setMulkiyaId(maskMulkiyaId(e.target.value))}
+                    placeholder="e.g. 1234567890A"
                     className={cls(missing.mulkiyaId)}
                   />
                 </div>

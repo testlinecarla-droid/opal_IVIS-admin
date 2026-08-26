@@ -81,3 +81,22 @@ export function isValidVin(value: string): boolean {
 export function isValidMulkiyaId(value: string): boolean {
   return /^(?=(?:.*\d){10}(?:.*[A-Za-z]){1}$)[A-Za-z0-9]{11}$/.test(value.trim());
 }
+
+/**
+ * Constrains a Mulkiya ID as it is typed: the first 10 characters accept only
+ * digits, the 11th only a letter, and anything else is dropped. Mirrors
+ * isValidMulkiyaId, so a full 11 characters is always valid.
+ */
+export function maskMulkiyaId(value: string): string {
+  let out = '';
+  for (const ch of value) {
+    if (out.length < 10) {
+      if (/\d/.test(ch)) out += ch;
+    } else if (out.length === 10) {
+      if (/[A-Za-z]/.test(ch)) out += ch.toUpperCase();
+    } else {
+      break;
+    }
+  }
+  return out;
+}

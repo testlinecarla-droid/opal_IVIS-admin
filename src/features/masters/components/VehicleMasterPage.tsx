@@ -176,14 +176,14 @@ const VehicleMasterPage: React.FC = () => {
   }, [formData.vehicle_type]);
 
   const vehicleTypeOptions = useMemo(() => {
-    const options = vehicleTypes.map((type) => ({ label: type, value: type }));
+    const options = vehicleTypes.map((type) => ({ label: formatVehicleType(type), value: type }));
     const current = formData.vehicle_type.trim();
     // Keep a previously saved type visible in edit/view if it is missing from Charges.
     if (
       current &&
       !vehicleTypes.some((t) => t.toLowerCase() === current.toLowerCase())
     ) {
-      options.unshift({ label: current, value: current });
+      options.unshift({ label: formatVehicleType(current), value: current });
     }
     return options;
   }, [vehicleTypes, formData.vehicle_type]);

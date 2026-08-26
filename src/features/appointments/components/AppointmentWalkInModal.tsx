@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { X, Check, RefreshCw } from 'lucide-react';
+import { X, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 import { CustomSelect } from '@/components/ui/CustomSelect';
@@ -10,13 +10,10 @@ import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import { CameraCaptureModal } from '@/components/ui/CameraCaptureModal';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { masterService } from '@/features/masters/api/masters.api';
-import { nowOmanInput, omanInputToISO } from '@/utils/format';
-import { isValidMulkiyaId } from '@/utils/validators';
+import { formatVehicleType, nowOmanInput, omanInputToISO } from '@/utils/format';
+import { isValidMulkiyaId, maskMulkiyaId } from '@/utils/validators';
 import { getApiErrorMessage } from '@/lib/apiResponse';
-import type {
-  CreateAppointmentPayload,
-  PlateLookupResult,
-} from '@/types/appointment.interface';
+import type { CreateAppointmentPayload } from '@/types/appointment.interface';
 import type { ApiCharge } from '@/types/charge.interface';
 
 interface AppointmentWalkInModalProps {
@@ -24,12 +21,22 @@ interface AppointmentWalkInModalProps {
   isSubmitting: boolean;
   onClose: () => void;
   onCreate: (payload: CreateAppointmentPayload) => Promise<boolean>;
-  plateLookup: (plate: string) => Promise<PlateLookupResult | null>;
 }
 
 const fieldLabel = 'block text-[13px] font-semibold text-slate-700 mb-1';
 const textInput =
   'w-full bg-white border border-[#D0D5DD] text-[#101828] text-sm rounded-xl px-3.5 py-2.5 placeholder-slate-400 focus:outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-500/20 transition-all shadow-sm';
+
+/** Live guidance under Mulkiya ID while it is still incomplete. */
+const mulkiyaHintFor = (value: string): string => {
+  const len = value.length;
+  if (len === 0 || len >= 11) return '';
+  if (len < 10) {
+    const left = 10 - len;
+    return `${left} more digit${left === 1 ? '' : 's'}, then 1 letter.`;
+  }
+  return 'Add 1 letter to finish (e.g. 1234567890A).';
+};
 
 const slideVariants = {
   enter: (dir: 'forward' | 'backward') => ({
@@ -51,7 +58,6 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
   isSubmitting,
   onClose,
   onCreate,
-  plateLookup,
 }) => {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
   const [direction, setDirection] = useState<'forward' | 'backward'>('forward');
@@ -69,6 +75,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
   const [vehicleType, setVehicleType] = useState('');
   const [chargeCategoryId, setChargeCategoryId] = useState('');
   const [chassisNo, setChassisNo] = useState('');
+  const [vehicleMake, setVehicleMake] = useState('');
 
   const [allCharges, setAllCharges] = useState<ApiCharge[]>([]);
   const [chargeCategories, setChargeCategories] = useState<{ label: string; value: string }[]>([]);
@@ -86,10 +93,6 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
     [sceneFile],
   );
   const [vehicleTypes, setVehicleTypes] = useState<{ label: string; value: string }[]>([]);
-  const [looking, setLooking] = useState(false);
-  const [ropLookupAttempted, setRopLookupAttempted] = useState(false);
-  const [ropDataNotFound, setRopDataNotFound] = useState(false);
-  const lastLookedUpPlateRef = useRef('');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentSuccessResolved, setPaymentSuccessResolved] = useState(false);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
@@ -115,12 +118,10 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
       setVehicleType('');
       setChargeCategoryId('');
       setChassisNo('');
+      setVehicleMake('');
       setIsProcessingPayment(false);
       setPaymentSuccessResolved(false);
       setShowDiscardConfirm(false);
-      setRopLookupAttempted(false);
-      setRopDataNotFound(false);
-      lastLookedUpPlateRef.current = '';
     }
   }, [open]);
 
@@ -151,7 +152,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
         if (!active) return;
         setAllCharges(res.data.filter((c) => c.status === 'Active'));
         const types = Array.from(new Set(res.data.map((c) => c.vehicle_type).filter(Boolean)));
-        setVehicleTypes(types.map((type) => ({ label: type, value: type })));
+        setVehicleTypes(types.map((type) => ({ label: formatVehicleType(type), value: type })));
       })
       .catch((err) => toast.error(getApiErrorMessage(err, 'Failed to load vehicle types')));
 
@@ -172,7 +173,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
     const types = Array.from(
       new Set(res.data.filter((c) => c.status === 'Active').map((c) => c.vehicle_type).filter(Boolean)),
     );
-    return types.map((type) => ({ label: type, value: type }));
+    return types.map((type) => ({ label: formatVehicleType(type), value: type }));
   };
 
   const selectedCharge = useMemo(() => {
@@ -237,7 +238,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
 
   // Whether the user has entered anything worth confirming before discarding.
   const hasEnteredData = () =>
-    [plate, ownerName, ownerPhone, driverName, driverPhone, mulkiyaId, plateColor, vehicleColor, vehicleType, chargeCategoryId]
+    [plate, ownerName, ownerPhone, driverName, driverPhone, mulkiyaId, chassisNo, vehicleMake, plateColor, vehicleColor, vehicleType, chargeCategoryId]
       .some((v) => v.trim().length > 0) || !!plateFile || !!sceneFile;
 
   const requestClose = () => {
@@ -249,66 +250,6 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
   };
 
   if (!open) return null;
-
-  const runPlateLookup = async (p: string) => {
-    setLooking(true);
-    setRopDataNotFound(false);
-    try {
-      const result = await plateLookup(p);
-      lastLookedUpPlateRef.current = p;
-      setRopLookupAttempted(true);
-      if (result) {
-        if (result.customer_name && !ownerName) setOwnerName(result.customer_name);
-        if (result.owner_name && !ownerName) setOwnerName(result.owner_name);
-        if (result.owner_phone && !ownerPhone) setOwnerPhone(result.owner_phone);
-        if (result.customer_phone && !ownerPhone) setOwnerPhone(result.customer_phone);
-        if (result.driver_name && !driverName) setDriverName(result.driver_name);
-        if (result.driver_phone && !driverPhone) setDriverPhone(result.driver_phone);
-        // mulkiya_id is intentionally not auto-filled — ROP's format doesn't
-        // match the required 10-digit+1-letter Mulkiya ID, so it's left for
-        // the operator to enter from the physical card.
-        if (result.plate_color && !plateColor) setPlateColor(result.plate_color);
-        if (result.vehicle_color && !vehicleColor) setVehicleColor(result.vehicle_color);
-        // Only prefill Vehicle Type when it exactly matches a real type
-        // configured in Charges Master — ROP's label otherwise won't resolve
-        // to a valid Vehicle Category and would leave the dropdown stuck.
-        if (
-          result.vehicle_type &&
-          !vehicleType &&
-          vehicleTypes.some((t) => t.value === result.vehicle_type)
-        ) {
-          setVehicleType(result.vehicle_type);
-        }
-        if (result.charge_category_id && !chargeCategoryId) setChargeCategoryId(result.charge_category_id);
-        if (result.chassis_no && !chassisNo) setChassisNo(result.chassis_no);
-      } else {
-        setRopDataNotFound(true);
-      }
-    } catch {
-      // Lookup is best-effort; ignore failures (unknown plate is valid).
-      lastLookedUpPlateRef.current = p;
-      setRopLookupAttempted(true);
-      setRopDataNotFound(true);
-    } finally {
-      setLooking(false);
-    }
-  };
-
-  const handlePlateBlur = async () => {
-    const p = plate.trim();
-    if (!p) return;
-    // Only auto-fetch once per distinct plate value — a genuinely new plate
-    // gets one automatic lookup; re-blurring the same plate after a failed
-    // fetch does nothing (use the Refresh button instead).
-    if (ropLookupAttempted && lastLookedUpPlateRef.current === p) return;
-    await runPlateLookup(p);
-  };
-
-  const handlePlateRefresh = async () => {
-    const p = plate.trim();
-    if (!p || looking) return;
-    await runPlateLookup(p);
-  };
 
   const handleMulkiyaBlur = () => {
     const trimmed = mulkiyaId.trim();
@@ -368,6 +309,17 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
       return false;
     }
 
+    const chassisNoTrimmed = chassisNo.trim();
+    if (!chassisNoTrimmed) {
+      toast.error('Chassis / VIN number is required.');
+      return false;
+    }
+
+    if (!plateColor.trim()) {
+      toast.error('Plate colour is required.');
+      return false;
+    }
+
     const mulkiyaIdTrimmed = mulkiyaId.trim();
     if (!mulkiyaIdTrimmed) {
       toast.error('Mulkiya ID is required.');
@@ -384,11 +336,6 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
 
   // Step 2: Vehicle Details
   const validateStep2 = (): boolean => {
-    const plateColorTrimmed = plateColor.trim();
-    if (!plateColorTrimmed) {
-      toast.error('Plate colour is required.');
-      return false;
-    }
     if (!vehicleType) {
       toast.error('Vehicle type is required.');
       return false;
@@ -457,6 +404,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
       driver_phone: driverPhone.trim() || undefined,
       plate_color: plateColor.trim(),
       vehicle_color: vehicleColor.trim() || undefined,
+      vehicle_make: vehicleMake.trim() || undefined,
       vehicle_type: vehicleType,
       charge_category_id: chargeCategoryId,
       chassis_no: chassisNo.trim(),
@@ -700,58 +648,60 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                       <input
                         type="text"
                         value={plate}
-                        onChange={(e) => {
-                          setPlate(e.target.value);
-                          if (e.target.value.trim() !== lastLookedUpPlateRef.current) {
-                            setRopLookupAttempted(false);
-                            setRopDataNotFound(false);
-                          }
-                        }}
-                        onBlur={handlePlateBlur}
+                        onChange={(e) => setPlate(e.target.value)}
                         placeholder="e.g. 5876 FR"
                         className={textInput}
                         required
                       />
-                      <div className="flex items-center gap-2 mt-1">
-                        {looking && (
-                          <p className="text-[11.5px] text-slate-400 animate-pulse">Looking up vehicle details...</p>
-                        )}
-                        {!looking && ropDataNotFound && (
-                          <p className="text-[11.5px] text-amber-600">ROP data not found for this plate.</p>
-                        )}
-                        {!looking && plate.trim() && (
-                          <button
-                            type="button"
-                            onClick={handlePlateRefresh}
-                            className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-blue-600 hover:text-blue-700"
-                          >
-                            <RefreshCw className="w-3 h-3" />
-                            Refresh
-                          </button>
-                        )}
-                      </div>
                     </div>
-
                     <div>
-                      <div className="flex items-center gap-1 mb-1">
-                        <label className="block text-[13px] font-semibold text-slate-700">Chassis / VIN No (ROP)</label>
-                        <span
-                          title="Auto-filled from ROP once you enter a plate number and move to the next field. Leave blank if ROP has no record for this plate."
-                          className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border border-slate-300 text-[9px] font-bold text-slate-400 cursor-help select-none"
-                        >
-                          i
-                        </span>
-                      </div>
+                      <label className={fieldLabel}>Plate Colour <span className="text-red-500">*</span></label>
                       <input
                         type="text"
-                        value={chassisNo}
-                        disabled
-                        placeholder="Auto-fetched from ROP"
-                        className="w-full bg-slate-50 border border-slate-200 text-slate-500 text-sm rounded-xl px-3.5 py-2.5 cursor-not-allowed shadow-sm select-none font-semibold"
+                        value={plateColor}
+                        onChange={(e) => setPlateColor(e.target.value.replace(/[^A-Za-z\s]/g, ''))}
+                        placeholder="e.g. White"
+                        className={textInput}
+                        required
                       />
                     </div>
 
                     <div />
+
+                    <div>
+                      <label className={fieldLabel}>Mulkiya ID <span className="text-red-500">*</span></label>
+                      <input
+                        type="text"
+                        value={mulkiyaId}
+                        onChange={(e) => {
+                          setMulkiyaId(maskMulkiyaId(e.target.value));
+                          if (mulkiyaError) setMulkiyaError('');
+                        }}
+                        onBlur={handleMulkiyaBlur}
+                        placeholder="e.g. 1234567890A"
+                        className={`${textInput} ${mulkiyaError ? 'border-red-400 focus:border-red-400 focus:ring-red-500/20' : ''}`}
+                        required
+                      />
+                      {mulkiyaError ? (
+                        <p className="text-[11.5px] text-red-500 mt-1">{mulkiyaError}</p>
+                      ) : (
+                        mulkiyaHintFor(mulkiyaId) && (
+                          <p className="text-[11.5px] text-slate-400 mt-1">{mulkiyaHintFor(mulkiyaId)}</p>
+                        )
+                      )}
+                    </div>
+                    <div>
+                      <label className={fieldLabel}>Chassis / VIN No <span className="text-red-500">*</span></label>
+                      <input
+                        type="text"
+                        value={chassisNo}
+                        onChange={(e) => setChassisNo(e.target.value.toUpperCase())}
+                        maxLength={17}
+                        placeholder="Enter chassis / VIN no"
+                        className={textInput}
+                        required
+                      />
+                    </div>
 
                     <div>
                       <label className={fieldLabel}>Owner Name <span className="text-red-500">*</span></label>
@@ -791,6 +741,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                         className={textInput}
                       />
                     </div>
+
                     <div>
                       <label className={fieldLabel}>Driver Phone</label>
                       <input
@@ -806,23 +757,6 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                         className={`${textInput} ${driverPhoneError ? 'border-red-400 focus:border-red-400 focus:ring-red-500/20' : ''}`}
                       />
                       {driverPhoneError && <p className="text-[11.5px] text-red-500 mt-1">{driverPhoneError}</p>}
-                    </div>
-                    <div>
-                      <label className={fieldLabel}>Mulkiya ID <span className="text-red-500">*</span></label>
-                      <input
-                        type="text"
-                        value={mulkiyaId}
-                        onChange={(e) => {
-                          const val = e.target.value.replace(/[^A-Za-z0-9]/g, '');
-                          if (val.length <= 11) setMulkiyaId(val.toUpperCase());
-                          if (mulkiyaError) setMulkiyaError('');
-                        }}
-                        onBlur={handleMulkiyaBlur}
-                        placeholder="Enter Mulkiya ID"
-                        className={`${textInput} ${mulkiyaError ? 'border-red-400 focus:border-red-400 focus:ring-red-500/20' : ''}`}
-                        required
-                      />
-                      {mulkiyaError && <p className="text-[11.5px] text-red-500 mt-1">{mulkiyaError}</p>}
                     </div>
                   </div>
                 </motion.div>
@@ -878,17 +812,16 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                   <h4 className="text-[12px] font-bold text-slate-400 uppercase tracking-wider mb-3">Vehicle Details</h4>
                   <div className="grid grid-cols-3 gap-x-4 gap-y-3.5">
                     <div>
-                      <label className={fieldLabel}>Plate Colour <span className="text-red-500">*</span></label>
+                      <label className={fieldLabel}>Brand / Model</label>
                       <input
                         type="text"
-                        value={plateColor}
-                        onChange={(e) => setPlateColor(e.target.value.replace(/[^A-Za-z\s]/g, ''))}
-                        placeholder="e.g. White"
+                        value={vehicleMake}
+                        onChange={(e) => setVehicleMake(e.target.value.replace(/[^A-Za-z0-9\s.-]/g, ''))}
+                        maxLength={64}
+                        placeholder="e.g. Toyota Land Cruiser"
                         className={textInput}
-                        required
                       />
                     </div>
-
                     <div>
                       <label className={fieldLabel}>Vehicle Color</label>
                       <input
@@ -907,7 +840,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                         searchPlaceholder="Search or type a new vehicle type..."
                         value={vehicleType}
                         onChange={(v) => {
-                          setVehicleType(v);
+                          setVehicleType(v.trim().toLowerCase());
                           setChargeCategoryId('');
                         }}
                         options={vehicleTypes}
@@ -1043,11 +976,13 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                         </div>
                         <div className="flex justify-between items-center text-sm">
                           <span className="text-slate-500 font-medium">Brand / Model</span>
-                          <span className="text-slate-700 font-medium">—</span>
+                          <span className="text-slate-700 font-medium text-right truncate max-w-45">
+                            {vehicleMake.trim() || '—'}
+                          </span>
                         </div>
                         <div className="flex justify-between items-center text-sm">
                           <span className="text-slate-500 font-medium">Vehicle Type</span>
-                          <span className="bg-slate-50 text-slate-700 text-[11.5px] font-semibold px-2.5 py-0.5 rounded-lg border border-slate-200">{vehicleType || '—'}</span>
+                          <span className="bg-slate-50 text-slate-700 text-[11.5px] font-semibold px-2.5 py-0.5 rounded-lg border border-slate-200">{formatVehicleType(vehicleType) || '—'}</span>
                         </div>
                         <div className="flex justify-between items-center text-sm">
                           <span className="text-slate-500 font-medium">Vehicle Category</span>
