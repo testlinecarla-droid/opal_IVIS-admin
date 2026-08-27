@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { paymentTransactionService } from '@/features/payments/api/payments.api';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useRefetchOnFocus } from '@/hooks/useRefetchOnFocus';
 import type {
   ApiPaymentTransaction,
   CreatePaymentTransactionPayload,
@@ -23,8 +24,9 @@ export function usePaymentTransactions() {
 
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  const fetchList = useCallback(async () => {
-    setIsLoading(true);
+  /** `silent` skips the loading state — see useAppointments.fetchList. */
+  const fetchList = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) setIsLoading(true);
     setError(null);
     try {
       const result = await paymentTransactionService.getAll({
@@ -41,13 +43,21 @@ export function usePaymentTransactions() {
       setError(getLoadApiErrorMessage(err, 'Failed to load payments'));
       setItems([]);
     } finally {
-      setIsLoading(false);
+      if (!options?.silent) setIsLoading(false);
     }
   }, [page, debouncedSearch]);
+
+  const refreshQuietly = useCallback(
+    () => fetchList({ silent: true }),
+    [fetchList],
+  );
 
   useEffect(() => {
     fetchList();
   }, [fetchList]);
+
+  // Coming back to the tab re-reads the list — see useRefetchOnFocus.
+  useRefetchOnFocus(refreshQuietly);
 
   useEffect(() => {
     setPage(1);

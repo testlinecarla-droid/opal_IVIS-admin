@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { CopyButton } from '@/components/ui/CopyButton';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { formatDateTime, formatVehicleType } from '@/utils/format';
 import type { ApiAppointment } from '@/types/appointment.interface';
@@ -30,6 +31,7 @@ const Row: React.FC<{ label: string; value?: string | null; warn?: boolean }> = 
       <span className={`text-[13.5px] font-semibold ${warn ? 'text-amber-600' : 'text-[#101828]'}`}>
         {value || (warn ? 'Missing' : '—')}
       </span>
+      <CopyButton value={value} label={label} />
     </span>
   </div>
 );

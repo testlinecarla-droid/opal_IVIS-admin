@@ -6,6 +6,7 @@ import { SideDrawer } from '@/components/ui/SideDrawer';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatDateTime, formatEnumLabel } from '@/utils/format';
 import type { ApiSyncRun } from '@/features/sync/types';
+import { CopyButton } from '@/components/ui/CopyButton';
 
 interface SyncRunDetailDrawerProps {
   run: ApiSyncRun | null;
@@ -31,8 +32,11 @@ const Row: React.FC<{ label: string; value: React.ReactNode }> = ({
 }) => (
   <div className="flex items-start justify-between gap-4 py-2 border-b border-neutral-100 last:border-b-0">
     <span className="text-[12.5px] text-slate-500">{label}</span>
-    <span className="text-[13px] font-medium text-slate-900 text-right">
+    <span className="flex items-center gap-1.5 text-[13px] font-medium text-slate-900 text-right">
       {value}
+      {/* Only a plain string is worth copying — a rendered badge or chip has
+          no single value the clipboard could carry. */}
+      {typeof value === 'string' && <CopyButton value={value} label={label} />}
     </span>
   </div>
 );

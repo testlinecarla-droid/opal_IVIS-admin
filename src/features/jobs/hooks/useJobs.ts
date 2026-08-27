@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { jobService } from '@/features/jobs/api/jobs.api';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useRefetchOnFocus } from '@/hooks/useRefetchOnFocus';
 import type { ApiJob } from '@/types/job.interface';
 import { toJobDetailView, toJobListItem } from '../mappers';
 import type { JobDetailView, JobListItem, JobTabFilter } from '../types';
@@ -19,8 +20,9 @@ export function useJobs(activeTab: JobTabFilter) {
 
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  const fetchList = useCallback(async () => {
-    setIsLoading(true);
+  /** `silent` skips the loading state — see useAppointments.fetchList. */
+  const fetchList = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) setIsLoading(true);
     setError(null);
     try {
       const result = await jobService.getAll({
@@ -35,13 +37,21 @@ export function useJobs(activeTab: JobTabFilter) {
       setError(getLoadApiErrorMessage(err, 'Failed to load jobs'));
       setAllItems([]);
     } finally {
-      setIsLoading(false);
+      if (!options?.silent) setIsLoading(false);
     }
   }, [debouncedSearch]);
+
+  const refreshQuietly = useCallback(
+    () => fetchList({ silent: true }),
+    [fetchList],
+  );
 
   useEffect(() => {
     fetchList();
   }, [fetchList]);
+
+  // Coming back to the tab re-reads the list — see useRefetchOnFocus.
+  useRefetchOnFocus(refreshQuietly);
 
   useEffect(() => {
     setPage(1);

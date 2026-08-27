@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { appointmentService } from '@/features/appointments/api/appointments.api';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useRefetchOnFocus, usePollWhileVisible } from '@/hooks/useRefetchOnFocus';
 import { toAppointmentCalendarItem, toAppointmentListRow } from '../mappers';
 import type { AppointmentCalendarItem, AppointmentListRow } from '../types';
 import type {
@@ -24,8 +25,16 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
 
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  const fetchList = useCallback(async () => {
-    setIsLoading(true);
+  /**
+   * `silent` skips the loading state, for refreshes the operator did not ask
+   * for — the visibility poll and the tab-focus refetch. Flipping isLoading on
+   * those blanks the table and replays its skeleton every few seconds, which
+   * reads as the page breaking rather than as data arriving. An explicit action
+   * (search, paging, a mutation) still shows the spinner, because there the
+   * operator is waiting on a result.
+   */
+  const fetchList = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) setIsLoading(true);
     setError(null);
     try {
       const filters = bookingType
@@ -51,17 +60,35 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
       setListRows(result.data.map((row, i) => toAppointmentListRow(row, i)));
       setTotalPages(Math.max(1, result.meta.totalPages));
     } catch (err) {
+      // A failed background refresh keeps the rows already on screen: the
+      // operator is mid-task, and emptying the queue under them because one
+      // poll timed out is worse than showing data a few seconds old.
       setError(getLoadApiErrorMessage(err, 'Failed to load appointments'));
-      setCalendarItems([]);
-      setListRows([]);
+      if (!options?.silent) {
+        setCalendarItems([]);
+        setListRows([]);
+      }
     } finally {
-      setIsLoading(false);
+      if (!options?.silent) setIsLoading(false);
     }
   }, [page, debouncedSearch, bookingType]);
+
+  const refreshQuietly = useCallback(
+    () => fetchList({ silent: true }),
+    [fetchList],
+  );
 
   useEffect(() => {
     fetchList();
   }, [fetchList]);
+
+  // Coming back to the tab re-reads the list — see useRefetchOnFocus.
+  useRefetchOnFocus(refreshQuietly);
+
+  // A queued appointment becomes convertible on its own, seconds after the car
+  // is read at the lane: capture -> ROP fetch -> "Ready to Convert". An
+  // operator watching the queue for that should not have to refresh to see it.
+  usePollWhileVisible(refreshQuietly, 15_000);
 
   useEffect(() => {
     setPage(1);
@@ -144,6 +171,8 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
   };
 
   const plateLookup = (plate: string) => appointmentService.plateLookup(plate);
+  const plateEligibility = (plate: string) =>
+    appointmentService.plateEligibility(plate);
 
   return {
     calendarItems,
@@ -163,5 +192,6 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
     updateCustomer,
     convertToJob,
     plateLookup,
+    plateEligibility,
   };
 }

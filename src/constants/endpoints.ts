@@ -99,6 +99,7 @@ export const ENDPOINTS = {
   ROP_VERIFICATIONS: {
     BASE: '/transactions/rop-verifications',
     BY_ID: (id: string) => `/transactions/rop-verifications/${id}`,
+    REFETCH: (id: string) => `/transactions/rop-verifications/${id}/refetch`,
   },
   CUSTOMERS: {
     BASE: '/transactions/customers',
@@ -108,6 +109,8 @@ export const ENDPOINTS = {
     BASE: '/appointments',
     BY_ID: (id: string) => `/appointments/${id}`,
     PLATE_LOOKUP: '/appointments/plate-lookup',
+    PLATE_ELIGIBILITY: '/appointments/plate-eligibility',
+    CANCEL: (id: string) => `/appointments/${id}/cancel`,
   },
   // Live pass-through to the appointment provider (Tajdeed). Scoped by centre,
   // because the centre determines which branch's bookings are read.

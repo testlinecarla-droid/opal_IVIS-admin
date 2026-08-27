@@ -65,7 +65,6 @@ const ConfigurationPage: React.FC = () => {
           redo_test_enabled: cfg.redo_test_enabled ?? true,
           auto_close: cfg.auto_close ?? false,
           auto_close_time: cfg.auto_close_time ?? '',
-          payment_mandatory: cfg.payment_mandatory ?? true,
           working_hours_start: cfg.working_hours_start ?? '',
           working_hours_end: cfg.working_hours_end ?? '',
         });
@@ -97,7 +96,6 @@ const ConfigurationPage: React.FC = () => {
         redo_test_enabled: next.redo_test_enabled,
         auto_close: next.auto_close,
         auto_close_time: next.auto_close_time.trim() || undefined,
-        payment_mandatory: next.payment_mandatory,
         working_hours_start: next.working_hours_start.trim() || undefined,
         working_hours_end: next.working_hours_end.trim() || undefined,
       });

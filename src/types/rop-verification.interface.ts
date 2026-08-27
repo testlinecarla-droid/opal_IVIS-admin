@@ -5,6 +5,13 @@ export interface ApiRopVerification {
   rop_verification_id: number;
   anpr_capture_id: string;
   owner_name?: string;
+  /**
+   * ROP registers a vehicle and its owner. There is deliberately no driver
+   * here — whoever is driving today is not on that record, so it is collected
+   * from the customer instead.
+   */
+  owner_phone?: string;
+  mulkiya_id?: string;
   vehicle_make?: string;
   vehicle_model?: string;
   reg_no?: string;
@@ -22,6 +29,8 @@ export interface ApiRopVerification {
 export interface CreateRopVerificationPayload {
   anpr_capture_id: string;
   owner_name?: string;
+  owner_phone?: string;
+  mulkiya_id?: string;
   vehicle_make?: string;
   vehicle_model?: string;
   reg_no?: string;

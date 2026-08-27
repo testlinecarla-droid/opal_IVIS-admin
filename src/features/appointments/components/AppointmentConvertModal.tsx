@@ -2,12 +2,10 @@
 
 import { toast } from 'sonner';
 import { AlertTriangle, ArrowRight, Loader2 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { Stepper } from '@/components/ui/Stepper';
-import { SuccessPanel } from '@/components/ui/SuccessPanel';
 import type { AppointmentListRow } from '@/features/appointments/types';
 import type { UpdateAppointmentPayload } from '@/types/appointment.interface';
 import type { ApiJob } from '@/types/job.interface';
@@ -16,6 +14,7 @@ import { CustomSelect } from '@/components/ui/CustomSelect';
 import { useMasterLookups } from '@/hooks/useMasterLookups';
 import { MasterLookupKey } from '@/enum/common.enum';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuth } from '@/features/auth/components/AuthProvider';
 import { appointmentService as appointmentsApi } from '@/features/appointments/api/appointments.api';
 import { formatEnumLabel, formatVehicleType } from '@/utils/format';
 import { isValidMulkiyaId, maskMulkiyaId } from '@/utils/validators';
@@ -27,23 +26,24 @@ interface AppointmentConvertModalProps {
   onClose: () => void;
   onSave: (
     id: string,
-    payload: UpdateAppointmentPayload,
+    payload: UpdateAppointmentPayload
   ) => Promise<{ ok: boolean; error?: string }>;
   onConvert: (
     id: string,
-    assignment: { line_id: string; assigned_user_id: string },
+    assignment: { line_id: string; assigned_user_id: string }
   ) => Promise<ApiJob | null>;
-  /** Called once the operator leaves the success step. */
+  /** Closes this modal and opens the job it just created. */
   onDone: (job: ApiJob) => void;
 }
-
-const STEPS = ['Customer', 'Line', 'Summary', 'Done'];
 
 const LINE_LOOKUP = [MasterLookupKey.Lines] as const;
 
 const fieldLabel = 'block text-[13px] font-semibold text-slate-700 mb-1.5';
+// A disabled field has to look disabled, not just refuse to take a keystroke:
+// this screen locks the whole form once nothing is left to enter, so the grey
+// ground is what tells the operator it is a review rather than a broken form.
 const baseInput =
-  'w-full bg-white border text-[#101828] text-sm rounded-xl px-3.5 py-2.5 placeholder-slate-400 focus:outline-none focus:ring-1 transition-all shadow-sm';
+  'w-full bg-white border text-[#101828] text-sm rounded-xl px-3.5 py-2.5 placeholder-slate-400 focus:outline-none focus:ring-1 transition-all shadow-sm disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-500 disabled:shadow-none';
 const okInput = 'border-[#D0D5DD] focus:border-slate-500 focus:ring-slate-500/20';
 const errInput = 'border-rose-300 focus:border-rose-500 focus:ring-rose-500/20';
 
@@ -59,10 +59,7 @@ const primaryBtn =
   'flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60';
 
 /** One labelled value in the read-only summary. */
-const Row: React.FC<{ label: string; value?: React.ReactNode }> = ({
-  label,
-  value,
-}) => (
+const Row: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, value }) => (
   <div className="flex items-start justify-between gap-4 py-1.5">
     <span className="text-[12.5px] text-slate-500">{label}</span>
     <span className="text-[13px] font-medium text-slate-900 text-right">
@@ -104,20 +101,44 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
   onConvert,
   onDone,
 }) => {
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [lineId, setLineId] = useState('');
   const [assignedUserId, setAssignedUserId] = useState('');
+  const { user: signedInUser } = useAuth();
+
+  /**
+   * Choosing the lane is an administrator's job.
+   *
+   * A centre admin sees the whole floor and may need to reroute — a lane down
+   * for maintenance, or one with nobody mapped to it. An inspector works the
+   * lane they are mapped to; letting them move a car onto a colleague's lane
+   * would send the IN file to the wrong Admin PC and bring the OUT file back
+   * against the wrong inspection.
+   */
+  const isLineAdmin =
+    signedInUser?.access_scope === 'global' || signedInUser?.is_center_admin === true;
 
   // Lines belong to the appointment's centre, so the picker never offers a lane
-  // at a different site.
+  // at a different site. An inspector is narrowed again to their own mappings.
   const { lines: allLines } = useMasterLookups({ include: LINE_LOOKUP });
-  const lines = useMemo(
-    () =>
-      allLines.filter(
-        (l) => !row?.raw.centre_id || l.centre_id === row.raw.centre_id,
-      ),
-    [allLines, row],
-  );
+  const lines = useMemo(() => {
+    const atCentre = allLines.filter(
+      (l) => !row?.raw.centre_id || l.centre_id === row.raw.centre_id
+    );
+    if (isLineAdmin) return atCentre;
+    const own = signedInUser?.line_ids ?? [];
+    // No mappings recorded is a configuration gap, not a reason to show an
+    // empty picker — fall back to the centre's lanes and let the convert gate
+    // refuse if the choice is wrong.
+    return own.length > 0 ? atCentre.filter((l) => own.includes(l.id)) : atCentre;
+  }, [allLines, row, isLineAdmin, signedInUser?.line_ids]);
+
+  /**
+   * Settled rather than asked: the lane the camera saw, or — when the vehicle
+   * has not been captured yet — the inspector's own lane, provided they have
+   * exactly one. Only an admin, or an inspector mapped to several lanes, is
+   * given the picker.
+   */
+  const lineIsAChoice = isLineAdmin || lines.length > 1;
 
   // The summary reads this rather than the appointment's stored line, so it
   // reflects the selection even before the save lands.
@@ -126,6 +147,17 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
     return match ? `${match.code} — ${match.name}` : '';
   }, [lines, lineId]);
 
+  /**
+   * Who the job is assigned to.
+   *
+   * The chain is already deterministic: the ANPR capture names the camera, the
+   * camera is wired to a line, and the line has inspectors mapped to it. So the
+   * question is only worth asking when it has more than one answer.
+   *
+   *   - The signed-in user is themselves on this line -> it is theirs. No picker.
+   *   - Exactly one inspector on the line -> that is the answer. No picker.
+   *   - Several, and the operator is not one of them (a centre admin) -> ask.
+   */
   const { data: lineUsers = [], isLoading: usersLoading } = useQuery({
     queryKey: queryKeys.appointments.lineUsers(lineId),
     queryFn: () => appointmentsApi.getLineUsers(lineId),
@@ -137,11 +169,11 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
   const [driverName, setDriverName] = useState('');
   const [driverPhone, setDriverPhone] = useState('');
   const [mulkiyaId, setMulkiyaId] = useState('');
+  const [chassisNo, setChassisNo] = useState('');
   // Until the operator edits it by hand, the driver name mirrors the owner.
   const [driverNameEdited, setDriverNameEdited] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [converting, setConverting] = useState(false);
-  const [createdJob, setCreatedJob] = useState<ApiJob | null>(null);
 
   useEffect(() => {
     if (!open || !row) return;
@@ -153,11 +185,12 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
     setDriverName(drv || owner);
     setDriverPhone(c?.driver_phone_number ?? '');
     setMulkiyaId(c?.mulkiya_id ?? '');
+    // ROP fills this on arrival; blank when ROP had no chassis for the plate,
+    // in which case the operator supplies it before the job can be raised.
+    setChassisNo(c?.chassis_no ?? row.raw.vehicleRecord?.chassis_no ?? '');
     setDriverNameEdited(!!drv && drv !== owner);
     setShowErrors(false);
-    setStep(1);
     setConverting(false);
-    setCreatedJob(null);
     // The car physically arrived on a lane, and the capture recorded which —
     // pre-select it so the operator confirms rather than picks blind.
     setLineId(row.raw.line_id ?? '');
@@ -176,12 +209,61 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
       driverName: !driverName.trim(),
       driverPhone: !driverPhone.trim(),
       mulkiyaId: !mulkiyaId.trim() || !isValidMulkiyaId(mulkiyaId.trim()),
+      chassisNo: !chassisNo.trim(),
     }),
-    [customerName, customerPhone, driverName, driverPhone, mulkiyaId],
+    [customerName, customerPhone, driverName, driverPhone, mulkiyaId, chassisNo]
   );
 
   const cls = (isMissing: boolean) =>
     `${baseInput} ${showErrors && isMissing ? errInput : okInput}`;
+
+  /**
+   * Every required detail is already on the record, so this screen has nothing
+   * left to collect — it is a review before converting.
+   *
+   * Walk-ins arrive here complete: reception took the details and the payment,
+   * and the ANPR path fills the rest from ROP. When that holds the customer
+   * fields go read-only and "Save & Close" disappears, because saving what is
+   * already saved is a button that does nothing. Anything still missing keeps
+   * them editable — that is the case Save & Close exists for.
+   *
+   * Line and assignee are deliberately NOT covered by this. They are the
+   * decision this screen exists to make, not details captured earlier — and
+   * locking the line stranded an operator whose pre-filled lane had no
+   * inspectors mapped to it, with the warning telling them to pick another and
+   * the picker refusing to open.
+   */
+  const detailsComplete = useMemo(() => !Object.values(missing).some(Boolean), [missing]);
+
+  // Fill the lane as soon as it is knowable. The capture's line already lands
+  // via the reset effect; this covers the vehicle that has not arrived yet,
+  // where an inspector's single mapped lane is the only sensible answer.
+  useEffect(() => {
+    if (lineId || lineIsAChoice) return;
+    if (lines.length === 1) setLineId(lines[0].id);
+  }, [lineId, lineIsAChoice, lines]);
+
+  /** The signed-in user, when they are one of this line's inspectors. */
+  const selfOnLine = useMemo(
+    () => lineUsers.find((u) => u.id === signedInUser?.id) ?? null,
+    [lineUsers, signedInUser?.id]
+  );
+
+  /** Only worth asking when the answer is not already determined. */
+  const assigneeIsAChoice = !selfOnLine && lineUsers.length > 1;
+
+  const resolvedAssignee = useMemo(
+    () => lineUsers.find((u) => u.id === assignedUserId) ?? null,
+    [lineUsers, assignedUserId]
+  );
+
+  // Settle the assignment whenever the line's inspectors resolve to a single
+  // answer, so the operator is never asked a question with one option.
+  useEffect(() => {
+    if (assigneeIsAChoice) return;
+    const only = selfOnLine ?? (lineUsers.length === 1 ? lineUsers[0] : null);
+    if (only && assignedUserId !== only.id) setAssignedUserId(only.id);
+  }, [assigneeIsAChoice, selfOnLine, lineUsers, assignedUserId]);
 
   if (!open || !row) return null;
 
@@ -201,7 +283,7 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
     const ownerPhone = customerPhone.trim();
     if (!phoneRegex.test(ownerPhone)) {
       toast.error(
-        'Customer / Owner Phone Number must be exactly 8 digits (e.g. 91234567).',
+        'Customer / Owner Phone Number must be exactly 8 digits (e.g. 91234567).'
       );
       return false;
     }
@@ -213,9 +295,12 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
     }
     const mulkiya = mulkiyaId.trim();
     if (!/^\d{10}[A-Za-z]$/.test(mulkiya)) {
-      toast.error(
-        'Mulkiya ID must have 10 digits and 1 letter (e.g. 1234567890A).',
-      );
+      toast.error('Mulkiya ID must have 10 digits and 1 letter (e.g. 1234567890A).');
+      return false;
+    }
+    const chassis = chassisNo.trim();
+    if (!chassis) {
+      toast.error('Chassis / VIN number is required.');
       return false;
     }
 
@@ -225,6 +310,7 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
       driver_name: drv,
       driver_phone: drvPhone,
       mulkiya_id: mulkiya,
+      chassis_no: chassis,
     });
     if (!res.ok) {
       toast.error(res.error || 'Failed to save customer details.');
@@ -240,40 +326,37 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
     }
   };
 
-  const handleNext = async () => {
-    if (await persist()) setStep(2);
-  };
-
   /**
-   * Persist the chosen lane before showing the summary.
+   * Save everything, create the job, then hand off.
    *
-   * The line used to travel only in the convert call, so an appointment that
-   * could not be converted yet — no ANPR capture, ROP still pending — lost the
-   * selection entirely when the modal closed, and the summary read the stale
-   * appointment instead of what was just picked.
+   * Customer details and the chosen lane are persisted first and separately.
+   * The line in particular has to land on the appointment rather than travel
+   * only in the convert call: a conversion the backend refuses — no ANPR
+   * capture yet, ROP still pending — would otherwise lose the selection the
+   * moment the modal closed.
+   *
+   * On success there is no confirmation step. onDone closes this and opens the
+   * job, which is where the operator was going anyway; a panel saying the job
+   * exists, with a button to go and look at it, is a click in the way.
    */
-  const handleLineNext = async () => {
-    const res = await onSave(row.id, { line_id: lineId });
-    if (!res.ok) {
-      toast.error(res.error || 'Failed to save the selected line.');
-      return;
-    }
-    setStep(3);
-  };
-
   const handleConvert = async () => {
     setConverting(true);
     try {
+      if (!(await persist())) return;
+
+      const lineSaved = await onSave(row.id, { line_id: lineId });
+      if (!lineSaved.ok) {
+        toast.error(lineSaved.error || 'Failed to save the selected line.');
+        return;
+      }
+
       const job = await onConvert(row.id, {
         line_id: lineId,
         assigned_user_id: assignedUserId,
       });
-      if (job) {
-        setCreatedJob(job);
-        setStep(4);
-      }
-      // A failed conversion keeps the summary on screen so the operator can
+      // A failed conversion leaves the form on screen so the operator can
       // retry — the error toast is raised by the caller.
+      if (job) onDone(job);
     } finally {
       setConverting(false);
     }
@@ -297,182 +380,216 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
         ? 'ROP verification is still pending. Convert once it completes.'
         : null;
 
+  /**
+   * The same state in three words, for the header.
+   *
+   * The full sentence goes in the tooltip. Set beside the title it wrapped to
+   * three lines and read as an error, when all it says is that the system is
+   * waiting for something it will get on its own.
+   */
+  const blockedLabel = !hasArrived
+    ? 'Vehicle Not Captured'
+    : ropStatus === 'Failed'
+      ? 'ROP verification failed'
+      : !ropFetched
+        ? 'ROP verification pending'
+        : null;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
-      <div className="max-h-[90vh] w-176 overflow-y-auto rounded-xl border border-neutral-200 bg-white p-6 shadow-[4px_4px_0px_0px_#D6D6D6]">
-        <div className="mb-4">
-          <h3 className="text-[18px] font-bold text-slate-900">
-            {step === 4 ? 'Job Created' : 'Convert to Job'}
+      <div className="max-h-[92vh] w-[min(78rem,96vw)] overflow-y-auto rounded-xl border border-neutral-200 bg-white p-6 shadow-[4px_4px_0px_0px_#D6D6D6]">
+        {/* The blocker sits beside the title, where the header is otherwise
+            empty. At the foot of the summary it meant reading the whole form
+            before finding out the convert button could not fire yet. */}
+        <div className="mb-4 flex items-center justify-between gap-6">
+          <h3 className="flex items-baseline gap-2.5 text-[18px] font-bold text-slate-900">
+            Convert to Job
+            {row.vehicle !== '—' && (
+              <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-[14px] font-semibold tracking-wide text-slate-700">
+                {row.vehicle}
+              </span>
+            )}
           </h3>
-          <p className="mt-0.5 text-[13px] text-slate-500">
-            {row.vehicle !== '—'
-              ? `Vehicle ${row.vehicle}`
-              : 'Fill customer information'}
-          </p>
+
+          {blockedLabel && (
+            <span
+              title={`${blockedReason} Everything else is saved — reopen this once it clears.`}
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[12.5px] font-semibold text-amber-700"
+            >
+              {/* Pulsing rather than an alert icon: this is a wait, not a
+                  failure — the same halo the queue uses for a live state. */}
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-amber-500" />
+              </span>
+              {blockedLabel}
+            </span>
+          )}
         </div>
 
-        <Stepper steps={STEPS} currentStep={step} className="mb-5" />
+        {/* One screen, not a wizard. Every field here is known before the
+            operator starts — the customer came from ROP, the lane came from
+            the capture — so stepping through them only hid what was already
+            decided and made the summary a re-read of the previous two pages. */}
+        <div className="flex flex-col gap-6">
+          <section className="flex flex-col gap-3">
+            <h4 className="text-[11.5px] font-bold uppercase tracking-[0.09em] text-slate-400">
+              Customer
+            </h4>
+            {showErrors && Object.values(missing).some(Boolean) && (
+              <div className="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] font-medium text-amber-700">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                Some required details are missing — please complete the highlighted
+                fields.
+              </div>
+            )}
 
-        <AnimatePresence mode="wait" initial={false}>
-          {step === 1 && (
-            <motion.div
-              key="step1"
-              initial={{ opacity: 0, x: 12 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -12 }}
-              transition={{ duration: 0.2 }}
-            >
-              {showErrors && Object.values(missing).some(Boolean) && (
-                <div className="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] font-medium text-amber-700">
-                  <AlertTriangle className="h-4 w-4 shrink-0" />
-                  Some required details are missing — please complete the
-                  highlighted fields.
-                </div>
-              )}
-
-              {/* Name and phone pair across two columns: the extra width buys a
-                  shorter form rather than a taller one, so the whole step stays
-                  visible without scrolling. */}
-              <div className="grid grid-cols-2 gap-x-4 gap-y-4">
-                <div>
-                  <label className={fieldLabel}>
-                    Customer / Owner Name <Req />
-                  </label>
-                  <input
-                    type="text"
-                    value={customerName}
-                    onChange={(e) => handleCustomerName(e.target.value)}
-                    placeholder="e.g. Ahmed Al Said"
-                    className={cls(missing.customerName)}
-                    autoFocus
-                  />
-                </div>
-
-                <div>
-                  <label className={fieldLabel}>
-                    Customer / Owner Phone <Req />
-                  </label>
-                  <input
-                    type="text"
-                    value={customerPhone}
-                    onChange={(e) => {
-                      const val = e.target.value.replace(/\D/g, '');
-                      if (val.length <= 8) setCustomerPhone(val);
-                    }}
-                    placeholder="Enter phone"
-                    className={cls(missing.customerPhone)}
-                  />
-                </div>
-
-                <div>
-                  <label className={fieldLabel}>
-                    Driver Name <Req />
-                  </label>
-                  <input
-                    type="text"
-                    value={driverName}
-                    onChange={(e) => {
-                      setDriverNameEdited(true);
-                      setDriverName(e.target.value);
-                    }}
-                    placeholder="Enter driver name"
-                    className={cls(missing.driverName)}
-                  />
-                </div>
-
-                <div>
-                  <label className={fieldLabel}>
-                    Driver Phone <Req />
-                  </label>
-                  <input
-                    type="text"
-                    value={driverPhone}
-                    onChange={(e) => {
-                      const val = e.target.value.replace(/\D/g, '');
-                      if (val.length <= 8) setDriverPhone(val);
-                    }}
-                    placeholder="Enter driver phone"
-                    className={cls(missing.driverPhone)}
-                  />
-                </div>
-
-                <div>
-                  <label className={fieldLabel}>
-                    Mulkiya ID <Req />
-                  </label>
-                  <input
-                    type="text"
-                    value={mulkiyaId}
-                    onChange={(e) => setMulkiyaId(maskMulkiyaId(e.target.value))}
-                    placeholder="e.g. 1234567890A"
-                    className={cls(missing.mulkiyaId)}
-                  />
-                </div>
+            {/* Name and phone pair across two columns: the extra width buys a
+                shorter form rather than a taller one, so the whole step stays
+                visible without scrolling. */}
+            <div className="grid grid-cols-2 gap-x-4 gap-y-4">
+              <div>
+                <label className={fieldLabel}>
+                  Customer / Owner Name <Req />
+                </label>
+                <input
+                  type="text"
+                  value={customerName}
+                  onChange={(e) => handleCustomerName(e.target.value)}
+                  placeholder="e.g. Ahmed Al Said"
+                  className={cls(missing.customerName)}
+                  disabled={busy || detailsComplete}
+                  autoFocus
+                />
               </div>
 
-              <div className="mt-6 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  disabled={busy}
-                  className={cancelBtn}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleSaveOnly()}
-                  disabled={busy}
-                  className={secondaryBtn}
-                >
-                  Save &amp; Close
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleNext()}
-                  disabled={busy}
-                  className={primaryBtn}
-                >
-                  Next
-                  <ArrowRight className="h-4 w-4" />
-                </button>
+              <div>
+                <label className={fieldLabel}>
+                  Customer / Owner Phone <Req />
+                </label>
+                <input
+                  type="text"
+                  value={customerPhone}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/\D/g, '');
+                    if (val.length <= 8) setCustomerPhone(val);
+                  }}
+                  placeholder="Enter phone"
+                  className={cls(missing.customerPhone)}
+                  disabled={busy || detailsComplete}
+                />
               </div>
-            </motion.div>
-          )}
 
-          {step === 2 && (
-            <motion.div
-              key="step2"
-              initial={{ opacity: 0, x: 12 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -12 }}
-              transition={{ duration: 0.2 }}
-            >
+              <div>
+                <label className={fieldLabel}>
+                  Driver Name <Req />
+                </label>
+                <input
+                  type="text"
+                  value={driverName}
+                  onChange={(e) => {
+                    setDriverNameEdited(true);
+                    setDriverName(e.target.value);
+                  }}
+                  placeholder="Enter driver name"
+                  className={cls(missing.driverName)}
+                  disabled={busy || detailsComplete}
+                />
+              </div>
+
+              <div>
+                <label className={fieldLabel}>
+                  Driver Phone <Req />
+                </label>
+                <input
+                  type="text"
+                  value={driverPhone}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/\D/g, '');
+                    if (val.length <= 8) setDriverPhone(val);
+                  }}
+                  placeholder="Enter driver phone"
+                  className={cls(missing.driverPhone)}
+                  disabled={busy || detailsComplete}
+                />
+              </div>
+
+              <div>
+                <label className={fieldLabel}>
+                  Mulkiya ID <Req />
+                </label>
+                <input
+                  type="text"
+                  value={mulkiyaId}
+                  onChange={(e) => setMulkiyaId(maskMulkiyaId(e.target.value))}
+                  placeholder="e.g. 1234567890A"
+                  className={cls(missing.mulkiyaId)}
+                  disabled={busy || detailsComplete}
+                />
+              </div>
+
+              <div>
+                <label className={fieldLabel}>
+                  Chassis / VIN No <Req />
+                </label>
+                <input
+                  type="text"
+                  value={chassisNo}
+                  onChange={(e) => setChassisNo(e.target.value.toUpperCase())}
+                  maxLength={17}
+                  placeholder="Enter chassis / VIN no"
+                  className={cls(missing.chassisNo)}
+                  disabled={busy || detailsComplete}
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Side by side: the lane choice and the summary are both short,
+              and stacking them was the whole reason this used to scroll. */}
+          <div className="grid grid-cols-2 gap-6">
+            <section className="flex flex-col gap-3">
+              <h4 className="text-[11.5px] font-bold uppercase tracking-[0.09em] text-slate-400">
+                Line &amp; Assignee
+              </h4>
               <div className="flex flex-col gap-4">
                 <div>
                   <label className={fieldLabel}>
                     Line <Req />
                   </label>
-                  <CustomSelect
-                    label={
-                      lines.find((l) => l.id === lineId)
-                        ? `${lines.find((l) => l.id === lineId)!.code} — ${lines.find((l) => l.id === lineId)!.name}`
-                        : 'Select a line'
-                    }
-                    options={lines.map((l) => ({
-                      label: `${l.code} — ${l.name}`,
-                      value: l.id,
-                    }))}
-                    value={lineId}
-                    onChange={(value) => {
-                      setLineId(value);
-                      // The previous assignee belongs to the previous line.
-                      setAssignedUserId('');
-                    }}
-                  />
+                  {lineIsAChoice ? (
+                    <CustomSelect
+                      disabled={busy}
+                      label={
+                        lines.find((l) => l.id === lineId)
+                          ? `${lines.find((l) => l.id === lineId)!.code} — ${lines.find((l) => l.id === lineId)!.name}`
+                          : 'Select a line'
+                      }
+                      options={lines.map((l) => ({
+                        label: `${l.code} — ${l.name}`,
+                        value: l.id,
+                      }))}
+                      value={lineId}
+                      onChange={(value) => {
+                        setLineId(value);
+                        // The previous assignee belongs to the previous line.
+                        setAssignedUserId('');
+                      }}
+                    />
+                  ) : (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5">
+                      <span className="block text-[13px] font-semibold text-slate-800">
+                        {selectedLineLabel || '—'}
+                      </span>
+                      <span className="mt-0.5 block text-[11.5px] text-slate-500">
+                        Your assigned lane
+                      </span>
+                    </div>
+                  )}
                   <p className="mt-1 text-[12px] text-gray-400">
-                    The lane this inspection runs on. Pre-filled from the ANPR
-                    capture where the vehicle arrived.
+                    {lineIsAChoice
+                      ? 'The lane this inspection runs on. Pre-filled from the ANPR capture where the vehicle arrived.'
+                      : 'The lane this inspection runs on. Only a centre admin can move it to another lane.'}
                   </p>
                 </div>
 
@@ -497,8 +614,23 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                     <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[12.5px] text-amber-700">
                       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                       <span>
-                        No users are assigned to this line. Map one in User
-                        Management, or choose a different line.
+                        No users are assigned to this line. Map one in User Management, or
+                        choose a different line.
+                      </span>
+                    </div>
+                  ) : !assigneeIsAChoice ? (
+                    // Settled: either the signed-in user is on this line, or it
+                    // has exactly one inspector. Shown, not asked.
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5">
+                      <span className="block text-[13px] font-semibold text-slate-800">
+                        {resolvedAssignee?.user_name ?? '—'}
+                      </span>
+                      <span className="mt-0.5 block text-[11.5px] text-slate-500">
+                        {selfOnLine
+                          ? 'You are the inspector on this line'
+                          : (resolvedAssignee?.role?.role_name ??
+                            resolvedAssignee?.user_code ??
+                            'Only inspector on this line')}
                       </span>
                     </div>
                   ) : (
@@ -509,11 +641,13 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                           <button
                             key={user.id}
                             type="button"
+                            disabled={busy}
                             onClick={() => setAssignedUserId(user.id)}
-                            className={`flex flex-col items-start rounded-xl border px-3.5 py-2.5 text-left transition-all ${active
+                            className={`flex flex-col items-start rounded-xl border px-3.5 py-2.5 text-left transition-all disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 ${
+                              active
                                 ? 'border-[#101828] bg-[#101828]/4 ring-1 ring-[#101828]'
                                 : 'border-slate-200 hover:border-slate-300'
-                              }`}
+                            }`}
                           >
                             <span className="text-[13px] font-semibold text-slate-800">
                               {user.user_name}
@@ -528,46 +662,12 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                   )}
                 </div>
               </div>
+            </section>
 
-              <div className="mt-6 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  disabled={busy}
-                  className={cancelBtn}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  disabled={busy}
-                  className={secondaryBtn}
-                >
-                  Back
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleLineNext()}
-                  disabled={busy || !lineId || !assignedUserId}
-                  className={primaryBtn}
-                >
-                  Next
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            </motion.div>
-          )}
-
-
-          {step === 3 && (
-            <motion.div
-              key="step3"
-              initial={{ opacity: 0, x: 12 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -12 }}
-              transition={{ duration: 0.2 }}
-            >
+            <section className="flex flex-col gap-3">
+              <h4 className="text-[11.5px] font-bold uppercase tracking-[0.09em] text-slate-400">
+                Summary
+              </h4>
               <div className="space-y-2.5">
                 {/* Vehicle leads as a full-width band: it is the one fact the
                     operator can verify against the car in front of them. Fixed
@@ -662,101 +762,53 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                 )}
               </div>
 
-              {blockedReason ? (
-                <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[12.5px] leading-relaxed text-amber-800">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                  <span>
-                    {blockedReason} Everything else is saved — reopen this once
-                    it clears.
-                  </span>
-                </div>
-              ) : (
+              {!blockedReason && (
                 <p className="mt-4 text-[12.5px] leading-relaxed text-slate-500">
                   Creating the job locks this appointment as{' '}
-                  <span className="font-semibold text-slate-700">Converted</span>
-                  . Go back to amend any detail before continuing.
+                  <span className="font-semibold text-slate-700">Converted</span>.
                 </p>
               )}
+            </section>
+          </div>
 
-              <div className="mt-5 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  disabled={busy}
-                  className={cancelBtn}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  disabled={busy}
-                  className={secondaryBtn}
-                >
-                  Back
-                </button>
-                <motion.button
-                  type="button"
-                  onClick={() => void handleConvert()}
-                  disabled={busy || Boolean(blockedReason)}
-                  className={primaryBtn}
-                  // A small nudge every few seconds, not a constant loop: it
-                  // marks the primary action without becoming the thing the eye
-                  // keeps returning to while reading the summary.
-                  animate={
-                    busy || blockedReason
-                      ? {}
-                      : { x: [0, -1.5, 1.5, -1, 1, 0] }
-                  }
-                  transition={{
-                    duration: 0.45,
-                    ease: 'easeInOut',
-                    repeat: Infinity,
-                    repeatDelay: 3.2,
-                  }}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  {converting && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {converting ? 'Converting…' : 'Convert to Job'}
-                  {!converting && <ArrowRight className="h-4 w-4" />}
-                </motion.button>
-              </div>
-            </motion.div>
-          )}
-
-          {step === 4 && createdJob && (
-            <motion.div
-              key="step4"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <SuccessPanel
-                title="Successfully converted to job"
-                message={
-                  <>
-                    Job{' '}
-                    <span className="font-semibold text-slate-700">
-                      #J{String(createdJob.job_id).padStart(2, '0')}
-                    </span>{' '}
-                    has been created for vehicle {row.vehicle}.
-                  </>
-                }
+          <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+            <button type="button" onClick={onClose} disabled={busy} className={cancelBtn}>
+              Cancel
+            </button>
+            {!detailsComplete && (
+              <button
+                type="button"
+                onClick={() => void handleSaveOnly()}
+                disabled={busy}
+                className={secondaryBtn}
               >
-                <button
-                  type="button"
-                  onClick={() => onDone(createdJob)}
-                  className="flex items-center gap-1.5 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-                >
-                  Open job
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </SuccessPanel>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                Save &amp; Close
+              </button>
+            )}
+            <motion.button
+              type="button"
+              onClick={() => void handleConvert()}
+              disabled={busy || Boolean(blockedReason)}
+              className={primaryBtn}
+              // A small nudge every few seconds, not a constant loop: it
+              // marks the primary action without becoming the thing the eye
+              // keeps returning to while reading the summary.
+              animate={busy || blockedReason ? {} : { x: [0, -1.5, 1.5, -1, 1, 0] }}
+              transition={{
+                duration: 0.45,
+                ease: 'easeInOut',
+                repeat: Infinity,
+                repeatDelay: 3.2,
+              }}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+            >
+              {converting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {converting ? 'Converting…' : 'Convert to Job'}
+              {!converting && <ArrowRight className="h-4 w-4" />}
+            </motion.button>
+          </div>
+        </div>
       </div>
     </div>
   );

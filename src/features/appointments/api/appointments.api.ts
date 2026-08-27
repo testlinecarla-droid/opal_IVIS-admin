@@ -6,6 +6,7 @@ import type {
   ApiAppointment,
   AppointmentListParams,
   CreateAppointmentPayload,
+  PlateEligibility,
   PlateLookupResult,
   UpdateAppointmentPayload,
 } from '@/types/appointment.interface';
@@ -33,6 +34,27 @@ export const appointmentService = {
     const response = await axiosInstance.patch<ApiEnvelope<ApiAppointment>>(
       ENDPOINTS.APPOINTMENTS.BY_ID(id),
       payload,
+    );
+    return unwrapData(response);
+  },
+
+  /**
+   * Cancels an appointment that has not yet become a job. The API refuses a
+   * converted one, so the caller must surface the error rather than assume it
+   * worked.
+   */
+  cancel: async (id: string, reason?: string): Promise<ApiAppointment> => {
+    const response = await axiosInstance.post<ApiEnvelope<ApiAppointment>>(
+      ENDPOINTS.APPOINTMENTS.CANCEL(id),
+      { reason },
+    );
+    return unwrapData(response);
+  },
+
+  plateEligibility: async (plate: string): Promise<PlateEligibility | null> => {
+    const response = await axiosInstance.get<ApiEnvelope<PlateEligibility | null>>(
+      ENDPOINTS.APPOINTMENTS.PLATE_ELIGIBILITY,
+      { params: { plate } },
     );
     return unwrapData(response);
   },

@@ -6,7 +6,6 @@ export interface ApiConfiguration {
   redo_test_enabled: boolean;
   auto_close: boolean;
   auto_close_time?: string | null;
-  payment_mandatory: boolean;
   working_hours_start?: string | null;
   working_hours_end?: string | null;
   status: string;
@@ -21,7 +20,6 @@ export interface UpsertConfigurationPayload {
   redo_test_enabled?: boolean;
   auto_close?: boolean;
   auto_close_time?: string;
-  payment_mandatory?: boolean;
   working_hours_start?: string;
   working_hours_end?: string;
 }
@@ -31,7 +29,6 @@ export interface ConfigurationFormState {
   redo_test_enabled: boolean;
   auto_close: boolean;
   auto_close_time: string;
-  payment_mandatory: boolean;
   working_hours_start: string;
   working_hours_end: string;
 }
@@ -41,7 +38,6 @@ export const emptyConfigurationForm = (): ConfigurationFormState => ({
   redo_test_enabled: true,
   auto_close: false,
   auto_close_time: '',
-  payment_mandatory: true,
   working_hours_start: '',
   working_hours_end: '',
 });

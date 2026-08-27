@@ -69,6 +69,7 @@ export function usePermissions() {
     canViewAppointments: hasPermission(PERMISSIONS.APPOINTMENTS_VIEW),
     canCreateAppointments: hasPermission(PERMISSIONS.APPOINTMENTS_CREATE),
     canEditAppointments: hasPermission(PERMISSIONS.APPOINTMENTS_UPSERT),
+    canDeleteAppointments: hasPermission(PERMISSIONS.APPOINTMENTS_DELETE),
     canViewPayments: hasPermission(PERMISSIONS.PAYMENTS_VIEW),
     canCreatePayments: hasPermission(PERMISSIONS.PAYMENTS_CREATE),
     canEditPayments: hasPermission(PERMISSIONS.PAYMENTS_UPSERT),
