@@ -100,7 +100,6 @@ export const ENDPOINTS = {
     BASE: '/transactions/rop-verifications',
     BY_ID: (id: string) => `/transactions/rop-verifications/${id}`,
     REFETCH: (id: string) => `/transactions/rop-verifications/${id}/refetch`,
-    FETCH_BY_PLATE: '/transactions/rop-verifications/fetch-by-plate',
   },
   CUSTOMERS: {
     BASE: '/transactions/customers',

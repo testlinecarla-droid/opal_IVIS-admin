@@ -18,7 +18,6 @@ import type { ApiAnprCapture } from '@/types/anpr-capture.interface';
 import { useIntake } from '@/features/intake/IntakeContext';
 import { useRopVerifications } from '@/features/rop/hooks/useRopVerifications';
 import { ropVerificationService } from '@/features/rop/api/rop.api';
-import { RopFetchByPlateModal } from '@/features/rop/components/RopFetchByPlateModal';
 import type { ApiRopVerification, UpdateRopVerificationPayload } from '@/types/rop-verification.interface';
 import { buildAnprCapturePayload, emptyAnprCaptureForm, type AnprCaptureFormState } from '@/features/anpr/buildAnprCapturePayload';
 
@@ -288,37 +287,30 @@ const VehicleRecordsPage: React.FC = () => {
   };
 
   /**
-   * Fetch this plate from ROP now, then open the row for review.
+   * Fetch this plate from ROP now. The row updates itself.
    *
    * A verification sits at Pending when ROP had no record for the plate, and
    * nothing retries those — the sweep only re-attempts Failed. So a plate ROP
    * did not know at capture time stays blank forever unless somebody asks
    * again, which is what this does.
    *
-   * The drawer opens either way. On a hit it is a review of what came back
-   * before it reaches the customer and the job card; on a miss it is the only
-   * remaining route, which is manual entry.
+   * The server writes what came back before it answers, so there is nothing to
+   * confirm and no form to save — the row simply fills in. A miss leaves the
+   * row untouched at Pending; the pencil is there if the details have to be
+   * typed in by hand.
    */
   const [ropFetchingId, setRopFetchingId] = useState<string | null>(null);
-  const [showRopPlateFetch, setShowRopPlateFetch] = useState(false);
-  const [ropFetchOutcome, setRopFetchOutcome] = useState<{
-    plate: string;
-    found: boolean;
-  } | null>(null);
 
   const handleRopFetch = async (row: ApiRopVerification) => {
     const plate = row.reg_no ?? row.anpr_capture?.plate_number ?? 'this plate';
     setRopFetchingId(row.id);
     try {
       const updated = await ropVerificationService.refetch(row.id);
-      const found = updated.fetch_status === 'Fetched';
-      if (found) {
-        toast.success(`ROP returned a record for ${plate}.`);
+      if (updated.fetch_status === 'Fetched') {
+        toast.success(`ROP details saved for ${plate}.`);
       } else {
         toast.warning(`ROP still has no record for ${plate} — enter the details manually.`);
       }
-      setRopFetchOutcome({ plate, found });
-      openRopEdit(updated);
       await rop.refetch();
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'ROP fetch failed'));
@@ -340,7 +332,6 @@ const VehicleRecordsPage: React.FC = () => {
       await ropVerificationService.update(editingRop.id, ropForm);
       toast.success('ROP verification updated');
       setEditingRop(null);
-      setRopFetchOutcome(null);
       await rop.refetch();
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Failed to update ROP verification'));
@@ -865,26 +856,11 @@ const VehicleRecordsPage: React.FC = () => {
               <AuditLogToolbarButton onClick={openLogs} />
               {activeTab === 'ANPR capture' ? (
                 <CreateButton label="New ANPR Capture" onClick={openCreateDrawer} />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowRopPlateFetch(true)}
-                  className="inline-flex h-9.5 shrink-0 cursor-pointer items-center gap-2 rounded-lg bg-[#1f2937] px-4 text-[13.5px] font-semibold text-white shadow-sm transition-all hover:bg-[#111827]"
-                >
-                  <DownloadCloud className="h-4 w-4" />
-                  Fetch Details
-                </button>
-              )}
+              ) : null}
             </div>
           }
         />
       )}
-
-      <RopFetchByPlateModal
-        open={showRopPlateFetch}
-        onClose={() => setShowRopPlateFetch(false)}
-        onFetched={() => void rop.refetch()}
-      />
 
       <SideDrawer
         open={showCreateModal}
@@ -1264,12 +1240,7 @@ const VehicleRecordsPage: React.FC = () => {
       {/* ROP verification — edit drawer */}
       <SideDrawer
         open={editingRop !== null}
-        onOpenChange={(open: boolean) => {
-          if (!open) {
-            setEditingRop(null);
-            setRopFetchOutcome(null);
-          }
-        }}
+        onOpenChange={(open: boolean) => { if (!open) setEditingRop(null); }}
         size="sm"
         title="Edit ROP Verification"
         showCloseButton={false}
@@ -1295,19 +1266,6 @@ const VehicleRecordsPage: React.FC = () => {
         }
       >
         <form id="edit-rop-form" onSubmit={handleRopUpdate} className="flex flex-col gap-4 pt-2.5">
-          {ropFetchOutcome && (
-            <div
-              className={
-                ropFetchOutcome.found
-                  ? 'rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-[12.5px] text-emerald-800'
-                  : 'rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12.5px] text-amber-800'
-              }
-            >
-              {ropFetchOutcome.found
-                ? `ROP returned a record for ${ropFetchOutcome.plate}. Check the details below before saving.`
-                : `ROP has no record for ${ropFetchOutcome.plate}. Enter the details manually and set the status to Fetched.`}
-            </div>
-          )}
           {([
             ['Owner Name', 'owner_name', 'e.g. Ahmed Al Said'],
             ['Owner Phone', 'owner_phone', 'e.g. 92641753'],
