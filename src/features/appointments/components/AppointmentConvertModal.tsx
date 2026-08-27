@@ -53,6 +53,17 @@ const Req = () => <span className="text-rose-500">*</span>;
 // reads the same everywhere in the app.
 const cancelBtn =
   'px-6 py-2.5 border border-red-500 text-red-500 hover:bg-red-50 font-semibold text-sm rounded-xl transition-all cursor-pointer disabled:opacity-60';
+/**
+ * What a field has to satisfy before this appointment can be saved.
+ *
+ * Defined once because the two places that ask drifted apart: the completeness
+ * check that decides which button to offer asked only whether the phone boxes
+ * were non-empty, while the save enforced eight digits. A driver phone of "1"
+ * therefore read as complete, and the screen offered Convert to Job for a value
+ * the save was always going to refuse.
+ */
+const PHONE_PATTERN = /^\d{8}$/;
+
 const primaryBtn =
   'flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60';
 
@@ -241,10 +252,10 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
   const missing = useMemo(
     () => ({
       customerName: !customerName.trim(),
-      customerPhone: !customerPhone.trim(),
+      customerPhone: !PHONE_PATTERN.test(customerPhone.trim()),
       driverName: !driverName.trim(),
-      driverPhone: !driverPhone.trim(),
-      mulkiyaId: !mulkiyaId.trim() || !isValidMulkiyaId(mulkiyaId.trim()),
+      driverPhone: !PHONE_PATTERN.test(driverPhone.trim()),
+      mulkiyaId: !isValidMulkiyaId(mulkiyaId.trim()),
       chassisNo: !chassisNo.trim(),
     }),
     [customerName, customerPhone, driverName, driverPhone, mulkiyaId, chassisNo]
@@ -325,31 +336,32 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
   /** Shared by both "Save & Close" and "Next": validates, then persists. */
   const persist = async (): Promise<boolean> => {
     setShowErrors(true);
-    if (Object.values(missing).some(Boolean)) {
+
+    // Names are free text — see the DTO. Being present is the only constraint;
+    // what a customer calls themselves is not ours to reject.
+    const owner = customerName.trim();
+    const drv = driverName.trim();
+    if (!owner || !drv) {
       toast.error('Please fill all required fields.');
       return false;
     }
 
-    const phoneRegex = /^\d{8}$/;
-
-    // Names are free text — see the DTO. The required check above is the only
-    // constraint; what a customer calls themselves is not ours to reject.
-    const owner = customerName.trim();
+    // The specific complaints come before the general one, so a malformed
+    // phone is named rather than lumped in with an empty box.
     const ownerPhone = customerPhone.trim();
-    if (!phoneRegex.test(ownerPhone)) {
+    if (!PHONE_PATTERN.test(ownerPhone)) {
       toast.error(
         'Customer / Owner Phone Number must be exactly 8 digits (e.g. 91234567).'
       );
       return false;
     }
-    const drv = driverName.trim();
     const drvPhone = driverPhone.trim();
-    if (!phoneRegex.test(drvPhone)) {
+    if (!PHONE_PATTERN.test(drvPhone)) {
       toast.error('Driver Phone must be exactly 8 digits (e.g. 91234567).');
       return false;
     }
     const mulkiya = mulkiyaId.trim();
-    if (!/^\d{10}[A-Za-z]$/.test(mulkiya)) {
+    if (!isValidMulkiyaId(mulkiya)) {
       toast.error('Mulkiya ID must have 10 digits and 1 letter (e.g. 1234567890A).');
       return false;
     }
