@@ -14,6 +14,14 @@ export interface ApiRopVerification {
   mulkiya_id?: string;
   vehicle_make?: string;
   vehicle_model?: string;
+  /**
+   * ROP's own reading of the vehicle, kept separate from what the camera saw.
+   * The entity has carried these three since the orchestration path started
+   * writing them; only this type had not caught up.
+   */
+  vehicle_type?: string;
+  vehicle_color?: string;
+  plate_color?: string;
   reg_no?: string;
   chassis_no?: string;
   insurance?: string;

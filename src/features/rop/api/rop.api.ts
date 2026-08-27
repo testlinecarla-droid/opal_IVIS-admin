@@ -53,6 +53,19 @@ export const ropVerificationService = {
     return unwrapData(response);
   },
 
+  /**
+   * Looks a plate up with ROP on demand. Rejects rather than resolving when
+   * ROP has no record (404) or the plate was already fetched today (409), so
+   * the caller shows the server's message rather than inventing one.
+   */
+  fetchByPlate: async (regNo: string): Promise<ApiRopVerification> => {
+    const response = await axiosInstance.post<ApiEnvelope<ApiRopVerification>>(
+      ENDPOINTS.ROP_VERIFICATIONS.FETCH_BY_PLATE,
+      { reg_no: regNo },
+    );
+    return unwrapData(response);
+  },
+
   delete: async (id: string): Promise<void> => {
     await axiosInstance.delete(ENDPOINTS.ROP_VERIFICATIONS.BY_ID(id));
   },

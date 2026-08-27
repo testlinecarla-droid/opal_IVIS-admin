@@ -142,8 +142,11 @@ const RopManagementPage: React.FC = () => {
       header: '',
       enableSorting: false,
       enableHiding: false,
+      // Pending is the state ROP leaves behind when it had no record for the
+      // plate, and nothing retries those — the sweep only re-attempts Failed.
+      // Hiding the button on them left the row with no way forward at all.
       cell: ({ row }) =>
-        row.item.raw.fetch_status === 'Failed' ? (
+        row.item.raw.fetch_status !== 'Fetched' ? (
           <button
             type="button"
             disabled={refetchingId === row.item.raw.id}
