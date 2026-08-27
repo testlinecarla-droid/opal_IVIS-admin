@@ -36,7 +36,7 @@ interface AppointmentConvertModalProps {
   onDone: (job: ApiJob) => void;
 }
 
-const LINE_LOOKUP = [MasterLookupKey.Lines] as const;
+const LINE_LOOKUP = [MasterLookupKey.Center, MasterLookupKey.Lines] as const;
 
 const fieldLabel = 'block text-[13px] font-semibold text-slate-700 mb-1.5';
 // A disabled field has to look disabled, not just refuse to take a keystroke:
@@ -53,8 +53,6 @@ const Req = () => <span className="text-rose-500">*</span>;
 // reads the same everywhere in the app.
 const cancelBtn =
   'px-6 py-2.5 border border-red-500 text-red-500 hover:bg-red-50 font-semibold text-sm rounded-xl transition-all cursor-pointer disabled:opacity-60';
-const secondaryBtn =
-  'px-4 py-2.5 rounded-xl border border-[#D0D5DD] text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60';
 const primaryBtn =
   'flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60';
 
@@ -119,7 +117,7 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
 
   // Lines belong to the appointment's centre, so the picker never offers a lane
   // at a different site. An inspector is narrowed again to their own mappings.
-  const { lines: allLines } = useMasterLookups({ include: LINE_LOOKUP });
+  const { centres, lines: allLines } = useMasterLookups({ include: LINE_LOOKUP });
   const lines = useMemo(() => {
     const atCentre = allLines.filter(
       (l) => !row?.raw.centre_id || l.centre_id === row.raw.centre_id
@@ -175,27 +173,65 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
   const [showErrors, setShowErrors] = useState(false);
   const [converting, setConverting] = useState(false);
 
+  /**
+   * Which of these fields ROP has already answered.
+   *
+   * ROP is the register: where it has a value, that value is the truth and the
+   * box is read-only. Anything reception typed that disagrees is overwritten on
+   * open rather than reconciled — a mismatch means somebody mistyped, not that
+   * there are two valid answers.
+   *
+   * Driver name and phone are absent on purpose. ROP records the owner, not
+   * whoever is driving today, so those stay the operator's to fill.
+   */
+  const ropFacts = useMemo(() => {
+    const rop = row?.raw.ropVerification;
+    if (!rop || rop.fetch_status !== 'Fetched') {
+      return { ownerName: '', ownerPhone: '', mulkiyaId: '', chassisNo: '' };
+    }
+    // A value is only authoritative if this screen would accept it. ROP holding
+    // a malformed Mulkiya or a phone that is not eight digits is possible, and
+    // taking it as truth would lock a read-only box around something the
+    // convert gate then refuses — an operator with no way forward. Those fall
+    // back to being the operator's to fix.
+    const phone = rop.owner_phone?.replace(/\D/g, '') ?? '';
+    const mulkiya = maskMulkiyaId(rop.mulkiya_id?.trim() ?? '');
+    return {
+      ownerName: rop.owner_name?.trim() ?? '',
+      ownerPhone: phone.length === 8 ? phone : '',
+      mulkiyaId: isValidMulkiyaId(mulkiya) ? mulkiya : '',
+      chassisNo: rop.chassis_no?.trim() ?? '',
+    };
+  }, [row]);
+
   useEffect(() => {
     if (!open || !row) return;
     const c = row.raw.customer;
-    const owner = c?.owner_name ?? '';
+    // ROP first on every field it answers — see ropFacts. Where it is silent,
+    // fall back to what is on the customer record.
+    const owner = ropFacts.ownerName || c?.owner_name || '';
     const drv = c?.driver_name ?? '';
     setCustomerName(owner);
-    setCustomerPhone(c?.owner_phone_number ?? '');
+    setCustomerPhone(ropFacts.ownerPhone || c?.owner_phone_number || '');
     setDriverName(drv || owner);
     setDriverPhone(c?.driver_phone_number ?? '');
-    setMulkiyaId(c?.mulkiya_id ?? '');
+    setMulkiyaId(ropFacts.mulkiyaId || c?.mulkiya_id || '');
     // ROP fills this on arrival; blank when ROP had no chassis for the plate,
     // in which case the operator supplies it before the job can be raised.
-    setChassisNo(c?.chassis_no ?? row.raw.vehicleRecord?.chassis_no ?? '');
+    setChassisNo(
+      ropFacts.chassisNo || c?.chassis_no || row.raw.vehicleRecord?.chassis_no || ''
+    );
     setDriverNameEdited(!!drv && drv !== owner);
     setShowErrors(false);
     setConverting(false);
     // The car physically arrived on a lane, and the capture recorded which —
-    // pre-select it so the operator confirms rather than picks blind.
-    setLineId(row.raw.line_id ?? '');
+    // pre-select it so the operator confirms rather than picks blind. The
+    // capture is the fallback because it is the evidence: a walk-in raised at
+    // reception carries no lane of its own, but the camera that read the plate
+    // is mapped to exactly one.
+    setLineId(row.raw.line_id ?? row.raw.anprCapture?.line_id ?? '');
     setAssignedUserId('');
-  }, [open, row]);
+  }, [open, row, ropFacts]);
 
   const handleCustomerName = (value: string) => {
     setCustomerName(value);
@@ -242,6 +278,25 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
     if (lineId || lineIsAChoice) return;
     if (lines.length === 1) setLineId(lines[0].id);
   }, [lineId, lineIsAChoice, lines]);
+
+  /** Whether a camera actually put this vehicle on a lane. */
+  const lineFromCapture = Boolean(row?.raw.line_id ?? row?.raw.anprCapture?.line_id);
+
+  /**
+   * The centre this visit belongs to.
+   *
+   * The appointment names one directly for a booking raised at a centre. A row
+   * that came in off a camera may not, so it is resolved through the lane
+   * instead — a line belongs to exactly one centre, so the lane answers the
+   * question the appointment left blank.
+   */
+  const centreLabel = useMemo(() => {
+    if (row?.center && row.center !== '—') return row.center;
+    const line = allLines.find((l) => l.id === lineId);
+    const centreId = row?.raw.centre_id ?? line?.centre_id;
+    if (!centreId) return '—';
+    return centres.find((c) => c.id === centreId)?.centre_name ?? '—';
+  }, [row, allLines, lineId, centres]);
 
   /** The signed-in user, when they are one of this line's inspectors. */
   const selfOnLine = useMemo(
@@ -458,7 +513,7 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                   onChange={(e) => handleCustomerName(e.target.value)}
                   placeholder="e.g. Ahmed Al Said"
                   className={cls(missing.customerName)}
-                  disabled={busy || detailsComplete}
+                  disabled={busy || detailsComplete || Boolean(ropFacts.ownerName)}
                   autoFocus
                 />
               </div>
@@ -476,7 +531,7 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                   }}
                   placeholder="Enter phone"
                   className={cls(missing.customerPhone)}
-                  disabled={busy || detailsComplete}
+                  disabled={busy || detailsComplete || Boolean(ropFacts.ownerPhone)}
                 />
               </div>
 
@@ -524,7 +579,7 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                   onChange={(e) => setMulkiyaId(maskMulkiyaId(e.target.value))}
                   placeholder="e.g. 1234567890A"
                   className={cls(missing.mulkiyaId)}
-                  disabled={busy || detailsComplete}
+                  disabled={busy || detailsComplete || Boolean(ropFacts.mulkiyaId)}
                 />
               </div>
 
@@ -539,7 +594,7 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                   maxLength={17}
                   placeholder="Enter chassis / VIN no"
                   className={cls(missing.chassisNo)}
-                  disabled={busy || detailsComplete}
+                  disabled={busy || detailsComplete || Boolean(ropFacts.chassisNo)}
                 />
               </div>
             </div>
@@ -586,10 +641,16 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
                       </span>
                     </div>
                   )}
+                  {/* The hint has to describe what actually happened. Claiming
+                      the lane was pre-filled from the capture, above an empty
+                      picker, tells the operator the screen is broken when the
+                      truth is that this booking never had a capture. */}
                   <p className="mt-1 text-[12px] text-gray-400">
-                    {lineIsAChoice
-                      ? 'The lane this inspection runs on. Pre-filled from the ANPR capture where the vehicle arrived.'
-                      : 'The lane this inspection runs on. Only a centre admin can move it to another lane.'}
+                    {!lineIsAChoice
+                      ? 'The lane this inspection runs on. Only a centre admin can move it to another lane.'
+                      : lineFromCapture
+                        ? 'Pre-filled from the ANPR capture where the vehicle arrived. Change it only to reroute.'
+                        : 'No camera read this vehicle onto a lane, so pick the one the inspection runs on.'}
                   </p>
                 </div>
 
@@ -712,7 +773,7 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
 
                 <div className="grid grid-cols-2 gap-2.5 items-stretch">
                   <Section title="Appointment">
-                    <Row label="Centre" value={row.center} />
+                    <Row label="Centre" value={centreLabel} />
                     <Row label="Line" value={selectedLineLabel || row.line} />
                     <Row label="Booking type" value={row.raw.booking_type} />
                     <Row label="Scheduled" value={row.created} />
@@ -775,16 +836,21 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
             <button type="button" onClick={onClose} disabled={busy} className={cancelBtn}>
               Cancel
             </button>
-            {!detailsComplete && (
+            {/* One action at a time. While something is still missing the only
+                thing worth offering is Save — converting would be refused, and
+                showing it invites the operator to try. Once every detail is on
+                the record there is nothing left to save, so Save goes and
+                Convert takes its place. */}
+            {!detailsComplete ? (
               <button
                 type="button"
                 onClick={() => void handleSaveOnly()}
                 disabled={busy}
-                className={secondaryBtn}
+                className={primaryBtn}
               >
-                Save &amp; Close
+                Save
               </button>
-            )}
+            ) : (
             <motion.button
               type="button"
               onClick={() => void handleConvert()}
@@ -807,6 +873,7 @@ export const AppointmentConvertModal: React.FC<AppointmentConvertModalProps> = (
               {converting ? 'Converting…' : 'Convert to Job'}
               {!converting && <ArrowRight className="h-4 w-4" />}
             </motion.button>
+            )}
           </div>
         </div>
       </div>

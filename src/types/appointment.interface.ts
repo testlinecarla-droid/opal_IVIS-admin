@@ -44,6 +44,12 @@ export interface ApiAppointment {
   };
   anprCapture?: {
     id: string;
+    /**
+     * The lane the camera that made this read is mapped to. The capture is the
+     * proof of where the vehicle physically arrived, so it settles the line
+     * when the appointment itself was raised without one.
+     */
+    line_id?: string | null;
     plate_number?: string;
     plate_color?: string;
     vehicle_type?: string;
@@ -96,6 +102,18 @@ export interface ApiAppointment {
        walk-in form carries them, so this is the authoritative pair. */
     vehicle_make?: string | null;
     vehicle_model?: string | null;
+    /**
+     * The registered owner and vehicle, as ROP holds them. These outrank
+     * anything typed at reception: the operator was working from the customer's
+     * word, ROP is working from the register.
+     *
+     * There is deliberately no driver here — ROP records who owns the vehicle,
+     * not who is driving it today.
+     */
+    owner_name?: string | null;
+    owner_phone?: string | null;
+    mulkiya_id?: string | null;
+    chassis_no?: string | null;
   } | null;
 
   vehicleRecord?: {
