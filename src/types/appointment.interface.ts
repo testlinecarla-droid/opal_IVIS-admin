@@ -146,6 +146,25 @@ export interface PlateEligibility {
   rop_verified: boolean;
   eligible: boolean;
   reason: string | null;
+  rop_verification_id: string | null;
+  /** What the camera and ROP already recorded for this plate, if anything. */
+  known: PlateKnownDetails | null;
+}
+
+export interface PlateKnownDetails {
+  owner_name: string | null;
+  owner_phone: string | null;
+  mulkiya_id: string | null;
+  chassis_no: string | null;
+  vehicle_make: string | null;
+  vehicle_model: string | null;
+  vehicle_type: string | null;
+  vehicle_color: string | null;
+  plate_color: string | null;
+  plate_image_url: string | null;
+  scene_image_url: string | null;
+  /** The lane the camera read this vehicle on. */
+  line_id: string | null;
 }
 
 export interface CreateAppointmentPayload {

@@ -110,18 +110,31 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
     }
   };
 
-  const createAppointment = async (payload: CreateAppointmentPayload) => {
+  /**
+   * `refresh: false` leaves the list alone.
+   *
+   * A walk-in that is about to be converted would otherwise appear in the queue
+   * as "Ready to Convert" for the moment between the two calls — a state it is
+   * only ever in because of the order we do the work in, not because anything
+   * is waiting.
+   */
+  const createAppointment = async (
+    payload: CreateAppointmentPayload,
+    options?: { refresh?: boolean },
+  ) => {
     setIsSubmitting(true);
     setError(null);
     try {
-      await appointmentService.create(payload);
-      await fetchList();
-      return true;
+      // The created row is returned, not just a flag: a lane-first walk-in is
+      // converted straight after this and needs the appointment's id.
+      const created = await appointmentService.create(payload);
+      if (options?.refresh !== false) await fetchList();
+      return created;
     } catch (err) {
       const msg = getApiErrorMessage(err, 'Failed to create appointment');
       setError(msg);
       toast.error(msg);
-      return false;
+      return null;
     } finally {
       setIsSubmitting(false);
     }

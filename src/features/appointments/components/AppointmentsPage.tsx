@@ -222,6 +222,10 @@ const AppointmentsPage: React.FC = () => {
         onClose={() => setShowWalkInModal(false)}
         onCreate={appointmentsApi.createAppointment}
         checkPlateEligibility={appointmentsApi.plateEligibility}
+        onConverted={(job) => {
+          setShowWalkInModal(false);
+          router.push(ROUTES.JOB_DETAIL.replace(':id', job.id));
+        }}
       />
 
       <AppointmentConvertModal
