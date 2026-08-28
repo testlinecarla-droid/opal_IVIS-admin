@@ -38,6 +38,14 @@ function cleanTo8Digits(phone: string): string {
   return digits.length > 8 ? digits.slice(-8) : digits;
 }
 
+/**
+ * Redo Test is switched off for now.
+ *
+ * A flag rather than a deletion: the handler, the endpoint and the placement
+ * are all still correct, so bringing it back is one word.
+ */
+const SHOW_REDO_TEST = false;
+
 const JobDetailPage: React.FC = () => {
   const params = useParams();
   const id = params?.id as string;
@@ -1917,11 +1925,12 @@ const JobDetailPage: React.FC = () => {
                     ← Back
                   </button>
                 )}
-                {/* Only after submission. Before it, the inspection has not
-                    produced a result yet — "redo" would mean redoing something
-                    that never finished, sitting next to the Submit button it
-                    would be mistaken for. */}
-                {submitted && (
+                {/* Hidden for now at the user's request. When it comes back it
+                    belongs behind `submitted`: before submission the inspection
+                    has not produced a result, so "redo" would mean redoing
+                    something that never finished, and sitting next to Submit it
+                    would be mistaken for it. */}
+                {SHOW_REDO_TEST && submitted && (
                   <button
                     onClick={() => void handleRedo()}
                     className="px-6 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
