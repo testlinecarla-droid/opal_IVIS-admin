@@ -1,9 +1,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { toast } from 'sonner';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { shouldShowApiErrorToast, getApiErrorMessage } from '@/lib/apiResponse';
 import { useRopVerifications } from '../hooks/useRopVerifications';
+import { ropVerificationService } from '../api/rop.api';
 import type { RopVerificationListItem } from '../types';
 import { jobService } from '@/features/jobs/api/jobs.api';
 import { toJobListItem } from '@/features/jobs/mappers';
@@ -61,6 +62,27 @@ const RopManagementPage: React.FC = () => {
     };
   }, [activeTab]);
 
+  // Manual recovery for a Failed lookup. The sweep retries these on its own
+  // every couple of minutes, but an operator standing next to the car should
+  // not have to wait for the next pass.
+  const [refetchingId, setRefetchingId] = useState<string | null>(null);
+  const handleRefetch = async (id: string, plate: string): Promise<void> => {
+    setRefetchingId(id);
+    try {
+      const updated = await ropVerificationService.refetch(id);
+      if (updated.fetch_status === 'Fetched') {
+        toast.success(`ROP verified for ${plate}.`);
+      } else {
+        toast.error(`ROP still has no usable record for ${plate}.`);
+      }
+      void rop.refetch();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'ROP re-fetch failed'));
+    } finally {
+      setRefetchingId(null);
+    }
+  };
+
   const vehicleFetchRows = useMemo(
     () =>
       rop.items.map((item) => ({
@@ -114,6 +136,33 @@ const RopManagementPage: React.FC = () => {
       accessorKey: 'requested_time',
       cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
       enableSorting: true,
+    },
+    {
+      id: 'refetch',
+      header: '',
+      enableSorting: false,
+      enableHiding: false,
+      // Pending is the state ROP leaves behind when it had no record for the
+      // plate, and nothing retries those — the sweep only re-attempts Failed.
+      // Hiding the button on them left the row with no way forward at all.
+      cell: ({ row }) =>
+        row.item.raw.fetch_status !== 'Fetched' ? (
+          <button
+            type="button"
+            disabled={refetchingId === row.item.raw.id}
+            onClick={(e) => {
+              e.stopPropagation();
+              void handleRefetch(row.item.raw.id, row.plate_number);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 py-1 text-[12.5px] font-semibold text-gray-600 transition-colors hover:bg-neutral-50 disabled:opacity-60 cursor-pointer"
+            title="Re-run the ROP lookup for this plate"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${refetchingId === row.item.raw.id ? 'animate-spin' : ''}`}
+            />
+            Re-fetch
+          </button>
+        ) : null,
     },
   ];
 

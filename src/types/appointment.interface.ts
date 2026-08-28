@@ -44,11 +44,45 @@ export interface ApiAppointment {
   };
   anprCapture?: {
     id: string;
+    /**
+     * The lane the camera that made this read is mapped to. The capture is the
+     * proof of where the vehicle physically arrived, so it settles the line
+     * when the appointment itself was raised without one.
+     */
+    line_id?: string | null;
     plate_number?: string;
     plate_color?: string;
     vehicle_type?: string;
     vehicle_color?: string;
+    /** When the lane camera read the plate — drives the same-day checks. */
+    capture_time?: string;
   };
+  /**
+   * Why an unattended conversion last refused this booking, or null when
+   * nothing is blocking it. Written by the capture pipeline the operator never
+   * sees, and cleared the moment the appointment converts.
+   */
+  auto_convert_blocked_reason?: string | null;
+  /**
+   * Set when the camera's vehicle class and ROP's disagree. Derived
+   * server-side from the linked capture and verification; a warning, not a
+   * blocker — the vehicle can still be converted.
+   */
+  vehicle_type_mismatch?: { camera: string; rop: string } | null;
+  /** Money taken for this visit — written at reception or by provider ingest. */
+  payments?: {
+    id: string;
+    payment_id: number;
+    status?: string;
+    grand_total?: number | string;
+  }[];
+  /**
+   * Derived server-side, never stored: a Queued appointment expires once its
+   * own Oman day has passed. An expired row is dead — it is never revived or
+   * reused, and the vehicle gets a new appointment instead.
+   */
+  is_expired?: boolean;
+  expired_since?: string | null;
   /* What the appointment provider says about an online booking. Absent on
      walk-ins, which have no upstream payment. */
   provider_booking_id?: string | null;
@@ -62,10 +96,24 @@ export interface ApiAppointment {
   ropVerification?: {
     id: string;
     fetch_status?: 'Pending' | 'Fetched' | 'Failed';
+    fetched_at?: string | null;
+    created_at?: string;
     /* ROP is where make/model originate — neither the ANPR capture nor the
        walk-in form carries them, so this is the authoritative pair. */
     vehicle_make?: string | null;
     vehicle_model?: string | null;
+    /**
+     * The registered owner and vehicle, as ROP holds them. These outrank
+     * anything typed at reception: the operator was working from the customer's
+     * word, ROP is working from the register.
+     *
+     * There is deliberately no driver here — ROP records who owns the vehicle,
+     * not who is driving it today.
+     */
+    owner_name?: string | null;
+    owner_phone?: string | null;
+    mulkiya_id?: string | null;
+    chassis_no?: string | null;
   } | null;
 
   vehicleRecord?: {
@@ -80,6 +128,43 @@ export interface ApiAppointment {
     vehicle_model?: string | null;
     vehicleMaster?: { id: string; vehicle_type?: string; charge_category_id?: string };
   };
+}
+
+/**
+ * Whether reception may register a plate. `anpr_today` is the preferred case
+ * (the vehicle is at the centre now); an older capture for the same vehicle
+ * still passes, which is why `eligible` can be true with `anpr_today` false.
+ */
+export interface PlateEligibility {
+  plate: string;
+  anpr_found: boolean;
+  anpr_today: boolean;
+  anpr_capture_id: string | null;
+  anpr_capture_time: string | null;
+  rop_found: boolean;
+  rop_status: string | null;
+  rop_verified: boolean;
+  eligible: boolean;
+  reason: string | null;
+  rop_verification_id: string | null;
+  /** What the camera and ROP already recorded for this plate, if anything. */
+  known: PlateKnownDetails | null;
+}
+
+export interface PlateKnownDetails {
+  owner_name: string | null;
+  owner_phone: string | null;
+  mulkiya_id: string | null;
+  chassis_no: string | null;
+  vehicle_make: string | null;
+  vehicle_model: string | null;
+  vehicle_type: string | null;
+  vehicle_color: string | null;
+  plate_color: string | null;
+  plate_image_url: string | null;
+  scene_image_url: string | null;
+  /** The lane the camera read this vehicle on. */
+  line_id: string | null;
 }
 
 export interface CreateAppointmentPayload {
@@ -104,6 +189,8 @@ export interface CreateAppointmentPayload {
   sync_customer?: boolean;
   notes?: string;
   payment_mode?: string;
+  /** Payment mode master ID. Omitted for FOC, which has no mode. */
+  payment_type_id?: string;
   type?: string;
   booking_type?: 'Walk-in' | 'Online';
   vehicle_type?: string;
@@ -140,6 +227,7 @@ export interface AppointmentsListViewProps {
   rows: AppointmentListRow[];
   searchQuery: string;
   isLoading?: boolean;
+  onCancel: (row: AppointmentListRow) => void;
   onView: (row: AppointmentListRow) => void;
   onDelete: (row: AppointmentListRow) => void;
   onEditCustomer: (row: AppointmentListRow) => void;

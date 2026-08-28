@@ -6,8 +6,12 @@ export function toRopVerificationListItem(row: ApiRopVerification): RopVerificat
   return {
     id: row.id,
     owner: row.owner_name ?? '—',
+    ownerPhone: row.owner_phone ?? '—',
+    mulkiyaId: row.mulkiya_id ?? '—',
     make: row.vehicle_make ?? '—',
     model: row.vehicle_model ?? '—',
+    makeModel:
+      [row.vehicle_make, row.vehicle_model].filter(Boolean).join(' ') || '—',
     regNo: row.reg_no ?? row.anpr_capture?.plate_number ?? '—',
     plateColor: row.anpr_capture?.plate_color ?? '—',
     chassisNo: row.chassis_no ?? '—',

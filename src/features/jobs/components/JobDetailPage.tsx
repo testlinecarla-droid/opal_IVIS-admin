@@ -38,6 +38,14 @@ function cleanTo8Digits(phone: string): string {
   return digits.length > 8 ? digits.slice(-8) : digits;
 }
 
+/**
+ * Redo Test is switched off for now.
+ *
+ * A flag rather than a deletion: the handler, the endpoint and the placement
+ * are all still correct, so bringing it back is one word.
+ */
+const SHOW_REDO_TEST = false;
+
 const JobDetailPage: React.FC = () => {
   const params = useParams();
   const id = params?.id as string;
@@ -406,10 +414,28 @@ const JobDetailPage: React.FC = () => {
       return;
     }
 
+    // The exact Charges row the server priced this job from. Preferred over
+    // matching on category id, because a category can appear against more than
+    // one vehicle type — and it carries the category too, so the operator's
+    // choice from the appointment lands on both dropdowns rather than the
+    // category silently falling back to the first row for the type.
+    const pricedChargeId = pricing?.charge_id ?? job.raw?.pricing?.charge_id;
+    const pricedCharge = pricedChargeId
+      ? chargesList.find((c) => c.id === pricedChargeId)
+      : undefined;
+    if (pricedCharge) {
+      setVehicleType(pricedCharge.vehicle_type || '');
+      setSelectedCategoryChargeId(pricedCharge.id);
+      return;
+    }
+
     const pricingCategoryId = pricing?.charge_category_id ?? job.raw?.pricing?.charge_category_id;
     const chargeFromPricing = pricingCategoryId
       ? chargesList.find((c) => c.charge_category_id === pricingCategoryId || c.id === pricingCategoryId)
       : undefined;
+    if (chargeFromPricing) {
+      setSelectedCategoryChargeId(chargeFromPricing.id);
+    }
 
     const rawVehicleType =
       chargeFromPricing?.vehicle_type ||
@@ -492,6 +518,32 @@ const JobDetailPage: React.FC = () => {
   const centerCharges = Number(activeCharge ? activeCharge.center_charges : (pricing && !pricing.charge_missing ? pricing.center_charges : 0));
   const ropCharges = Number(activeCharge ? activeCharge.rop_charges : (pricing && !pricing.charge_missing ? pricing.rop_charges : 0));
   const vatPercent = Number(activeCharge ? activeCharge.vat_percent : (pricing && !pricing.charge_missing ? pricing.vat_percent : 0));
+  /**
+   * The price is settled and the type it was priced under must not move.
+   *
+   * A walk-in pays the full charge at reception, against a vehicle type and
+   * category the operator chose there — re-mapping afterwards would re-price
+   * the job underneath a receipt the customer is already holding.
+   *
+   * Deliberately narrow, because two other cases must stay editable:
+   *
+   *   - An ONLINE booking's payment is an advance, settled at the provider
+   *     before the vehicle arrived and not necessarily the final charge.
+   *     Pricing subtracts it and shows what is still payable, which is the
+   *     main case charge mapping exists for (see JobService.setCharge).
+   *   - A job with NO configured charge has to stay fixable, or an unpriced
+   *     vehicle type can never be mapped to a real one and the job is stuck.
+   *
+   * Cancelled payments do not count: that money did not stay taken.
+   */
+  const isPricingLocked = useMemo(() => {
+    if (chargeMissing) return false;
+    if (job?.raw?.appointment?.booking_type !== 'Walk-in') return false;
+    return (job?.raw?.payments ?? []).some(
+      (pay) => (pay.status ?? '').toLowerCase() !== 'cancelled',
+    );
+  }, [job, chargeMissing]);
+
   const grandTotal = Number(activeCharge ? activeCharge.grand_total : (pricing && !pricing.charge_missing ? pricing.grand_total : 0));
 
   /**
@@ -506,11 +558,20 @@ const JobDetailPage: React.FC = () => {
     job?.raw?.pricing?.mapped_from_vehicle_type ??
     null;
 
+
   const advanceAmount = pricing ? pricing.advance : 0;
   const nextPaymentId = pricing?.next_payment_id ?? 0;
   const payableAmount = pricing ? pricing.payable : Math.max(0, grandTotal - advanceAmount);
 
-  const collectedAmount = payableAmount;
+  /**
+   * Money actually taken, not money still owed.
+   *
+   * This read `payableAmount`, which is the outstanding balance — so a job paid
+   * in full at the counter showed "Collected Amount 0.000" next to an invoice
+   * total of 69.435. The two are opposites: everything settled is exactly what
+   * the grand total is short of what is still payable.
+   */
+  const collectedAmount = Math.max(0, grandTotal - payableAmount);
 
   const vatAmount = useMemo(() => {
     if (!vatPercent) return 0;
@@ -525,28 +586,41 @@ const JobDetailPage: React.FC = () => {
   // show today's date rather than a blank dash.
   const todayDisplay = useMemo(() => formatDateOnly(new Date().toISOString()), []);
 
+  /**
+   * Every payment the centre actually took, wherever it was taken.
+   *
+   * Reception collecting before the lane and an inspector collecting at it are
+   * the same act — money received, with an id, a date and a mode. Splitting
+   * them by whether the row predated the job put a settled walk-in under
+   * "Advance Amount Info" and left "Payment Info" empty, which reads as unpaid.
+   */
+  const localPayments = useMemo(() => job?.raw?.payments ?? [], [job]);
+
+  /**
+   * Advance is what the third-party payment API reports with no local row
+   * behind it — money settled somewhere we do not own. Anything with a row of
+   * its own belongs in Payment Info, so this table is usually empty.
+   */
   const advanceRows = useMemo<PaymentRow[]>(() => {
-    if (!advanceAmount) return [];
-    const advVat = (advanceAmount * vatPercent) / (100 + vatPercent);
-    const advPaymentType = job?.raw?.appointment?.booking_type || 'Online';
-    // Most of the advance on an online job IS a real payment row on this job
-    // (settled at the provider before arrival), so its own id and date are
-    // shown rather than the "—" and today's date used when the advance comes
-    // only from the external payment API.
-    const settled = job?.raw?.payments?.[0];
+    const local = localPayments.reduce(
+      (sum, p) => sum + Number(p.grand_total ?? 0),
+      0,
+    );
+    const external = advanceAmount - local;
+    if (external <= 0.0005) return [];
+
+    const extVat = (external * vatPercent) / (100 + vatPercent);
     return [
       {
-        paymentId: settled ? `#${settled.payment_id}` : '—',
-        payDate: settled?.pay_date
-          ? formatDateOnly(settled.pay_date)
-          : todayDisplay,
-        paymentType: advPaymentType,
-        charges: (advanceAmount - advVat).toFixed(3),
-        vat: advVat.toFixed(3),
-        grandTotal: advanceAmount.toFixed(3),
+        paymentId: '—',
+        payDate: todayDisplay,
+        paymentType: 'Advance',
+        charges: (external - extVat).toFixed(3),
+        vat: extVat.toFixed(3),
+        grandTotal: external.toFixed(3),
       },
     ];
-  }, [advanceAmount, vatPercent, todayDisplay, job]);
+  }, [localPayments, advanceAmount, vatPercent, todayDisplay]);
   /**
    * Payment Info — what has actually been settled against this job.
    *
@@ -562,7 +636,8 @@ const JobDetailPage: React.FC = () => {
    * collected.
    */
   const paymentRows = useMemo<PaymentRow[]>(() => {
-    const settled = job?.raw?.payments ?? [];
+    // Every payment on file for this job, whenever it was taken.
+    const settled = localPayments;
 
     if (settled.length > 0) {
       return settled.map((payment) => {
@@ -586,7 +661,10 @@ const JobDetailPage: React.FC = () => {
       });
     }
 
-    if (chargeMissing || grandTotal <= 0) return [];
+    // Nothing collected yet. The preview shows what is still to come — so it
+    // is pointless once the advance already covers the charge, which is the
+    // normal state of a walk-in that paid in full at reception.
+    if (chargeMissing || grandTotal <= 0 || payableAmount <= 0) return [];
     const baseCharges = centerCharges + ropCharges;
     const vatVal = Math.max(0, grandTotal - baseCharges);
     const resolvedPaymentType = job?.raw?.appointment?.booking_type || 'Walk-in';
@@ -600,7 +678,17 @@ const JobDetailPage: React.FC = () => {
         grandTotal: grandTotal.toFixed(3),
       },
     ];
-  }, [chargeMissing, grandTotal, centerCharges, ropCharges, nextPaymentId, job, todayDisplay]);
+  }, [
+    chargeMissing,
+    grandTotal,
+    payableAmount,
+    centerCharges,
+    ropCharges,
+    nextPaymentId,
+    localPayments,
+    job,
+    todayDisplay,
+  ]);
 
   // Created stage requires customer + driver details before advancing.
   const createdComplete =
@@ -836,6 +924,32 @@ const JobDetailPage: React.FC = () => {
     }
   };
 
+  /**
+   * The invoice step's one action, rendered at the top and the bottom.
+   *
+   * Which action it is depends on whether anything is still owed: money
+   * outstanding means Payment next, a fully settled invoice means the test can
+   * start. Defined once so the two placements cannot disagree.
+   */
+  const invoiceAction =
+    payableAmount > 0 ? (
+      <button
+        onClick={() => setCurrentStep(3)}
+        disabled={chargeMissing}
+        className="px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        Proceed to Payment
+      </button>
+    ) : (
+      <button
+        onClick={() => void handleStartTest()}
+        disabled={chargeMissing}
+        className="px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        Start Test
+      </button>
+    );
+
   // Submit → submit to ROP (same-day) + complete the job, then print.
   const handleSubmit = async (): Promise<void> => {
     if (!id || !job) return;
@@ -973,6 +1087,7 @@ const JobDetailPage: React.FC = () => {
             </p>
           </div>
         </div>
+        {currentStep === 2 && invoiceAction}
         {currentStep === 1 && (
           <button
             onClick={() => void handleCreatedNext()}
@@ -1250,6 +1365,20 @@ const JobDetailPage: React.FC = () => {
               <h3 className="text-[15px] font-semibold text-gray-900 text-left px-1">Payment Info</h3>
               {renderNeetTable(paymentRows)}
             </div>
+
+            {/* Repeated at the foot of the step: the two payment tables push the
+                header off screen, so the control that moves the job on should be
+                where the reading ends, not only where it started. */}
+            <div className="flex justify-end">
+              <button
+                onClick={() => void handleCreatedNext()}
+                disabled={!createdComplete}
+                title={createdComplete ? undefined : 'Fill all customer and driver details to continue'}
+                className="bg-[#111827] text-white w-40 py-2.5 rounded-lg text-sm font-semibold hover:bg-gray-800 transition-colors shadow-sm cursor-pointer text-center disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#111827]"
+              >
+                Next
+              </button>
+            </div>
           </>
         )}
 
@@ -1345,7 +1474,7 @@ const JobDetailPage: React.FC = () => {
                   </div>
                   <div className="px-5 py-2 flex justify-between items-center text-sm">
                     <span className="text-gray-500 font-semibold">Vehicle Type</span>
-                    {vehicleTypes.length > 0 ? (
+                    {vehicleTypes.length > 0 && !isPricingLocked ? (
                       <div className="w-32.5 relative z-40">
                         <CustomSelect
                           label={formatVehicleType(vehicleType) || 'Select type'}
@@ -1360,8 +1489,18 @@ const JobDetailPage: React.FC = () => {
                     )}
                   </div>
                   <div className="px-5 py-2 flex justify-between items-center text-sm">
-                    <span className="text-gray-500 font-semibold">Vehicle Category / Invoice Type</span>
-                    {categoryChargesForType.length > 0 ? (
+                    <span className="flex items-center gap-1.5 text-gray-500 font-semibold">
+                      Vehicle Category / Invoice Type
+                      {isPricingLocked && (
+                        <span
+                          title="Paid at booking — the vehicle type and category are fixed at what the customer was charged."
+                          className="inline-flex h-3.5 w-3.5 shrink-0 cursor-help select-none items-center justify-center rounded-full border border-slate-300 text-[9px] font-bold text-slate-400"
+                        >
+                          i
+                        </span>
+                      )}
+                    </span>
+                    {categoryChargesForType.length > 0 && !isPricingLocked ? (
                       <div className="w-100 relative z-30">
                         <CustomSelect
                           label="Select category"
@@ -1378,6 +1517,7 @@ const JobDetailPage: React.FC = () => {
                       <span className="text-gray-900 font-semibold">{vehicleCategoryLabel}</span>
                     )}
                   </div>
+
                 </div>
               </div>{/* end right column */}
 
@@ -1472,26 +1612,9 @@ const JobDetailPage: React.FC = () => {
               </div>
             )}
 
-            {/* Bottom Action Buttons Bar for Step 2 */}
-            <div className="flex justify-end gap-3 w-full mt-5">
-              {payableAmount > 0 ? (
-                <button
-                  onClick={() => setCurrentStep(3)}
-                  disabled={chargeMissing}
-                  className="px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Proceed to Payment
-                </button>
-              ) : (
-                <button
-                  onClick={() => void handleStartTest()}
-                  disabled={chargeMissing}
-                  className="px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Start Test
-                </button>
-              )}
-            </div>
+            {/* Bottom Action Buttons Bar for Step 2 — the same action as the
+                header, so a long invoice does not have to be scrolled back up. */}
+            <div className="flex justify-end gap-3 w-full mt-5">{invoiceAction}</div>
           </>
         )}
 
@@ -1727,6 +1850,22 @@ const JobDetailPage: React.FC = () => {
               >
                 Go back to list
               </button>
+              {/* The booking behind this job was cancelled at the provider
+                  after the job was created. The job is deliberately left
+                  running — the car may be on the lane — so this is the only
+                  thing that tells the operator to check before finishing. */}
+              {job?.raw.appointment?.auto_convert_blocked_reason && (
+                <div className="flex items-center gap-2 mr-auto ml-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
+                  <span className="inline-flex h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                  <span
+                    className="text-[12.5px] font-semibold text-amber-800 max-w-md truncate"
+                    title={job.raw.appointment.auto_convert_blocked_reason}
+                  >
+                    {job.raw.appointment.auto_convert_blocked_reason}
+                  </span>
+                </div>
+              )}
+
               {/* Provider delivery state. Shown only while the result is
                   not filed — a settled job, or one the provider holds no
                   booking for, has nothing to say here. The next attempt is
@@ -1786,15 +1925,19 @@ const JobDetailPage: React.FC = () => {
                     ← Back
                   </button>
                 )}
-                {/* Stays available after submission: a completed job can still
-                    be sent back for a re-test, and the operator has no other
-                    route to it from this page. */}
-                <button
-                  onClick={() => void handleRedo()}
-                  className="px-6 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
-                >
-                  Redo Test
-                </button>
+                {/* Hidden for now at the user's request. When it comes back it
+                    belongs behind `submitted`: before submission the inspection
+                    has not produced a result, so "redo" would mean redoing
+                    something that never finished, and sitting next to Submit it
+                    would be mistaken for it. */}
+                {SHOW_REDO_TEST && submitted && (
+                  <button
+                    onClick={() => void handleRedo()}
+                    className="px-6 py-2.5 border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm"
+                  >
+                    Redo Test
+                  </button>
+                )}
                 {submitted ? (
                   <>
                     <span className="flex items-center gap-1.5 px-3 text-sm font-semibold text-emerald-600">

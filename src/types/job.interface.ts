@@ -56,6 +56,13 @@ export interface ApiJob {
      * than a normal state, so the job screen reads it directly.
      */
     provider_booking_id?: string | null;
+    /**
+     * Set when the appointment pipeline could not proceed — including a
+     * booking the provider cancelled after this job was created. The job is
+     * deliberately left running (the car may be on the lane); this is what
+     * tells the operator to check before finishing it.
+     */
+    auto_convert_blocked_reason?: string | null;
   };
   customer?: {
     id: string;
@@ -90,6 +97,8 @@ export interface ApiJob {
     status?: string;
     grand_total?: number | string;
     pay_date?: string | null;
+    /** When the row was written — decides advance vs collected-at-job. */
+    created_at?: string;
     provider_payment_method?: string | null;
     provider_payment_reference?: string | null;
     paymentType?: { id: string; name?: string } | null;

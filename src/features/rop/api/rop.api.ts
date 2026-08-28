@@ -41,6 +41,18 @@ export const ropVerificationService = {
     return unwrapData(response);
   },
 
+  /**
+   * Re-runs the ROP lookup for a Failed verification. Returns the verification
+   * unchanged when ROP still has no usable answer, so the caller must read
+   * fetch_status rather than assume success.
+   */
+  refetch: async (id: string): Promise<ApiRopVerification> => {
+    const response = await axiosInstance.post<ApiEnvelope<ApiRopVerification>>(
+      ENDPOINTS.ROP_VERIFICATIONS.REFETCH(id),
+    );
+    return unwrapData(response);
+  },
+
   delete: async (id: string): Promise<void> => {
     await axiosInstance.delete(ENDPOINTS.ROP_VERIFICATIONS.BY_ID(id));
   },

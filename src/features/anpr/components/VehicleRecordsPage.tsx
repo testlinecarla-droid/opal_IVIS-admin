@@ -1,6 +1,6 @@
 import { toast } from 'sonner';
-import { Pencil, Trash2 } from 'lucide-react';
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { Pencil, Trash2, DownloadCloud, Loader2 } from 'lucide-react';
+import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 
 import { cn } from '@/utils/cn';
 import { resolveAssetUrl } from '@/lib/assetUrl';
@@ -27,6 +27,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { SideDrawer, RequiredStar } from '@/components/ui/SideDrawer';
 import { CreateButton } from '@/components/ui/CreateButton';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { CopyButton } from '@/components/ui/CopyButton';
 import {
   AuditLogToolbarButton,
   EntityAuditLogView,
@@ -107,16 +108,19 @@ function CustomSelect({ label, options, value, onChange }: {
   );
 }
 
-function ImageUploadField({ label, preview, onSelect, onClear }: {
+function ImageUploadField({ label, preview, onSelect, onClear, required }: {
   label: string;
   preview?: string;
   onSelect: (file: File) => void;
   onClear: () => void;
+  required?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <div className="text-left">
-      <label className={labelClass}>{label}</label>
+      <label className={labelClass}>
+        {label} {required && <RequiredStar />}
+      </label>
       {preview ? (
         <div className="relative group">
           <img src={preview} alt={label} className="h-28 w-full rounded-[10px] border border-neutral-300 object-cover" />
@@ -155,17 +159,37 @@ function ImageUploadField({ label, preview, onSelect, onClear }: {
   );
 }
 
-function DetailSection({ title, rows }: { title: string; rows: [string, React.ReactNode][] }) {
+/**
+ * A read-only detail card.
+ *
+ * Each row is [label, rendered value, copyText?]. The third element exists for
+ * rows whose value is a component rather than text — the plate badge is the
+ * one operators most want on the clipboard, and there is no string to lift out
+ * of it. A plain-string value copies itself; an em dash copies nothing.
+ */
+type DetailRow = [string, React.ReactNode, string?];
+
+function DetailSection({ title, rows }: { title: string; rows: DetailRow[] }) {
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-4">
       <h4 className="mb-3 text-[13px] font-extrabold uppercase tracking-wide text-neutral-800">{title}</h4>
       <div className="flex flex-col gap-2.5">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex items-start justify-between gap-4">
-            <span className="text-[12.5px] font-normal text-neutral-500">{label}</span>
-            <span className="text-right text-[13.5px] font-medium text-neutral-800">{value}</span>
-          </div>
-        ))}
+        {rows.map(([label, value, copyText]) => {
+          const copyable =
+            copyText ?? (typeof value === 'string' ? value : undefined);
+          return (
+            <div key={label} className="flex items-start justify-between gap-4">
+              <span className="text-[12.5px] font-normal text-neutral-500">{label}</span>
+              <span className="flex items-center gap-1.5 text-right text-[13.5px] font-medium text-neutral-800">
+                {value}
+                <CopyButton
+                  value={copyable === '—' ? undefined : copyable}
+                  label={label}
+                />
+              </span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -247,6 +271,11 @@ const VehicleRecordsPage: React.FC = () => {
     setEditingRop(row);
     setRopForm({
       owner_name: row.owner_name ?? '',
+      // The drawer renders inputs for these two, but they were never seeded —
+      // a row that already carried a Mulkiya opened showing an empty box, which
+      // reads as "ROP did not give us one".
+      owner_phone: row.owner_phone ?? '',
+      mulkiya_id: row.mulkiya_id ?? '',
       vehicle_make: row.vehicle_make ?? '',
       vehicle_model: row.vehicle_model ?? '',
       reg_no: row.reg_no ?? '',
@@ -255,6 +284,39 @@ const VehicleRecordsPage: React.FC = () => {
       reg_expiry: row.reg_expiry ? String(row.reg_expiry).slice(0, 10) : '',
       fetch_status: row.fetch_status ?? '',
     });
+  };
+
+  /**
+   * Fetch this plate from ROP now. The row updates itself.
+   *
+   * A verification sits at Pending when ROP had no record for the plate, and
+   * nothing retries those — the sweep only re-attempts Failed. So a plate ROP
+   * did not know at capture time stays blank forever unless somebody asks
+   * again, which is what this does.
+   *
+   * The server writes what came back before it answers, so there is nothing to
+   * confirm and no form to save — the row simply fills in. A miss leaves the
+   * row untouched at Pending; the pencil is there if the details have to be
+   * typed in by hand.
+   */
+  const [ropFetchingId, setRopFetchingId] = useState<string | null>(null);
+
+  const handleRopFetch = async (row: ApiRopVerification) => {
+    const plate = row.reg_no ?? row.anpr_capture?.plate_number ?? 'this plate';
+    setRopFetchingId(row.id);
+    try {
+      const updated = await ropVerificationService.refetch(row.id);
+      if (updated.fetch_status === 'Fetched') {
+        toast.success(`ROP details saved for ${plate}.`);
+      } else {
+        toast.warning(`ROP still has no record for ${plate} — enter the details manually.`);
+      }
+      await rop.refetch();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'ROP fetch failed'));
+    } finally {
+      setRopFetchingId(null);
+    }
   };
 
   const handleRopUpdate = async (e: React.FormEvent) => {
@@ -320,16 +382,42 @@ const VehicleRecordsPage: React.FC = () => {
   // The camera list endpoint's nested `lines[].centre` only carries
   // {id, name, code} — it does NOT also include a flat `centre_id` on the
   // line object itself (confirmed against the live API response), so the
-  // centre id must come from the nested object, not `cameraLine.centre_id`.
-  const cameraCentreId = cameraLine?.centre?.id ?? cameraLine?.centre_id;
+  // centre name must come from the nested object.
   const cameraCentreName = cameraLine?.centre?.centre_name;
-  const lineOptions = useMemo(
-    () =>
-      lines
-        .filter((l) => l.centre_id === cameraCentreId && l.status === 'Active')
-        .map((l) => ({ label: `${l.name} (${l.code})`, value: l.id })),
-    [lines, cameraCentreId],
-  );
+  /**
+   * The lines this camera is actually wired to — its own CameraLineMapping
+   * rows, not every line in the centre.
+   *
+   * A centre runs several lines and a camera watches one of them; offering the
+   * others invited a capture attributed to a lane the camera cannot see, whose
+   * OUT file would then come back against the wrong inspection.
+   *
+   * A row being edited keeps its saved line even if the camera has since been
+   * remapped away from it — the capture happened on that lane, and dropping
+   * the option would silently rewrite history on the next save.
+   */
+  const lineOptions = useMemo(() => {
+    const mapped = (selectedCamera?.lines ?? []).filter(
+      (l) => l.status !== 'Inactive',
+    );
+    const options = mapped.map((l) => ({
+      label: `${l.name} (${l.code})`,
+      value: l.id,
+    }));
+
+    const saved = anprForm.lineId;
+    if (saved && !options.some((o) => o.value === saved)) {
+      const historic = lines.find((l) => l.id === saved);
+      if (historic) {
+        options.unshift({
+          label: `${historic.name} (${historic.code})`,
+          value: historic.id,
+        });
+      }
+    }
+
+    return options;
+  }, [selectedCamera, lines, anprForm.lineId]);
 
   // Auto-select the camera's own line the moment a camera is chosen — the
   // mapping is already deterministic, no need to make the user pick it again.
@@ -352,7 +440,9 @@ const VehicleRecordsPage: React.FC = () => {
     setShowCreateModal(true);
   };
 
-  const openEditDrawer = (row: ApiAnprCapture) => {
+  // Memoised because anprColumns depends on it. Every value it touches is a
+  // state setter, which React keeps stable, so it never needs to be rebuilt.
+  const openEditDrawer = useCallback((row: ApiAnprCapture) => {
     setEditingId(row.id);
     setPlateFile(null);
     setSceneFile(null);
@@ -377,7 +467,7 @@ const VehicleRecordsPage: React.FC = () => {
       status: row.status ?? 'Pending',
     });
     setShowCreateModal(true);
-  };
+  }, []);
 
   const handleSubmitCapture = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -392,6 +482,16 @@ const VehicleRecordsPage: React.FC = () => {
       !anprForm.vehicleColor.trim()
     ) {
       toast.error('All fields marked with * are required');
+      return;
+    }
+
+    // Both images are evidence the plate reading is real, so a new capture
+    // cannot be created without them. Not enforced on edit: records already in
+    // the system predate the rule — an FTP capture that arrived with no scene
+    // image would otherwise become uneditable, which blocks correcting the very
+    // fields this drawer exists for.
+    if (!editingId && (!platePreview || !scenePreview)) {
+      toast.error('Plate image and scene image are both required.');
       return;
     }
 
@@ -578,63 +678,56 @@ const VehicleRecordsPage: React.FC = () => {
         </div>
       ),
     },
-  ], [anpr]);
+  ], [openEditDrawer]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ropColumns = useMemo<ColumnDef<any>[]>(() => [
     {
-      id: 'owner',
-      header: 'Owner',
-      accessorKey: 'owner',
+      id: 'regNo',
+      header: 'Plate Number',
+      accessorKey: 'regNo',
       cell: ({ value }) => <span className="font-semibold text-gray-900">{value}</span>,
       enableSorting: true,
       enableHiding: false,
     },
     {
-      id: 'make',
-      header: 'Make',
-      accessorKey: 'make',
+      id: 'owner',
+      header: 'Owner Name',
+      accessorKey: 'owner',
       cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
       enableSorting: true,
     },
     {
-      id: 'model',
-      header: 'Model',
-      accessorKey: 'model',
+      id: 'mulkiyaId',
+      header: 'Mulkiya Id',
+      accessorKey: 'mulkiyaId',
       cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
-      enableSorting: true,
-    },
-    {
-      id: 'regNo',
-      header: 'Reg No',
-      accessorKey: 'regNo',
-      cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
-      enableSorting: true,
+      enableSorting: false,
     },
     {
       id: 'chassisNo',
-      header: 'VIN No',
+      header: 'Chassis No / VIN No',
       accessorKey: 'chassisNo',
       cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
-      enableSorting: true,
+      enableSorting: false,
     },
     {
-      id: 'insurance',
-      header: 'Insurance',
-      accessorKey: 'insurance',
+      id: 'makeModel',
+      header: 'Make / Model',
+      accessorKey: 'makeModel',
       cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
       enableSorting: true,
     },
     {
-      id: 'regExpiry',
-      header: 'Reg Expiry',
-      accessorKey: 'regExpiry',
+      id: 'fetchedAt',
+      header: 'Fetched Date',
+      accessorKey: 'fetchedAt',
       cell: ({ value }) => <span className="text-gray-500 font-medium">{value}</span>,
       enableSorting: true,
     },
     {
       id: 'fetchStatus',
-      header: 'Fetch Status',
+      header: 'Status',
       accessorKey: 'fetchStatus',
       cell: ({ value }) => <StatusBadge status={String(value)} coloredText />,
       enableSorting: true,
@@ -646,6 +739,21 @@ const VehicleRecordsPage: React.FC = () => {
       enableHiding: false,
       cell: ({ row }) => (
         <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+          {row.raw.fetch_status !== 'Fetched' && (
+            <button
+              type="button"
+              title="Fetch from ROP now"
+              disabled={ropFetchingId !== null}
+              onClick={(e) => { e.stopPropagation(); void handleRopFetch(row.raw); }}
+              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-neutral-100 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {ropFetchingId === row.raw.id ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <DownloadCloud className="w-4 h-4" />
+              )}
+            </button>
+          )}
           <button
             type="button"
             title="Edit"
@@ -666,7 +774,7 @@ const VehicleRecordsPage: React.FC = () => {
       ),
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], []);
+  ], [ropFetchingId]);
 
   React.useEffect(() => {
     if (shouldShowApiErrorToast(anpr.error)) {
@@ -937,6 +1045,7 @@ const VehicleRecordsPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <ImageUploadField
               label="Plate Image"
+              required={!editingId}
               preview={platePreview}
               onSelect={(file) => {
                 setPlateFile(file);
@@ -950,6 +1059,7 @@ const VehicleRecordsPage: React.FC = () => {
             />
             <ImageUploadField
               label="Scene Image"
+              required={!editingId}
               preview={scenePreview}
               onSelect={(file) => {
                 setSceneFile(file);
@@ -1008,7 +1118,7 @@ const VehicleRecordsPage: React.FC = () => {
               <DetailSection
                 title="Recognition"
                 rows={[
-                  ['Plate Number', <PlateBadge key="p" plate={viewItem.plate_number} plateColor={viewItem.plate_color} />],
+                  ['Plate Number', <PlateBadge key="p" plate={viewItem.plate_number} plateColor={viewItem.plate_color} />, viewItem.plate_number],
                   ['Capture Time', fmt(viewItem.capture_time)],
                   ['Confidence', (
                     <span className={getConfidenceColorClass(viewItem.plate_confidence)}>
@@ -1094,10 +1204,19 @@ const VehicleRecordsPage: React.FC = () => {
           const dash = (v?: string | null) => (v && String(v).trim() ? v : '—');
           return (
             <div className="flex flex-col gap-4 pt-2.5 text-left">
+              {/* No driver here on purpose — ROP registers a vehicle and its
+                  owner, not whoever is driving it today. */}
               <DetailSection
-                title="Owner & Vehicle"
+                title="Owner"
                 rows={[
-                  ['Owner', dash(viewRop.owner_name)],
+                  ['Owner Name', dash(viewRop.owner_name)],
+                  ['Owner Phone', dash(viewRop.owner_phone)],
+                  ['Mulkiya Id', dash(viewRop.mulkiya_id)],
+                ]}
+              />
+              <DetailSection
+                title="Vehicle"
+                rows={[
                   ['Make', dash(viewRop.vehicle_make)],
                   ['Model', dash(viewRop.vehicle_model)],
                   ['Reg No', dash(viewRop.reg_no ?? viewRop.anpr_capture?.plate_number)],
@@ -1109,7 +1228,8 @@ const VehicleRecordsPage: React.FC = () => {
                 rows={[
                   ['Insurance', dash(viewRop.insurance)],
                   ['Reg Expiry', viewRop.reg_expiry ? String(viewRop.reg_expiry).slice(0, 10) : '—'],
-                  ['Fetch Status', <StatusBadge key="s" status={viewRop.fetch_status ?? '—'} coloredText />],
+                  ['Fetched Date', viewRop.fetched_at ? formatDateTime(viewRop.fetched_at) : '—'],
+                  ['Status', <StatusBadge key="s" status={viewRop.fetch_status ?? '—'} coloredText />],
                 ]}
               />
             </div>
@@ -1148,6 +1268,8 @@ const VehicleRecordsPage: React.FC = () => {
         <form id="edit-rop-form" onSubmit={handleRopUpdate} className="flex flex-col gap-4 pt-2.5">
           {([
             ['Owner Name', 'owner_name', 'e.g. Ahmed Al Said'],
+            ['Owner Phone', 'owner_phone', 'e.g. 92641753'],
+            ['Mulkiya Id', 'mulkiya_id', 'e.g. 5274918360W'],
             ['Make', 'vehicle_make', 'e.g. Toyota'],
             ['Model', 'vehicle_model', 'e.g. Camry'],
             ['Reg No', 'reg_no', 'e.g. 1234 A'],

@@ -58,6 +58,29 @@ export function formatVehicleType(value?: string | null): string {
  * Backend stores UTC; the UI always renders Asia/Muscat regardless of the viewer's machine.
  */
 export const APP_TIME_ZONE = 'Asia/Muscat';
+
+/**
+ * Whether two instants fall on the same Oman calendar day. Mirrors
+ * isSameOmanDay() on the backend — business rules here are written in Oman
+ * wall-clock terms, so "today" must never mean the viewer's machine day.
+ */
+export function isSameOmanDay(
+  a: string | Date | null | undefined,
+  b: string | Date = new Date(),
+): boolean {
+  if (!a) return false;
+  const fmt = (d: Date) =>
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: APP_TIME_ZONE,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(d);
+  const left = a instanceof Date ? a : new Date(a);
+  const right = b instanceof Date ? b : new Date(b);
+  if (Number.isNaN(left.getTime()) || Number.isNaN(right.getTime())) return false;
+  return fmt(left) === fmt(right);
+}
 const OMAN_UTC_OFFSET = '+04:00';
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

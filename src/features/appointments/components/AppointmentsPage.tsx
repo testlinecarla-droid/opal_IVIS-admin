@@ -14,6 +14,8 @@ import { AppointmentConvertModal } from '@/features/appointments/components/Appo
 import { toAppointmentListRow } from '@/features/appointments/mappers';
 import type { ApiAppointment } from '@/types/appointment.interface';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { appointmentService } from '@/features/appointments/api/appointments.api';
+import { getApiErrorMessage } from '@/lib/apiResponse';
 import {
   AuditLogToolbarButton,
   EntityAuditLogView,
@@ -69,6 +71,16 @@ const AppointmentsPage: React.FC = () => {
   const openDelete = (row: AppointmentListRow) => {
     setDeleteTarget(row);
     setShowDeleteModal(true);
+  };
+
+  // Cancelling is not deleting: the visit was booked and is being called off,
+  // so the row stays as a record and the payment is reversed with it.
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState<AppointmentListRow | null>(null);
+
+  const openCancel = (row: AppointmentListRow) => {
+    setCancelTarget(row);
+    setShowCancelModal(true);
   };
 
   const [showWalkInModal, setShowWalkInModal] = useState(false);
@@ -137,6 +149,7 @@ const AppointmentsPage: React.FC = () => {
               isLoading={appointmentsApi.isLoading}
               onView={(row) => openView(row.raw)}
               onDelete={openDelete}
+              onCancel={openCancel}
               onEditCustomer={openCustomer}
               onConvert={(row) => openConvert(row.raw)}
             />
@@ -178,11 +191,41 @@ const AppointmentsPage: React.FC = () => {
         isSubmitting={appointmentsApi.isSubmitting}
       />
 
+      <ConfirmationModal
+        variant="warning"
+        isOpen={showCancelModal}
+        onClose={() => {
+          setShowCancelModal(false);
+          setCancelTarget(null);
+        }}
+        onConfirm={async () => {
+          if (!cancelTarget) return;
+          try {
+            await appointmentService.cancel(cancelTarget.id);
+            toast.success('Appointment cancelled.');
+            void appointmentsApi.fetchList();
+          } catch (err) {
+            toast.error(getApiErrorMessage(err, 'Failed to cancel appointment.'));
+          } finally {
+            setShowCancelModal(false);
+            setCancelTarget(null);
+          }
+        }}
+        title="Cancel Appointment"
+        message="Cancel this appointment? Any payment recorded against it will be cancelled too. The appointment stays visible as a record."
+        isSubmitting={appointmentsApi.isSubmitting}
+      />
+
       <AppointmentWalkInModal
         open={showWalkInModal}
         isSubmitting={appointmentsApi.isSubmitting}
         onClose={() => setShowWalkInModal(false)}
         onCreate={appointmentsApi.createAppointment}
+        checkPlateEligibility={appointmentsApi.plateEligibility}
+        onConverted={(job) => {
+          setShowWalkInModal(false);
+          router.push(ROUTES.JOB_DETAIL.replace(':id', job.id));
+        }}
       />
 
       <AppointmentConvertModal
