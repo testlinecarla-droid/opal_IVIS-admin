@@ -555,7 +555,15 @@ const JobDetailPage: React.FC = () => {
   const nextPaymentId = pricing?.next_payment_id ?? 0;
   const payableAmount = pricing ? pricing.payable : Math.max(0, grandTotal - advanceAmount);
 
-  const collectedAmount = payableAmount;
+  /**
+   * Money actually taken, not money still owed.
+   *
+   * This read `payableAmount`, which is the outstanding balance — so a job paid
+   * in full at the counter showed "Collected Amount 0.000" next to an invoice
+   * total of 69.435. The two are opposites: everything settled is exactly what
+   * the grand total is short of what is still payable.
+   */
+  const collectedAmount = Math.max(0, grandTotal - payableAmount);
 
   const vatAmount = useMemo(() => {
     if (!vatPercent) return 0;
@@ -571,73 +579,40 @@ const JobDetailPage: React.FC = () => {
   const todayDisplay = useMemo(() => formatDateOnly(new Date().toISOString()), []);
 
   /**
-   * Money taken BEFORE this job existed, split from money collected against it.
+   * Every payment the centre actually took, wherever it was taken.
    *
-   * A walk-in pays at reception and an online booking is settled at the
-   * provider, so in both cases the Payments row is written against the
-   * appointment and only linked to the job on conversion. Both tables used to
-   * read that same row — one via the advance figure, one via the payments list
-   * — so a single payment was reported twice and appeared to double the amount
-   * taken.
-   *
-   * The row's own timestamp settles it: written before the job is an advance,
-   * written after is a collection at the Payment step. Each row now appears in
-   * exactly one table.
+   * Reception collecting before the lane and an inspector collecting at it are
+   * the same act — money received, with an id, a date and a mode. Splitting
+   * them by whether the row predated the job put a settled walk-in under
+   * "Advance Amount Info" and left "Payment Info" empty, which reads as unpaid.
    */
-  const [advancePayments, collectedPayments] = useMemo(() => {
-    const all = job?.raw?.payments ?? [];
-    const jobCreated = job?.raw?.created_at
-      ? new Date(job.raw.created_at).getTime()
-      : null;
-    const before: typeof all = [];
-    const after: typeof all = [];
-    for (const payment of all) {
-      const at = payment.created_at ? new Date(payment.created_at).getTime() : null;
-      if (jobCreated !== null && at !== null && at < jobCreated) before.push(payment);
-      else after.push(payment);
-    }
-    return [before, after] as const;
-  }, [job]);
+  const localPayments = useMemo(() => job?.raw?.payments ?? [], [job]);
 
+  /**
+   * Advance is what the third-party payment API reports with no local row
+   * behind it — money settled somewhere we do not own. Anything with a row of
+   * its own belongs in Payment Info, so this table is usually empty.
+   */
   const advanceRows = useMemo<PaymentRow[]>(() => {
-    const rows: PaymentRow[] = advancePayments.map((payment) => {
-      const total = Number(payment.grand_total ?? 0);
-      const vatVal = (total * vatPercent) / (100 + vatPercent);
-      return {
-        paymentId: `#${payment.payment_id}`,
-        payDate: payment.pay_date ? formatDateOnly(payment.pay_date) : todayDisplay,
-        paymentType:
-          payment.paymentType?.name ||
-          formatEnumLabel(payment.provider_payment_method ?? '') ||
-          job?.raw?.appointment?.booking_type ||
-          'Walk-in',
-        charges: (total - vatVal).toFixed(3),
-        vat: vatVal.toFixed(3),
-        grandTotal: total.toFixed(3),
-      };
-    });
-
-    // Anything the pricing call counts as advance beyond the local rows came
-    // from the third-party payment API, which has no row of its own to show.
-    const local = advancePayments.reduce(
+    const local = localPayments.reduce(
       (sum, p) => sum + Number(p.grand_total ?? 0),
       0,
     );
     const external = advanceAmount - local;
-    if (external > 0.0005) {
-      const extVat = (external * vatPercent) / (100 + vatPercent);
-      rows.push({
+    if (external <= 0.0005) return [];
+
+    const extVat = (external * vatPercent) / (100 + vatPercent);
+    return [
+      {
         paymentId: '—',
         payDate: todayDisplay,
         paymentType: 'Advance',
         charges: (external - extVat).toFixed(3),
         vat: extVat.toFixed(3),
         grandTotal: external.toFixed(3),
-      });
-    }
-
-    return rows;
-  }, [advancePayments, advanceAmount, vatPercent, todayDisplay, job]);
+      },
+    ];
+  }, [localPayments, advanceAmount, vatPercent, todayDisplay]);
   /**
    * Payment Info — what has actually been settled against this job.
    *
@@ -653,9 +628,8 @@ const JobDetailPage: React.FC = () => {
    * collected.
    */
   const paymentRows = useMemo<PaymentRow[]>(() => {
-    // Only what was collected against the job — anything taken earlier is an
-    // advance and is reported in that table instead.
-    const settled = collectedPayments;
+    // Every payment on file for this job, whenever it was taken.
+    const settled = localPayments;
 
     if (settled.length > 0) {
       return settled.map((payment) => {
@@ -703,7 +677,7 @@ const JobDetailPage: React.FC = () => {
     centerCharges,
     ropCharges,
     nextPaymentId,
-    collectedPayments,
+    localPayments,
     job,
     todayDisplay,
   ]);
@@ -942,6 +916,32 @@ const JobDetailPage: React.FC = () => {
     }
   };
 
+  /**
+   * The invoice step's one action, rendered at the top and the bottom.
+   *
+   * Which action it is depends on whether anything is still owed: money
+   * outstanding means Payment next, a fully settled invoice means the test can
+   * start. Defined once so the two placements cannot disagree.
+   */
+  const invoiceAction =
+    payableAmount > 0 ? (
+      <button
+        onClick={() => setCurrentStep(3)}
+        disabled={chargeMissing}
+        className="px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        Proceed to Payment
+      </button>
+    ) : (
+      <button
+        onClick={() => void handleStartTest()}
+        disabled={chargeMissing}
+        className="px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        Start Test
+      </button>
+    );
+
   // Submit → submit to ROP (same-day) + complete the job, then print.
   const handleSubmit = async (): Promise<void> => {
     if (!id || !job) return;
@@ -1079,6 +1079,7 @@ const JobDetailPage: React.FC = () => {
             </p>
           </div>
         </div>
+        {currentStep === 2 && invoiceAction}
         {currentStep === 1 && (
           <button
             onClick={() => void handleCreatedNext()}
@@ -1603,26 +1604,9 @@ const JobDetailPage: React.FC = () => {
               </div>
             )}
 
-            {/* Bottom Action Buttons Bar for Step 2 */}
-            <div className="flex justify-end gap-3 w-full mt-5">
-              {payableAmount > 0 ? (
-                <button
-                  onClick={() => setCurrentStep(3)}
-                  disabled={chargeMissing}
-                  className="px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Proceed to Payment
-                </button>
-              ) : (
-                <button
-                  onClick={() => void handleStartTest()}
-                  disabled={chargeMissing}
-                  className="px-6 py-2.5 bg-[#111827] text-white hover:bg-gray-800 rounded-lg text-sm font-semibold transition-colors cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Start Test
-                </button>
-              )}
-            </div>
+            {/* Bottom Action Buttons Bar for Step 2 — the same action as the
+                header, so a long invoice does not have to be scrolled back up. */}
+            <div className="flex justify-end gap-3 w-full mt-5">{invoiceAction}</div>
           </>
         )}
 
