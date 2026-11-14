@@ -38,6 +38,22 @@ const fieldClass =
   'w-full rounded-[10px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-800 outline-none focus:border-neutral-400';
 const labelClass = 'mb-1.5 block text-[13px] font-semibold text-neutral-600';
 
+/**
+ * True when the camera's brand reading and ROP's registered make clearly name
+ * different manufacturers (camera "Mahindra", ROP "TOYOTA"). Either side being
+ * blank is not a mismatch — there is nothing to compare. Matching is on words
+ * so "GWM Haval" vs "HAVAL" or "Mercedes" vs "Mercedes-Benz" still agree.
+ * A warning only: camera brand recognition is far less reliable than ROP.
+ */
+function isBrandMismatch(cameraBrand?: string | null, ropMake?: string | null): boolean {
+  const words = (v?: string | null) =>
+    (v ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const cam = words(cameraBrand);
+  const rop = words(ropMake);
+  if (cam.length === 0 || rop.length === 0) return false;
+  return !rop.some((w) => cam.includes(w));
+}
+
 // Date/time helpers are Oman-time (Asia/Muscat) via @/utils/format.
 const nowLocalDateTime = nowOmanInput;
 const toLocalDateTimeInput = isoToOmanInput;
@@ -264,8 +280,15 @@ const VehicleRecordsPage: React.FC = () => {
     value: UpdateRopVerificationPayload[K],
   ) => setRopForm((prev) => ({ ...prev, [key]: value }));
 
+  // A VIN the operator types must meet the 17-character standard. The one ROP
+  // supplied is ROP's record, not operator input: older vehicles can carry a
+  // non-standard chassis number, and blocking Save on it would lock every other
+  // field on the row. So an unchanged ROP value only warns.
   const ropChassisNo = (ropForm.chassis_no ?? '').trim();
-  const ropVinInvalid = ropChassisNo.length > 0 && !isValidVin(ropChassisNo);
+  const ropVinNonStandard = ropChassisNo.length > 0 && !isValidVin(ropChassisNo);
+  const ropVinUnchanged = ropChassisNo === (editingRop?.chassis_no ?? '').trim();
+  const ropVinInvalid = ropVinNonStandard && !ropVinUnchanged;
+  const ropVinWarning = ropVinNonStandard && ropVinUnchanged;
 
   const openRopEdit = (row: ApiRopVerification) => {
     setEditingRop(row);
@@ -322,8 +345,7 @@ const VehicleRecordsPage: React.FC = () => {
   const handleRopUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingRop) return;
-    const chassisNo = (ropForm.chassis_no ?? '').trim();
-    if (chassisNo && !isValidVin(chassisNo)) {
+    if (ropVinInvalid) {
       toast.error('VIN No must be exactly 17 characters (letters and digits, excluding I, O, Q).');
       return;
     }
@@ -1202,6 +1224,10 @@ const VehicleRecordsPage: React.FC = () => {
       >
         {viewRop && (() => {
           const dash = (v?: string | null) => (v && String(v).trim() ? v : '—');
+          const cameraBrand = viewRop.anpr_capture?.vehicle_brand;
+          const brandMismatch = isBrandMismatch(cameraBrand, viewRop.vehicle_make);
+          const vin = (viewRop.chassis_no ?? '').trim();
+          const vinNonStandard = vin.length > 0 && !isValidVin(vin);
           return (
             <div className="flex flex-col gap-4 pt-2.5 text-left">
               {/* No driver here on purpose — ROP registers a vehicle and its
@@ -1219,10 +1245,23 @@ const VehicleRecordsPage: React.FC = () => {
                 rows={[
                   ['Make', dash(viewRop.vehicle_make)],
                   ['Model', dash(viewRop.vehicle_model)],
+                  ['Camera Brand', dash(cameraBrand)],
                   ['Reg No', dash(viewRop.reg_no ?? viewRop.anpr_capture?.plate_number)],
                   ['VIN No', dash(viewRop.chassis_no)],
                 ]}
               />
+              {brandMismatch && (
+                <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">
+                  The camera read this vehicle as <b>{cameraBrand}</b>, but ROP has it registered as{' '}
+                  <b>{viewRop.vehicle_make}</b>. Check the plate was read correctly and matches the car at the lane.
+                </p>
+              )}
+              {vinNonStandard && (
+                <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">
+                  This VIN is not a standard 17-character VIN (letters and digits, excluding I, O, Q). Verify it against
+                  the Mulkiya.
+                </p>
+              )}
               <DetailSection
                 title="Registration"
                 rows={[
@@ -1293,6 +1332,18 @@ const VehicleRecordsPage: React.FC = () => {
                     VIN must be exactly 17 characters (letters and digits, excluding I, O, Q).
                   </p>
                 )}
+                {key === 'chassis_no' && ropVinWarning && (
+                  <p className="mt-1 text-[11.5px] text-amber-600">
+                    The VIN from ROP is not a standard 17-character VIN. Verify it against the Mulkiya — you can still
+                    save the other fields.
+                  </p>
+                )}
+                {key === 'vehicle_make' &&
+                  isBrandMismatch(editingRop?.anpr_capture?.vehicle_brand, value) && (
+                    <p className="mt-1 text-[11.5px] text-amber-600">
+                      Camera read the brand as {editingRop?.anpr_capture?.vehicle_brand}.
+                    </p>
+                  )}
               </div>
             );
           })}

@@ -31,7 +31,16 @@ export interface ApiRopVerification {
   fetched_at?: string | null;
   created_at: string;
   updated_at?: string;
-  anpr_capture?: { id: string; plate_number?: string; plate_color?: string };
+  /**
+   * The capture this lookup was made for. `vehicle_brand` is what the camera
+   * read off the car — independent of ROP, so the two can be compared.
+   */
+  anpr_capture?: {
+    id: string;
+    plate_number?: string;
+    plate_color?: string;
+    vehicle_brand?: string | null;
+  };
 }
 
 export interface CreateRopVerificationPayload {

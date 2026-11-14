@@ -33,13 +33,26 @@ import {
 } from '@/features/audit-logs/hooks/useEntityAuditLogToggle';
 
 
-function CustomMultiSelect({ label, options, value, onChange, disabled, error }: {
+type MultiSelectOption = {
   label: string;
-  options: { label: string, value: string }[];
+  value: string;
+  /** Shown but not selectable — e.g. a line another Admin PC already uses. */
+  disabled?: boolean;
+  /** Why it is disabled, shown after the label. */
+  hint?: string;
+};
+
+function CustomMultiSelect({ label, options, value, onChange, disabled, error, emptyText = 'No data', allDisabledText }: {
+  label: string;
+  options: MultiSelectOption[];
   value: string[];
   onChange: (val: string[]) => void;
   disabled?: boolean;
   error?: boolean;
+  /** Shown when there are no options at all. */
+  emptyText?: string;
+  /** Shown above the list when every option is disabled. */
+  allDisabledText?: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -59,7 +72,10 @@ function CustomMultiSelect({ label, options, value, onChange, disabled, error }:
     ? selectedOptions.map(opt => opt.label).join(', ')
     : label;
 
+  const allDisabled = options.length > 0 && options.every((opt) => opt.disabled);
+
   const handleToggle = (val: string) => {
+    if (options.find((opt) => opt.value === val)?.disabled) return;
     if (value.includes(val)) {
       onChange(value.filter(v => v !== val));
     } else {
@@ -87,37 +103,56 @@ function CustomMultiSelect({ label, options, value, onChange, disabled, error }:
       {isOpen && !disabled && (
         <div className="absolute left-0 mt-1.5 w-full bg-white border border-neutral-200 rounded-xl shadow-lg py-1.5 z-50 animate-fadeInMenu text-left max-h-60 overflow-y-auto">
           {options.length === 0 ? (
-            <div className="px-4 py-2.5 text-sm font-semibold text-neutral-400 text-center">No data</div>
+            <div className="px-4 py-2.5 text-sm font-semibold text-neutral-400 text-center">{emptyText}</div>
           ) : (
-            options.map(opt => {
-              const isSelected = value.includes(opt.value);
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    handleToggle(opt.value);
-                  }}
-                  className={cn(
-                    "flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold cursor-pointer transition-colors text-left first:rounded-t-xl last:rounded-b-xl",
-                    isSelected ? "bg-neutral-100 text-[#101828]" : "text-[#344054] hover:bg-neutral-50"
-                  )}
-                >
-                  <div className="flex items-center gap-2">
-                    <div className={cn("w-4 h-4 border rounded shrink-0 flex items-center justify-center transition-colors", isSelected ? "bg-[#101828] border-[#101828]" : "border-neutral-300")}>
-                      {isSelected && (
-                        <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      )}
+            <>
+              {allDisabled && allDisabledText && (
+                <div className="px-4 py-2 text-[12.5px] font-medium text-amber-700 bg-amber-50 border-b border-amber-100">
+                  {allDisabledText}
+                </div>
+              )}
+              {options.map(opt => {
+                const isSelected = value.includes(opt.value);
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={opt.disabled}
+                    aria-disabled={opt.disabled}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleToggle(opt.value);
+                    }}
+                    className={cn(
+                      "flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold transition-colors text-left first:rounded-t-xl last:rounded-b-xl",
+                      opt.disabled
+                        ? "text-neutral-400 cursor-not-allowed"
+                        : isSelected
+                          ? "bg-neutral-100 text-[#101828] cursor-pointer"
+                          : "text-[#344054] hover:bg-neutral-50 cursor-pointer"
+                    )}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className={cn(
+                        "w-4 h-4 border rounded shrink-0 flex items-center justify-center transition-colors",
+                        opt.disabled ? "border-neutral-200 bg-neutral-100" : isSelected ? "bg-[#101828] border-[#101828]" : "border-neutral-300",
+                      )}>
+                        {isSelected && (
+                          <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                          </svg>
+                        )}
+                      </div>
+                      <span className="truncate">
+                        {opt.label}
+                        {opt.hint && <span className="font-medium text-neutral-400"> — {opt.hint}</span>}
+                      </span>
                     </div>
-                    <span>{opt.label}</span>
-                  </div>
-                </button>
-              );
-            })
+                  </button>
+                );
+              })}
+            </>
           )}
         </div>
       )}
@@ -253,35 +288,42 @@ const AdminPcMasterPage: React.FC = () => {
     setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: false } : prev));
   };
 
-  // Get all line IDs that are already assigned to other active PCs
-  const assignedLineIds = useMemo(() => {
-    const ids = new Set<string>();
+  // A line belongs to at most one active Admin PC (enforced again by the
+  // backend). Map each line another active PC already holds to that PC's code,
+  // so the picker can say who has it rather than silently hiding it. The PC
+  // being edited is skipped — its own lines must stay selectable.
+  const lineOwnerCodes = useMemo(() => {
+    const owners = new Map<string, string>();
     pcs.forEach((pc) => {
-      // Ignore current PC being edited
       if (selectedItem && pc.id === selectedItem.id) {
         return;
       }
       if (pc.status === 'Active' && pc.lines) {
-        pc.lines.forEach((l) => ids.add(l.id));
+        pc.lines.forEach((l) => owners.set(l.id, pc.code));
       }
     });
-    return ids;
+    return owners;
   }, [pcs, selectedItem]);
 
   const selectedCenterId = isGlobalActor ? formData.center_id : (user?.center_id || '');
 
-  // Filter lines to exclude already assigned ones and only show selected center's lines
-  const availableLineOptions = useMemo(() => {
+  // The selected centre's lines. Lines held by another PC are listed but
+  // disabled, with the holder named.
+  const availableLineOptions = useMemo<MultiSelectOption[]>(() => {
     return lines
-      .filter((l) => !assignedLineIds.has(l.id))
       .filter((l) => !selectedCenterId || l.centre_id === selectedCenterId)
-      .map((l) => ({
-        label: l.centre?.centre_name
-          ? `${l.name} (${l.centre.centre_name})`
-          : l.name,
-        value: l.id,
-      }));
-  }, [lines, assignedLineIds, selectedCenterId]);
+      .map((l) => {
+        const owner = lineOwnerCodes.get(l.id);
+        return {
+          label: l.centre?.centre_name
+            ? `${l.name} (${l.centre.centre_name})`
+            : l.name,
+          value: l.id,
+          disabled: owner !== undefined,
+          hint: owner !== undefined ? `used by ${owner}` : undefined,
+        };
+      });
+  }, [lines, lineOwnerCodes, selectedCenterId]);
 
   const fetchCentres = async () => {
     try {
@@ -779,6 +821,12 @@ const AdminPcMasterPage: React.FC = () => {
                 setFormData({ ...formData, line_id: val });
               }}
               options={availableLineOptions}
+              emptyText={selectedCenterId ? 'This centre has no active lines.' : 'Select a center first.'}
+              allDisabledText={
+                selectedCenterId
+                  ? 'All lines at this centre are assigned to other Admin PCs.'
+                  : 'All lines are assigned to other Admin PCs.'
+              }
             />
             {Array.isArray(formData.line_id) && formData.line_id.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
