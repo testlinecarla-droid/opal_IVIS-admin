@@ -6,6 +6,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { toAnprCaptureListItem } from '../mappers';
 import type { AnprCaptureListItem } from '../types';
 import { anprCaptureService } from '@/features/anpr/api/anpr.api';
+import { useAnprLiveStream } from './useAnprLiveStream';
 import { getApiErrorMessage, getLoadApiErrorMessage } from '@/lib/apiResponse';
 import type { CreateAnprCapturePayload, UpdateAnprCapturePayload } from '@/types/anpr-capture.interface';
 
@@ -32,7 +33,11 @@ export function useAnprCaptures(options: { enabled?: boolean } = {}) {
     placeholderData: keepPreviousData,
     staleTime: 0,
     refetchOnMount: 'always',
+    // Polling fallback in case the live socket is unavailable.
+    refetchInterval: 5000,
   });
+
+  const { isLive } = useAnprLiveStream(enabled);
 
   const createMutation = useMutation({
     mutationFn: (payload: CreateAnprCapturePayload) => anprCaptureService.create(payload),
@@ -180,6 +185,7 @@ export function useAnprCaptures(options: { enabled?: boolean } = {}) {
     pageSize: 10,
     isLoading: listQuery.isLoading,
     isFetching: listQuery.isFetching,
+    isLive,
     error,
     isSubmitting:
       createMutation.isPending ||

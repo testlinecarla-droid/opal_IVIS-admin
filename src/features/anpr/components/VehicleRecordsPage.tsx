@@ -875,6 +875,29 @@ const VehicleRecordsPage: React.FC = () => {
           }
           rightElement={
             <div className="flex items-center gap-2">
+              {activeTab === 'ANPR capture' ? (
+                <span
+                  title={anpr.isLive ? 'Receiving camera events in real time' : 'Live socket offline — refreshing every 5s'}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    color: anpr.isLive ? '#15803d' : '#94a3b8',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: '8px',
+                      height: '8px',
+                      borderRadius: '50%',
+                      backgroundColor: anpr.isLive ? '#22c55e' : '#cbd5e1',
+                    }}
+                  />
+                  {anpr.isLive ? 'Live' : 'Offline'}
+                </span>
+              ) : null}
               <AuditLogToolbarButton onClick={openLogs} />
               {activeTab === 'ANPR capture' ? (
                 <CreateButton label="New ANPR Capture" onClick={openCreateDrawer} />
