@@ -70,7 +70,7 @@ export const appointmentService = {
   /** Both fields are required: a job runs on a line and belongs to someone. */
   convertToJob: async (
     appointmentId: string,
-    assignment: { line_id: string; assigned_user_id: string },
+    assignment: { line_id: string; assigned_user_id: string; rop_required?: boolean },
   ): Promise<ApiJob> => {
     const response = await axiosInstance.post<ApiEnvelope<ApiJob>>(
       ENDPOINTS.JOBS.FROM_APPOINTMENT(appointmentId),

@@ -88,7 +88,10 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
           // here too. Without it the row invited a click that the convert step
           // then refused, which reads as a broken button rather than a vehicle
           // still being verified.
-          const ropFetched = row.raw.ropVerification?.fetch_status === 'Fetched';
+          // 'Skipped' = ROP turned off for the capturing camera — not a blocker.
+          const ropFetched = ['Fetched', 'Skipped'].includes(
+            row.raw.ropVerification?.fetch_status ?? '',
+          );
 
           // An expired appointment is dead: the convert step refuses it outright
           // and the vehicle needs registering again. Say so rather than offering

@@ -27,6 +27,7 @@ import type {
   PlateEligibility,
 } from '@/types/appointment.interface';
 import type { ApiCharge } from '@/types/charge.interface';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 
 interface AppointmentWalkInModalProps {
   open: boolean;
@@ -101,6 +102,16 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
   const [ownerPhone, setOwnerPhone] = useState('');
   const [driverName, setDriverName] = useState('');
   const [driverPhone, setDriverPhone] = useState('');
+  // The driver defaults to the owner: each driver field follows its owner
+  // field until the operator types into it.
+  const [driverNameEdited, setDriverNameEdited] = useState(false);
+  const [driverPhoneEdited, setDriverPhoneEdited] = useState(false);
+  useEffect(() => {
+    if (!driverNameEdited) setDriverName(ownerName);
+  }, [ownerName, driverNameEdited]);
+  useEffect(() => {
+    if (!driverPhoneEdited) setDriverPhone(ownerPhone);
+  }, [ownerPhone, driverPhoneEdited]);
   const [mulkiyaId, setMulkiyaId] = useState('');
   const [mulkiyaError, setMulkiyaError] = useState('');
   const [ownerPhoneError, setOwnerPhoneError] = useState('');
@@ -116,6 +127,12 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
   const [vehicleMake, setVehicleMake] = useState('');
   const [lineId, setLineId] = useState('');
   const [assignedUserId, setAssignedUserId] = useState('');
+  // ROP on/off for the job created here. Starts off when the capturing camera
+  // has ROP turned off (verification recorded as Skipped).
+  const [ropRequired, setRopRequired] = useState(true);
+  useEffect(() => {
+    setRopRequired(eligibility?.rop_status !== 'Skipped');
+  }, [eligibility]);
   const [converting, setConverting] = useState(false);
   /** Set once the registration went straight through to a job. */
   const [createdJob, setCreatedJob] = useState<ApiJob | null>(null);
@@ -252,6 +269,8 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
       setOwnerPhone('');
       setDriverName('');
       setDriverPhone('');
+      setDriverNameEdited(false);
+      setDriverPhoneEdited(false);
       setMulkiyaId('');
       setMulkiyaError('');
       setOwnerPhoneError('');
@@ -737,7 +756,10 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
      * a state it was only ever in because of how we were doing the work.
      */
     const willConvert =
-      Boolean(eligibility?.eligible) && Boolean(lineId) && Boolean(assignedUserId);
+      Boolean(eligibility?.anpr_found) &&
+      (Boolean(eligibility?.eligible) || !ropRequired) &&
+      Boolean(lineId) &&
+      Boolean(assignedUserId);
 
     // Move to the progress screen first — the work happens behind it, so the
     // operator sees one continuous "creating" rather than a frozen button.
@@ -763,6 +785,7 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
         const job = await appointmentService.convertToJob(created.id, {
           line_id: lineId,
           assigned_user_id: assignedUserId,
+          rop_required: ropRequired,
         });
         setCreatedJob(job);
       } catch (err) {
@@ -856,7 +879,9 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                       )}
                       {!checkingPlate && eligibility?.eligible && (
                         <p className="text-[11.5px] text-emerald-600 mt-1">
-                          {eligibility.anpr_today
+                          {eligibility.rop_status === 'Skipped'
+                            ? 'Captured - ROP is off for this camera. Ready to convert.'
+                            : eligibility.anpr_today
                             ? 'Captured today - ROP verified. Ready to convert.'
                             : 'ROP verified - matched on an earlier ANPR record.'}
                         </p>
@@ -964,9 +989,10 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                       <input
                         type="text"
                         value={driverName}
-                        onChange={(e) =>
-                          setDriverName(e.target.value.replace(/[^A-Za-z\s.'-]/g, ''))
-                        }
+                        onChange={(e) => {
+                          setDriverNameEdited(true);
+                          setDriverName(e.target.value.replace(/[^A-Za-z\s.'-]/g, ''));
+                        }}
                         placeholder="Enter driver name"
                         className={textInput}
                       />
@@ -979,7 +1005,10 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                         value={driverPhone}
                         onChange={(e) => {
                           const val = e.target.value.replace(/\D/g, '');
-                          if (val.length <= 8) setDriverPhone(val);
+                          if (val.length <= 8) {
+                            setDriverPhoneEdited(true);
+                            setDriverPhone(val);
+                          }
                           if (driverPhoneError) setDriverPhoneError('');
                         }}
                         onBlur={handleDriverPhoneBlur}
@@ -1306,6 +1335,24 @@ export const AppointmentWalkInModal: React.FC<AppointmentWalkInModalProps> = ({
                         </div>
                       )}
                     </div>
+                  </div>
+
+                  {/* ROP on/off for this job. */}
+                  <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-left">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">ROP Verification</p>
+                      <p className="text-[11.5px] text-slate-500 mt-0.5">
+                        {ropRequired
+                          ? 'Verified with ROP and the result is submitted to ROP.'
+                          : 'Off — no ROP check and no ROP submission for this job.'}
+                      </p>
+                    </div>
+                    <ToggleSwitch
+                      hideLabel
+                      label="ROP Verification"
+                      checked={ropRequired}
+                      onChange={setRopRequired}
+                    />
                   </div>
                 </motion.div>
               )}
