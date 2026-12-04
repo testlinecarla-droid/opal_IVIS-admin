@@ -8,6 +8,10 @@ import React from 'react';
 export const ACTION_ICON_BUTTON =
   'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/60 disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:h-[18px] [&_svg]:w-[18px]';
 
+/** A step larger (36px button, 20px icon), for lists whose actions need to read at a glance. */
+export const ACTION_ICON_BUTTON_LG =
+  'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/60 disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:h-5 [&_svg]:w-5';
+
 export const ACTION_ICON_TONE = {
   default: 'text-slate-500 hover:text-slate-900 hover:bg-slate-100 active:bg-slate-200',
   danger: 'text-rose-500 hover:text-rose-700 hover:bg-rose-50 active:bg-rose-100',
@@ -25,12 +29,13 @@ interface ActionItem {
 
 interface RowActionsProps {
   actions: ActionItem[];
+  size?: 'md' | 'lg';
 }
 
-export const RowActions: React.FC<RowActionsProps> = ({ actions }) => {
+export const RowActions: React.FC<RowActionsProps> = ({ actions, size = 'md' }) => {
   return (
     <div 
-      className="flex items-center justify-start gap-1" 
+      className={`flex items-center justify-start ${size === 'lg' ? 'gap-1.5' : 'gap-1'}`}
       onClick={(e) => e.stopPropagation()}
     >
       {actions.map((act) => (
@@ -41,7 +46,7 @@ export const RowActions: React.FC<RowActionsProps> = ({ actions }) => {
           type="button"
           title={act.label}
           aria-label={act.label}
-          className={`${ACTION_ICON_BUTTON} ${
+          className={`${size === 'lg' ? ACTION_ICON_BUTTON_LG : ACTION_ICON_BUTTON} ${
             act.disabled
               ? 'text-slate-300'
               : ACTION_ICON_TONE[act.variant === 'danger' ? 'danger' : 'default']

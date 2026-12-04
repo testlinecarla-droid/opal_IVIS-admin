@@ -35,7 +35,7 @@ const AppointmentsPage: React.FC = () => {
 
   const [currentYear, setCurrentYear] = useState(String(new Date().getFullYear()));
   const [currentMonth, setCurrentMonth] = useState(MONTH_NAMES[new Date().getMonth()]);
-  const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
+  const [viewMode, setViewMode] = useState<'calendar' | 'list'>('list');
 
   const handlePrevMonth = () => {
     const idx = MONTH_NAMES.indexOf(currentMonth as (typeof MONTH_NAMES)[number]);
