@@ -2,6 +2,53 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
+import { toast } from 'sonner';
+
+/**
+ * Puts text on the clipboard; resolves true only when it actually got there.
+ *
+ * navigator.clipboard exists only in a secure context (https / localhost), so
+ * on the client's LAN (plain http) the legacy execCommand path is the one that
+ * runs. That path needs a selectable textarea that can take focus — and the
+ * drawers/modals trap focus, so the textarea is placed next to the button
+ * (inside the dialog), not at the end of <body> where focus cannot reach it.
+ */
+export async function copyToClipboard(text: string, anchor?: HTMLElement | null): Promise<boolean> {
+  if (typeof window !== 'undefined' && window.isSecureContext && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Permission denied — fall through to the legacy path.
+    }
+  }
+
+  const host = anchor?.parentElement ?? document.body;
+  const scratch = document.createElement('textarea');
+  scratch.value = text;
+  scratch.setAttribute('readonly', '');
+  // Off-screen but still rendered and focusable (display:none / opacity tricks
+  // can make selection fail in some browsers).
+  scratch.style.position = 'fixed';
+  scratch.style.top = '0';
+  scratch.style.left = '-9999px';
+  scratch.style.fontSize = '12pt';
+  host.appendChild(scratch);
+  const previouslyFocused = document.activeElement as HTMLElement | null;
+  let ok: boolean;
+  try {
+    scratch.focus();
+    scratch.select();
+    scratch.setSelectionRange(0, text.length);
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  } finally {
+    host.removeChild(scratch);
+    previouslyFocused?.focus?.();
+  }
+  return ok;
+}
 
 interface CopyButtonProps {
   /** The text put on the clipboard. Nothing renders when this is empty. */
@@ -35,29 +82,15 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
   const text = value?.toString().trim();
   if (!text) return null;
 
-  const copy = async () => {
-    try {
-      // navigator.clipboard needs a secure context; fall back so the button
-      // still works when the panel is opened over plain http on the LAN.
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        const scratch = document.createElement('textarea');
-        scratch.value = text;
-        scratch.setAttribute('readonly', '');
-        scratch.style.position = 'fixed';
-        scratch.style.opacity = '0';
-        document.body.appendChild(scratch);
-        scratch.select();
-        document.execCommand('copy');
-        document.body.removeChild(scratch);
-      }
+  const copy = async (anchor: HTMLElement) => {
+    const ok = await copyToClipboard(text, anchor);
+    if (ok) {
       setCopied(true);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Clipboard denied by the browser — say nothing rather than throw a
-      // toast at someone who can simply select the text instead.
+      toast.success(label ? `${label} copied` : 'Copied to clipboard');
+    } else {
+      toast.error('Could not copy — select the text and press Ctrl+C.');
     }
   };
 
@@ -72,7 +105,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
       type="button"
       onClick={(e) => {
         e.stopPropagation();
-        void copy();
+        void copy(e.currentTarget);
       }}
       title={title}
       aria-label={title}

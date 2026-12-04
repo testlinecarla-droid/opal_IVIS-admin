@@ -25,7 +25,10 @@ import { formatDateOnly, formatDateTime, formatEnumLabel, formatVehicleType } fr
 import { getUser } from '@/utils/storage';
 import { ROUTES } from '@/constants/routes';
 import { JobPaymentForm } from '@/features/jobs/components/JobPaymentForm';
+import { getSystemTestResults, plateFileName } from '@/features/jobs/testResults';
 import { JobImagesSection } from '@/features/jobs/components/JobImagesSection';
+import { CopyButton } from '@/components/ui/CopyButton';
+import { ACTION_ICON_BUTTON, ACTION_ICON_TONE } from '@/components/ui/RowActions';
 import { CustomSelect } from '@/components/ui/CustomSelect';
 import ScanEye from '@animated-color-icons/lucide-react/ScanEye';
 
@@ -711,11 +714,12 @@ const JobDetailPage: React.FC = () => {
       const mapped = toJobDetailView(data);
       setJob(mapped);
 
-      // Prefill owner + driver fields — all stored on the customer.
-      setDriverName(data.customer?.driver_name ?? '');
-      setDriverContact(cleanTo8Digits(data.customer?.driver_phone_number ?? ''));
+      // Prefill owner + driver fields — all stored on the customer. The driver
+      // defaults to the owner's registered name and phone when not recorded.
       const custName = data.customer?.owner_name ?? '';
       const custPhone = data.customer?.owner_phone_number ?? '';
+      setDriverName(data.customer?.driver_name || custName);
+      setDriverContact(cleanTo8Digits(data.customer?.driver_phone_number || custPhone));
       setCustomerName(custName);
       setCustomerContact(cleanTo8Digits(custPhone));
       setMulkiyaState(data.customer?.mulkiya_id ?? '');
@@ -802,7 +806,10 @@ const JobDetailPage: React.FC = () => {
       return null;
     },
     enabled: !!id,
-    refetchInterval: 30000,
+    // Poll quickly while the lane result is outstanding so it appears within
+    // seconds of the OUT file landing (the watcher scans every 5s).
+    refetchInterval: () =>
+      job?.status === 'In Progress' && !job.raw.outfile_name ? 5000 : 30000,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
   });
@@ -1079,11 +1086,21 @@ const JobDetailPage: React.FC = () => {
             </svg>
           </button>
           <div>
-            <h1 className="text-[26px] font-semibold text-gray-900 tracking-tight leading-none">
+            <h1 className="flex items-center gap-3 text-[26px] font-semibold text-gray-900 tracking-tight leading-none">
               Job - {jobLabel}
+              {job.raw.rop_required === false && (
+                <span
+                  title="ROP is turned off for this job: no ROP check and no ROP submission."
+                  className="text-xs font-semibold tracking-normal text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-1"
+                >
+                  ROP: Disabled
+                </span>
+              )}
             </h1>
-            <p className="text-sm text-gray-500 mt-1.5 font-semibold">
-              {`${job.vehicle} • ${job.center} • ${job.line}`}
+            <p className="flex items-center gap-1 text-sm text-gray-500 mt-1.5 font-semibold">
+              {job.vehicle}
+              <CopyButton value={job.vehicle !== '—' ? job.vehicle : null} label="Plate number" />
+              {` • ${job.center} • ${job.line}`}
             </p>
           </div>
         </div>
@@ -1637,8 +1654,11 @@ const JobDetailPage: React.FC = () => {
                       </svg>
                     </div>
                     <div className="flex-1 min-w-0 text-left">
-                      <p className="text-sm font-semibold text-gray-900 truncate">{job.raw.infile_name || `IN_JOB-${job.displayId.replace('#', '')}`}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">{job.raw.infile_name ? 'Generated' : 'Pending'}</p>
+                      <p className="flex items-center gap-1 text-sm font-semibold text-gray-900 min-w-0">
+                        <span className="truncate">{job.raw.infile_name || plateFileName(job.raw.vehicleRecord?.plate_number, 'data') || '—'}</span>
+                        <CopyButton value={job.raw.infile_path || job.raw.infile_name} label="IN file path" />
+                      </p>
+                      <p className="text-xs text-gray-400 mt-0.5">{job.raw.infile_name ? (job.raw.infile_path || 'Generated') : 'Generated when the inspection starts'}</p>
                     </div>
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded-full flex-none ${job.raw.infile_name ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
                       {job.raw.infile_name ? 'Ready' : 'Pending'}
@@ -1649,10 +1669,12 @@ const JobDetailPage: React.FC = () => {
                           e.stopPropagation();
                           void handlePreviewFile('IN');
                         }}
-                        className="p-1 hover:bg-gray-100 text-gray-500 hover:text-gray-900 rounded-lg transition-colors flex items-center justify-center cursor-pointer ml-1"
-                        title="Preview"
+                        type="button"
+                        className={`${ACTION_ICON_BUTTON} ${ACTION_ICON_TONE.default}`}
+                        title="Preview file"
+                        aria-label="Preview file"
                       >
-                        <ScanEye size={20} primaryColor="currentColor" className="flex-none pointer-events-none" />
+                        <ScanEye size={18} primaryColor="currentColor" className="flex-none pointer-events-none" />
                       </button>
                     )}
                   </div>
@@ -1678,8 +1700,11 @@ const JobDetailPage: React.FC = () => {
                       )}
                     </div>
                     <div className="flex-1 min-w-0 text-left">
-                      <p className="text-sm font-semibold text-gray-900 truncate">{job.raw.outfile_name || `OUT_JOB-${job.displayId.replace('#', '')}`}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">{job.raw.outfile_name ? 'Received' : 'Awaiting result from the lane…'}</p>
+                      <p className="flex items-center gap-1 text-sm font-semibold text-gray-900 min-w-0">
+                        <span className="truncate">{job.raw.outfile_name || plateFileName(job.raw.vehicleRecord?.plate_number, 'res') || '—'}</span>
+                        <CopyButton value={job.raw.outfile_path || job.raw.outfile_name} label="OUT file path" />
+                      </p>
+                      <p className="text-xs text-gray-400 mt-0.5">{job.raw.outfile_name ? 'Received' : job.status === 'In Progress' ? 'Awaiting result from the lane…' : 'Expected after the inspection starts'}</p>
                     </div>
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded-full flex-none ${job.raw.outfile_name ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
                       {job.raw.outfile_name ? 'Received' : 'Waiting'}
@@ -1690,10 +1715,12 @@ const JobDetailPage: React.FC = () => {
                           e.stopPropagation();
                           void handlePreviewFile('OUT');
                         }}
-                        className="p-1 hover:bg-gray-100 text-gray-500 hover:text-gray-900 rounded-lg transition-colors flex items-center justify-center cursor-pointer ml-1"
-                        title="Preview"
+                        type="button"
+                        className={`${ACTION_ICON_BUTTON} ${ACTION_ICON_TONE.default}`}
+                        title="Preview file"
+                        aria-label="Preview file"
                       >
-                        <ScanEye size={20} primaryColor="currentColor" className="flex-none pointer-events-none" />
+                        <ScanEye size={18} primaryColor="currentColor" className="flex-none pointer-events-none" />
                       </button>
                     )}
                   </div>
@@ -1703,89 +1730,82 @@ const JobDetailPage: React.FC = () => {
             </div>
 
             {/* ── Row 2: System Test ────────────────────────────────────────── */}
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-gray-200 bg-[#F9FAFB] flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-gray-900">System Test</h3>
-                {job.raw.test_results && (() => {
-                  const entries = Object.entries(((job.raw.test_results as Record<string, Record<string, string>>)?.FlatResults) ?? {}).filter(([k]) => /genResult$|TestResult$/i.test(k));
-                  const passed = entries.filter(([, v]) => String(v).toLowerCase().includes('pass')).length;
-                  const failed = entries.length - passed;
-                  return (
-                    <div className="flex items-center gap-2">
-                      <span className="flex items-center gap-1.5 text-xs font-semibold bg-green-100 text-green-700 px-2.5 py-1 rounded-full">
-                        <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
-                        {passed} Passed
-                      </span>
-                      {failed > 0 && (
-                        <span className="flex items-center gap-1.5 text-xs font-semibold bg-red-100 text-red-700 px-2.5 py-1 rounded-full">
-                          <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                          {failed} Failed
+            {(() => {
+              // Results come only from the lane's OUT file — nothing is shown
+              // until it has been received and parsed.
+              const results = getSystemTestResults(job.raw.test_results);
+              const passed = results.filter((r) => r.pass).length;
+              const failed = results.length - passed;
+              const awaiting = job.status === 'In Progress';
+              return (
+                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                  <div className="px-5 py-3.5 border-b border-gray-200 bg-[#F9FAFB] flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-gray-900">System Test</h3>
+                    {results.length > 0 && (
+                      <div className="flex items-center gap-2">
+                        <span className="flex items-center gap-1.5 text-xs font-semibold bg-green-100 text-green-700 px-2.5 py-1 rounded-full">
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                          {passed} Passed
                         </span>
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
-              <div className="p-5">
-                {job.raw.test_results ? (
-                  <div className="grid grid-cols-3 gap-3">
-                    {Object.entries(
-                      ((job.raw.test_results as Record<string, Record<string, string>>)?.FlatResults) ?? {},
-                    )
-                      .filter(([k]) => /genResult$|TestResult$/i.test(k))
-                      .map(([k, v]) => {
-                        const pass = String(v).toLowerCase().includes('pass');
-                        const label = k.replace(/_?(genResult|TestResult)$/i, '');
-                        return (
+                        {failed > 0 && (
+                          <span className="flex items-center gap-1.5 text-xs font-semibold bg-red-100 text-red-700 px-2.5 py-1 rounded-full">
+                            <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                            {failed} Failed
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-5">
+                    {results.length > 0 ? (
+                      <div className="grid grid-cols-3 gap-3">
+                        {results.map((r) => (
                           <div
-                            key={k}
-                            className={`rounded-xl p-4 flex items-center gap-3 border ${pass ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}
+                            key={r.key}
+                            className={`rounded-xl p-4 flex items-center gap-3 border ${r.pass ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}
                           >
-                            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white flex-none shadow-sm ${pass ? 'bg-green-500' : 'bg-red-500'}`}>
+                            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white flex-none shadow-sm ${r.pass ? 'bg-green-500' : 'bg-red-500'}`}>
                               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d={pass ? 'M5 13l4 4L19 7' : 'M6 18L18 6M6 6l12 12'} />
+                                <path strokeLinecap="round" strokeLinejoin="round" d={r.pass ? 'M5 13l4 4L19 7' : 'M6 18L18 6M6 6l12 12'} />
                               </svg>
                             </div>
                             <div>
-                              <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">{label}</p>
-                              <p className={`text-sm font-semibold mt-0.5 ${pass ? 'text-green-700' : 'text-red-700'}`}>{String(v)}</p>
+                              <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">{r.label} · {r.category}</p>
+                              <p className={`text-sm font-semibold mt-0.5 ${r.pass ? 'text-green-700' : 'text-red-700'}`}>{r.value}</p>
                             </div>
                           </div>
-                        );
-                      })}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-3 gap-3">
-                    {[
-                      { label: 'Brake System', value: 'Safety', pass: true },
-                      { label: 'Headlights', value: 'Lights', pass: true },
-                      { label: 'Suspension', value: 'Mechanical', pass: true },
-                      { label: 'Emissions', value: 'Environment', pass: false },
-                      { label: 'Tyres & Wheels', value: 'Safety', pass: false },
-                      { label: 'Steering', value: 'Mechanical', pass: false },
-                    ].map(({ label, value, pass }) => (
-                      <div key={label} className={`rounded-xl p-4 flex items-center gap-3 border ${pass ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
-                        <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white flex-none shadow-sm ${pass ? 'bg-green-500' : 'bg-red-500'}`}>
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d={pass ? 'M5 13l4 4L19 7' : 'M6 18L18 6M6 6l12 12'} />
-                          </svg>
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">{label}</p>
-                          <p className={`text-sm font-semibold mt-0.5 ${pass ? 'text-green-700' : 'text-red-700'}`}>{value}</p>
-                        </div>
+                        ))}
                       </div>
-                    ))}
+                    ) : (
+                      <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
+                        {awaiting ? (
+                          <Loader2 className="w-6 h-6 text-purple-500 animate-spin" />
+                        ) : (
+                          <svg className="w-6 h-6 text-gray-300" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+                        )}
+                        <p className="text-sm font-medium text-gray-700">
+                          {awaiting
+                            ? 'Waiting for the test result from the lane…'
+                            : job.raw.outfile_name
+                              ? 'The result file was received but contains no test results.'
+                              : 'No test results yet.'}
+                        </p>
+                        <p className="text-xs text-gray-400">
+                          {awaiting
+                            ? 'Results appear here automatically once the OUT file is received.'
+                            : 'Results are shown once the inspection has run on the lane.'}
+                        </p>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            </div>
+                </div>
+              );
+            })()}
 
             {/* ── Row 3: Images ─────────────────────────────────────────────── */}
             <JobImagesSection
               jobId={id}
-              anprPlateUrl={job.raw.anprCapture?.image_url}
-              anprSceneUrl={job.raw.anprCapture?.scene_image_url}
+              anprCapture={job.raw.anprCapture ?? null}
               images={job.raw.images ?? []}
               onImagesChanged={() => void loadJobDetail(id, { silent: true })}
             />
