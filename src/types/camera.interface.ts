@@ -16,6 +16,8 @@ export interface ApiCamera {
   integration_method?: 'ftp' | 'http';
   ftp_directory?: string;
   is_online: boolean;
+  /** False = ROP lookup skipped for vehicles this camera captures. */
+  rop_enabled?: boolean;
   last_event_at?: string;
   last_health_check?: string;
   description?: string;
@@ -38,6 +40,7 @@ export interface CreateCameraPayload {
   ftp_directory?: string;
   description?: string;
   status?: 'Active' | 'Inactive';
+  rop_enabled?: boolean;
 }
 
 export interface UpdateCameraPayload {
@@ -53,6 +56,7 @@ export interface UpdateCameraPayload {
   ftp_directory?: string;
   description?: string;
   status?: 'Active' | 'Inactive';
+  rop_enabled?: boolean;
 }
 
 export interface CameraListParams {

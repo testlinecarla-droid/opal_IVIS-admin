@@ -25,6 +25,8 @@ export interface ApiJob {
   line_id?: string | null;
   admin_pc_id?: string | null;
   camera_id?: string | null;
+  /** False when ROP is turned off for this job (no check, no submission). */
+  rop_required?: boolean;
   overall_result?: string | null;
   infile_name?: string;
   infile_path?: string;
@@ -113,7 +115,19 @@ export interface ApiJob {
     plate_number?: string;
     image_url?: string;
     scene_image_url?: string;
+    capture_time?: string | null;
     currentRopVerification?: { id: string; fetch_status?: string };
+    /** Camera that made the capture — health shown when an image is missing. */
+    camera?: {
+      id: string;
+      camera_name?: string;
+      code?: string;
+      is_online?: boolean;
+      status?: string;
+      last_seen_at?: string | null;
+      last_event_at?: string | null;
+      last_health_check?: string | null;
+    };
   };
   images?: ApiJobImage[];
 }

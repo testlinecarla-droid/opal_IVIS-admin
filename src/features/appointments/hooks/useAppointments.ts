@@ -162,7 +162,7 @@ export function useAppointments(bookingType?: 'Walk-in' | 'Online') {
 
   const convertToJob = async (
     appointmentId: string,
-    assignment: { line_id: string; assigned_user_id: string },
+    assignment: { line_id: string; assigned_user_id: string; rop_required?: boolean },
   ) => {
     setIsSubmitting(true);
     setError(null);

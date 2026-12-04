@@ -175,6 +175,7 @@ const CameraMasterPage: React.FC = () => {
     ftp_directory: '',
     description: '',
     status: 'Active' as 'Active' | 'Inactive',
+    rop_enabled: true,
     center_id: '',
   });
   const [fieldErrors, setFieldErrors] = useState<CameraFieldErrors>({});
@@ -281,6 +282,7 @@ const CameraMasterPage: React.FC = () => {
       ftp_directory: '',
       description: '',
       status: 'Active',
+      rop_enabled: true,
       center_id: isGlobalActor ? '' : user?.center_id || '',
     });
     setFieldErrors({});
@@ -312,6 +314,7 @@ const CameraMasterPage: React.FC = () => {
       ftp_directory: item.ftp_directory || '',
       description: item.description || '',
       status: item.status,
+      rop_enabled: item.rop_enabled !== false,
       center_id: itemCenterId,
     });
     setFieldErrors({});
@@ -333,6 +336,7 @@ const CameraMasterPage: React.FC = () => {
       ftp_directory: item.ftp_directory || '',
       description: item.description || '',
       status: item.status,
+      rop_enabled: item.rop_enabled !== false,
       center_id: itemCenterId,
     });
     setFieldErrors({});
@@ -397,6 +401,7 @@ const CameraMasterPage: React.FC = () => {
         ftp_directory: formData.ftp_directory.trim() || undefined,
         description: formData.description.trim() || undefined,
         status: formData.status,
+        rop_enabled: formData.rop_enabled,
       });
       closeDrawer();
       fetchCameras();
@@ -426,6 +431,7 @@ const CameraMasterPage: React.FC = () => {
         ftp_directory: formData.ftp_directory.trim() || undefined,
         description: formData.description.trim() || undefined,
         status: formData.status,
+        rop_enabled: formData.rop_enabled,
       });
       closeDrawer();
       fetchCameras();
@@ -570,6 +576,11 @@ const CameraMasterPage: React.FC = () => {
             {row.status !== 'Inactive' && row.last_health_check && (
               <span className="text-[11px] text-gray-400">
                 Checked {formatDateTime(row.last_health_check)}
+              </span>
+            )}
+            {row.rop_enabled === false && (
+              <span className="w-fit text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">
+                ROP off
               </span>
             )}
           </div>
@@ -905,6 +916,25 @@ const CameraMasterPage: React.FC = () => {
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
           rows={3}
           className={`${isReadOnly ? readOnlyClass : inputClass} resize-none`}
+        />
+      </div>
+
+      {/* ROP on/off for every vehicle this camera captures. */}
+      <div className="flex items-center justify-between gap-4 rounded-xl border border-gray-200 bg-[#F9FAFB] px-4 py-3">
+        <div>
+          <p className="text-sm font-semibold text-gray-900">ROP Verification</p>
+          <p className="text-xs text-gray-500 mt-0.5">
+            {formData.rop_enabled
+              ? 'Vehicles captured by this camera are verified with ROP.'
+              : 'ROP lookup is skipped for vehicles captured by this camera.'}
+          </p>
+        </div>
+        <ToggleSwitch
+          hideLabel
+          label="ROP Verification"
+          checked={formData.rop_enabled}
+          disabled={isReadOnly}
+          onChange={(val) => setFormData((prev) => ({ ...prev, rop_enabled: val }))}
         />
       </div>
 

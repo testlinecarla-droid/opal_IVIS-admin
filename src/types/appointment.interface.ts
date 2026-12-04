@@ -95,7 +95,7 @@ export interface ApiAppointment {
   /** Present once ROP has been looked up for this appointment's capture. */
   ropVerification?: {
     id: string;
-    fetch_status?: 'Pending' | 'Fetched' | 'Failed';
+    fetch_status?: 'Pending' | 'Fetched' | 'Failed' | 'Skipped';
     fetched_at?: string | null;
     created_at?: string;
     /* ROP is where make/model originate — neither the ANPR capture nor the

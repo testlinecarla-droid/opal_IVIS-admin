@@ -17,6 +17,7 @@ import { MASTER_LOOKUP_PRESETS, useMasterLookups } from '@/hooks/useMasterLookup
 import { DataTable } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { ACTION_ICON_BUTTON, ACTION_ICON_TONE } from '@/components/ui/RowActions';
 
 import { cn } from '@/utils/cn';
 import type { JobTabFilter, JobListItem } from '../types';
@@ -387,7 +388,7 @@ const JobManagementPage: React.FC = () => {
 
         return (
         <div
-          className="flex items-center justify-start gap-3"
+          className="flex items-center justify-start gap-1"
           onClick={(e) => e.stopPropagation()}
         >
           {notFiled && (
@@ -408,7 +409,7 @@ const JobManagementPage: React.FC = () => {
                 }}
                 disabled={retryingJobId === row.id}
                 title={`Push to the appointment provider now. ${detail}${retryAt}`}
-                className="text-amber-600 hover:text-amber-800 transition-colors p-1.5 rounded-md hover:bg-amber-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                className={`${ACTION_ICON_BUTTON} ${ACTION_ICON_TONE.warning}`}
               >
                 <RefreshCw
                   className={`w-4 h-4 ${retryingJobId === row.id ? 'animate-spin' : ''}`}
@@ -421,8 +422,10 @@ const JobManagementPage: React.FC = () => {
               e.stopPropagation();
               setDeleteTarget(row);
             }}
-            className="text-rose-500 hover:text-rose-700 transition-colors p-1.5 rounded-md hover:bg-rose-50"
-            title="Delete"
+            type="button"
+            className={`${ACTION_ICON_BUTTON} ${ACTION_ICON_TONE.danger}`}
+            title="Delete job"
+            aria-label="Delete job"
           >
             <svg
               className="w-4 h-4"
