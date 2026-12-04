@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AlertTriangle, ArrowRight, Ban, Trash2, UserPen } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Pencil, Trash2, X } from 'lucide-react';
 
 import { DataTable } from '@/components/ui/DataTable';
 import { RowActions } from '@/components/ui/RowActions';
@@ -247,8 +247,8 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
               id: 'edit-customer',
               label: needsDetails ? 'Add Customer Details' : 'Edit Customer Details',
               icon: (
-                <UserPen
-                  className={`w-4 h-4 ${needsDetails ? 'animate-shake text-amber-600' : 'text-slate-500'}`}
+                <Pencil
+                  className={needsDetails ? 'animate-shake text-amber-600' : 'text-slate-600'}
                 />
               ),
               onClick: () => onEditCustomer(row),
@@ -266,7 +266,7 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
               actions.push({
                 id: 'cancel',
                 label: 'Cancel Appointment',
-                icon: <Ban className="w-4 h-4 text-amber-600" />,
+                icon: <X className="text-amber-600" strokeWidth={2.5} />,
                 onClick: () => onCancel(row),
               });
             }
@@ -275,14 +275,14 @@ export const AppointmentsListView: React.FC<AppointmentsListViewProps> = ({
               actions.push({
                 id: 'delete',
                 label: 'Delete Appointment',
-                icon: <Trash2 className="w-4 h-4 text-rose-500" />,
+                icon: <Trash2 className="text-rose-500" />,
                 onClick: () => onDelete(row),
                 variant: 'danger' as const,
               });
             }
           }
 
-          return <RowActions actions={actions} />;
+          return <RowActions actions={actions} size="lg" />;
         },
       },
     ],

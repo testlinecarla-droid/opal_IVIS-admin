@@ -64,34 +64,6 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
         }}
       >
         <button
-          onClick={() => onViewModeChange('calendar')}
-          type="button"
-          className="transition-all cursor-pointer"
-          style={
-            viewMode === 'calendar'
-              ? {
-                backgroundColor: '#ffffff',
-                border: '1px solid #cbd5e1',
-                borderRadius: '6px',
-                boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-                color: '#1e293b',
-                fontWeight: 'bold',
-                padding: '6px 16px',
-                fontSize: '13px',
-              }
-              : {
-                backgroundColor: 'transparent',
-                border: '1px solid transparent',
-                color: '#64748b',
-                fontWeight: '600',
-                padding: '6px 16px',
-                fontSize: '13px',
-              }
-          }
-        >
-          Calendar
-        </button>
-        <button
           onClick={() => onViewModeChange('list')}
           type="button"
           className="transition-all cursor-pointer"
@@ -118,6 +90,34 @@ export const AppointmentsToolbar: React.FC<AppointmentsToolbarProps> = ({
           }
         >
           List View
+        </button>
+        <button
+          onClick={() => onViewModeChange('calendar')}
+          type="button"
+          className="transition-all cursor-pointer"
+          style={
+            viewMode === 'calendar'
+              ? {
+                backgroundColor: '#ffffff',
+                border: '1px solid #cbd5e1',
+                borderRadius: '6px',
+                boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+                color: '#1e293b',
+                fontWeight: 'bold',
+                padding: '6px 16px',
+                fontSize: '13px',
+              }
+              : {
+                backgroundColor: 'transparent',
+                border: '1px solid transparent',
+                color: '#64748b',
+                fontWeight: '600',
+                padding: '6px 16px',
+                fontSize: '13px',
+              }
+          }
+        >
+          Calendar
         </button>
       </div>
 
