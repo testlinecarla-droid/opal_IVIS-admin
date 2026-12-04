@@ -2014,7 +2014,20 @@ const JobDetailPage: React.FC = () => {
         onClose={() => setShowSubmitConfirm(false)}
         onConfirm={() => void handleSubmit()}
         title="Submit this job?"
-        message={`This submits the ${job.raw.overall_result?.toLowerCase() ?? 'inspection'} result for ${job.raw.vehicleRecord?.plate_number ?? 'this vehicle'} to ROP and the appointment provider, and locks the job. This cannot be undone.`}
+        message={(() => {
+          // Name only where the result actually goes: ROP is skipped when it is
+          // off for this job, and only provider bookings are filed upstream.
+          const destinations = [
+            job.raw.rop_required !== false ? 'ROP' : null,
+            job.raw.appointment?.provider_booking_id ? 'the appointment provider' : null,
+          ].filter(Boolean);
+          const result = job.raw.overall_result?.toLowerCase() ?? 'inspection';
+          const plate = job.raw.vehicleRecord?.plate_number ?? 'this vehicle';
+          const where = destinations.length
+            ? `submits the ${result} result for ${plate} to ${destinations.join(' and ')}, and locks the job`
+            : `completes the job for ${plate} with the ${result} result and locks it. ROP is disabled for this job, so nothing is sent to ROP`;
+          return `This ${where}. This cannot be undone.`;
+        })()}
         confirmText="Yes, Submit"
         cancelText="Cancel"
         isSubmitting={submitting}
