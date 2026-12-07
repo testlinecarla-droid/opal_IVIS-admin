@@ -9,12 +9,13 @@ import { useMasterLookups } from '@/hooks/useMasterLookups';
 import { useDebounce } from '@/hooks/useDebounce';
 import { MasterLookupKey } from '@/enum/common.enum';
 import { onlineAppointmentService } from '../api/online-appointments.api';
-import { toOnlineAppointmentListItem } from '../mappers';
+import { ONLINE_APPOINTMENT_SORT_FIELDS, toOnlineAppointmentListItem } from '../mappers';
+import type { TableSort } from '@/types/ui.interfaces';
 import type { OnlineAppointmentListItem } from '../types';
 
 const CENTER_LOOKUP = [MasterLookupKey.Center] as const;
 
-const PAGE_SIZE = 10;
+const DEFAULT_PAGE_SIZE = 10;
 
 /**
  * No date is sent until the operator picks one.
@@ -70,6 +71,20 @@ export function useOnlineAppointments() {
   const [dateTo, setDateTo] = useState<string>(NO_DATE_FILTER);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  // null = the backend's default order (booking date, newest first).
+  const [sort, setSortState] = useState<TableSort | null>(null);
+  const [pageSize, setPageSizeState] = useState(DEFAULT_PAGE_SIZE);
+  // A new order or page size makes the current page number meaningless.
+  // Reset in the same update so only one request goes out.
+  const setSort = (next: TableSort | null) => {
+    setSortState(next);
+    setPage(1);
+  };
+  const setPageSize = (size: number) => {
+    setPageSizeState(size);
+    setPage(1);
+  };
+  const sortBy = sort ? ONLINE_APPOINTMENT_SORT_FIELDS[sort.key] : undefined;
 
   const availableCentres = useMemo(
     () =>
@@ -109,6 +124,8 @@ export function useOnlineAppointments() {
       dateTo,
       search: debouncedSearch,
       page,
+      limit: pageSize,
+      sort,
     }),
     queryFn: () =>
       onlineAppointmentService.getByCentre(centreId, {
@@ -120,7 +137,12 @@ export function useOnlineAppointments() {
         ...(dateTo ? { date_to: dateTo } : {}),
         search: debouncedSearch.trim() || undefined,
         page,
-        limit: PAGE_SIZE,
+        limit: pageSize,
+        // Sent only once the operator picks a column, so the default order
+        // stays the backend's own.
+        ...(sortBy
+          ? { sortBy, sortOrder: sort?.direction === 'asc' ? ('ASC' as const) : ('DESC' as const) }
+          : {}),
       }),
     enabled: Boolean(centreId),
     placeholderData: keepPreviousData,
@@ -180,7 +202,10 @@ export function useOnlineAppointments() {
     items,
     page,
     setPage,
-    pageSize: PAGE_SIZE,
+    pageSize,
+    setPageSize,
+    sort,
+    setSort,
     total: listQuery.data?.total ?? 0,
     totalPages: Math.max(1, listQuery.data?.meta?.totalPages ?? 1),
     branchCode: listQuery.data?.branch_code ?? null,

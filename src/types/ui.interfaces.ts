@@ -81,6 +81,25 @@ export interface DataTableProps<TData> {
   showColumnVisibility?: boolean;
   searchValue?: string;
   onSearchChange?: (value: string) => void;
+  /**
+   * Controlled sort. Pass both to sort on the server: header clicks then call
+   * onSortChange (keyed by the column's accessorKey) and the rows are rendered
+   * in the order given, instead of being sorted locally.
+   */
+  sortValue?: TableSort | null;
+  /**
+   * Controlled page size. Pass both to let the user pick rows per page on a
+   * server-paginated table; the owner refetches with the new limit.
+   */
+  pageSize?: number;
+  onPageSizeChange?: (size: number) => void;
+  onSortChange?: (sort: TableSort | null) => void;
+}
+
+/** A table sort, keyed by the column's accessorKey. */
+export interface TableSort {
+  key: string;
+  direction: 'asc' | 'desc';
 }
 
 // ==========================================

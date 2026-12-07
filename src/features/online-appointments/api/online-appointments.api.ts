@@ -30,6 +30,8 @@ export const onlineAppointmentService = {
       search?: string;
       page?: number;
       limit?: number;
+      sortBy?: string;
+      sortOrder?: 'ASC' | 'DESC';
     } = {},
   ): Promise<ApiOnlineAppointmentList> => {
     const response = await axiosInstance.get<

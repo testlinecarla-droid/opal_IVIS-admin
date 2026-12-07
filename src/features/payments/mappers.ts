@@ -1,6 +1,22 @@
 import type { ApiPaymentTransaction } from '@/types/payment-transaction.interface';
 import type { PaymentTransactionListItem } from './types';
 
+/**
+ * The API sort field behind each sortable column of the Payments list, keyed
+ * by the column's accessorKey. Must stay within the backend DAO's
+ * allowedSortFields — anything else is rejected with a 400.
+ */
+export const PAYMENT_SORT_FIELDS: Record<string, string> = {
+  displayId: 'payment_id',
+  customer: 'customer.owner_name',
+  vehicle: 'vehicleRecord.plate_number',
+  jobDisplayId: 'job.job_id',
+  total: 'grand_total',
+  mode: 'paymentType.name',
+  // FOC is derived (Paid with a zero total), so it sorts among Paid.
+  type: 'status',
+};
+
 function resolveDisplayType(row: ApiPaymentTransaction): string {
   if (row.status === 'Paid' && Number(row.grand_total) === 0) {
     return 'FOC';

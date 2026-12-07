@@ -7,6 +7,21 @@ import type { ApiOnlineBooking, OnlineAppointmentListItem } from './types';
  * and would shift them by four hours. (`checked_in_at` IS a UTC instant and
  * does go through those helpers wherever it is displayed.)
  */
+/**
+ * The API sort field behind each sortable column of the Online Appointments
+ * list, keyed by the column's accessorKey. Must stay within the `sortable` map
+ * of the backend's AppointmentBookingDao.findPaginatedForCentre — anything
+ * else is silently ignored there and falls back to date order.
+ */
+export const ONLINE_APPOINTMENT_SORT_FIELDS: Record<string, string> = {
+  bookingId: 'booking_id',
+  // Booking date, then time (the backend always adds time as the next key).
+  slot: 'booking_date',
+  plateNumber: 'plate_number',
+  customerName: 'customer_name',
+  status: 'provider_status',
+};
+
 function formatOmanSlot(date: string, time: string): string {
   const [hourRaw, minute] = time.split(':');
   const hour = Number(hourRaw);

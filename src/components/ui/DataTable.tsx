@@ -3,7 +3,7 @@ import NoResultFoundImg from '@/assets/images/No-Result-Found.png';
 
 import { cn } from '../../utils/cn';
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ArrowUp, ArrowDown } from 'lucide-react';
 
 import SwirlingEffectSpinner from './SwirlingEffectSpinner';
 import type { ColumnDef, DataTableProps } from '@/types/ui.interfaces';
@@ -35,6 +35,10 @@ export function DataTable<TData>({
   showColumnVisibility = true,
   searchValue,
   onSearchChange,
+  sortValue,
+  onSortChange,
+  pageSize: pageSizeProp,
+  onPageSizeChange,
 }: DataTableProps<TData>) {
 
   const [localSearchQuery, setLocalSearchQuery] = useState('');
@@ -54,8 +58,21 @@ export function DataTable<TData>({
   // Multi-category filter state for the shared FilterDropdown (keyed by field id)
   const [multiFilterValues] = useState<Record<string, string[]>>({});
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(defaultPageSize);
-  const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
+  const [localPageSize, setLocalPageSize] = useState(defaultPageSize);
+  const isControlledPageSize = onPageSizeChange !== undefined;
+  const pageSize = isControlledPageSize ? (pageSizeProp ?? defaultPageSize) : localPageSize;
+  const setPageSize = (size: number) => {
+    if (isControlledPageSize) {
+      onPageSizeChange?.(size);
+    } else {
+      setLocalPageSize(size);
+    }
+  };
+  const [localSortConfig, setLocalSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
+  // Controlled sort means the server orders the rows; the table only reports
+  // header clicks and shows the indicator.
+  const isControlledSort = onSortChange !== undefined;
+  const sortConfig = isControlledSort ? (sortValue ?? null) : localSortConfig;
 
   // State for Column Visibility and Page Size Controllers
   const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
@@ -103,16 +120,21 @@ export function DataTable<TData>({
   }, [columns, hiddenColumns]);
 
   // Handle column header clicks for sorting
+  // Cycle: ascending → descending → back to the default order.
+  const nextSort = (prev: { key: string; direction: 'asc' | 'desc' } | null, colKey: string) => {
+    if (prev && prev.key === colKey) {
+      return prev.direction === 'asc' ? { key: colKey, direction: 'desc' as const } : null;
+    }
+    return { key: colKey, direction: 'asc' as const };
+  };
+
   const handleSort = (colKey: string) => {
-    setSortConfig(prev => {
-      if (prev && prev.key === colKey) {
-        if (prev.direction === 'asc') {
-          return { key: colKey, direction: 'desc' };
-        }
-        return null;
-      }
-      return { key: colKey, direction: 'asc' };
-    });
+    if (isControlledSort) {
+      // The owner resets its own page alongside the new order.
+      onSortChange?.(nextSort(sortConfig, colKey));
+      return;
+    }
+    setLocalSortConfig(prev => nextSort(prev, colKey));
     setCurrentPage(1);
   };
 
@@ -140,8 +162,11 @@ export function DataTable<TData>({
       });
     }
 
-    // Search Query filter
-    if (searchQuery.trim()) {
+    // Search Query filter. Skipped when the API pages and searches the data
+    // (server-side pagination + controlled search): the rows are already the
+    // server's matches, and re-filtering them on the displayed strings drops
+    // rows matched on fields the table does not show (e.g. a normalized plate).
+    if (searchQuery.trim() && !(serverSidePagination && isControlledSearch)) {
       const q = searchQuery.toLowerCase();
       result = result.filter(item => {
         if (searchKey) {
@@ -154,8 +179,8 @@ export function DataTable<TData>({
       });
     }
 
-    // Sorting
-    if (sortConfig) {
+    // Sorting (local only — a controlled sort arrives already ordered)
+    if (sortConfig && !isControlledSort) {
       const { key, direction } = sortConfig;
       result.sort((a, b) => {
         const valA = String((a as Record<string, unknown>)[key] ?? '').toLowerCase();
@@ -168,7 +193,7 @@ export function DataTable<TData>({
     }
 
     return result;
-  }, [data, searchQuery, filterColumnKey, filterValue, filterFields, multiFilterValues, searchKey, sortConfig]);
+  }, [data, searchQuery, filterColumnKey, filterValue, filterFields, multiFilterValues, searchKey, sortConfig, isControlledSort, serverSidePagination, isControlledSearch]);
 
   // Pagination bounds and server side helper variables
   const isServerSide = serverSidePagination === true;
@@ -305,6 +330,11 @@ export function DataTable<TData>({
                     >
                       <span className="inline-flex items-center gap-1">
                         {col.header}
+                        {isSortable && sortConfig?.key === col.accessorKey && (
+                          sortConfig?.direction === 'asc'
+                            ? <ArrowUp className="w-3.5 h-3.5" strokeWidth={2.5} />
+                            : <ArrowDown className="w-3.5 h-3.5" strokeWidth={2.5} />
+                        )}
                       </span>
                     </th>
                   );
@@ -378,7 +408,8 @@ export function DataTable<TData>({
               {/* Right side controls */}
               <div className="flex items-center gap-6">
                 {/* Rows per page selector */}
-                {!isServerSide && (
+                {/* A server-paged table shows it only when the owner can act on it */}
+                {(!isServerSide || isControlledPageSize) && (
                   <div className="flex items-center gap-2">
                     <span className="text-[#344054]">Rows per page</span>
                     <div className="relative" ref={pageSizeDropdownRef}>

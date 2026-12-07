@@ -210,6 +210,10 @@ const PaymentsPage: React.FC = () => {
           totalPages={paymentsApi.totalPages}
           currentPage={paymentsApi.page}
           onPageChange={paymentsApi.setPage}
+          pageSize={paymentsApi.pageSize}
+          onPageSizeChange={paymentsApi.setPageSize}
+          sortValue={paymentsApi.sort}
+          onSortChange={paymentsApi.setSort}
           searchValue={paymentsApi.searchQuery}
           onSearchChange={(val) => {
             paymentsApi.setSearchQuery(val);
