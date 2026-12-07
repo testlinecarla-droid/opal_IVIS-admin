@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Eye } from 'lucide-react';
 
 import { DataTable } from '@/components/ui/DataTable';
+import type { TableSort } from '@/types/ui.interfaces';
+import { AUDIT_LOG_SORT_FIELDS } from '../mappers';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { RowActions } from '@/components/ui/RowActions';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -31,7 +33,9 @@ export default function AuditLogPage() {
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 300);
   const [page, setPage] = useState(1);
-  const [limit] = useState(10);
+  const [limit, setLimit] = useState(10);
+  // null = the default order, newest first.
+  const [sort, setSort] = useState<TableSort | null>(null);
   const [totalRows, setTotalRows] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [selected, setSelected] = useState<ApiAuditLog | null>(null);
@@ -44,6 +48,7 @@ export default function AuditLogPage() {
   const fetchLogs = useCallback(async () => {
     setIsLoading(true);
     try {
+      const sortBy = sort ? AUDIT_LOG_SORT_FIELDS[sort.key] : undefined;
       const result = await auditLogService.getAll({
         page,
         limit,
@@ -51,8 +56,8 @@ export default function AuditLogPage() {
         action: filters.action || undefined,
         dateFrom: filters.dateFrom || undefined,
         dateTo: filters.dateTo || undefined,
-        sortBy: 'created_at',
-        sortOrder: 'DESC',
+        sortBy: sortBy ?? 'created_at',
+        sortOrder: sortBy && sort?.direction === 'asc' ? 'ASC' : 'DESC',
       });
       setRows(result.data);
       setTotalRows(result.meta.total);
@@ -65,7 +70,7 @@ export default function AuditLogPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [page, limit, debouncedSearch, filters]);
+  }, [page, limit, sort, debouncedSearch, filters]);
 
   useEffect(() => {
     void fetchLogs();
@@ -138,7 +143,17 @@ export default function AuditLogPage() {
         totalPages={totalPages}
         currentPage={page}
         onPageChange={setPage}
-        defaultPageSize={limit}
+        pageSize={limit}
+        // Reset the page in the same update, so only one request goes out.
+        onPageSizeChange={(size) => {
+          setLimit(size);
+          setPage(1);
+        }}
+        sortValue={sort}
+        onSortChange={(next) => {
+          setSort(next);
+          setPage(1);
+        }}
         onRowClick={setSelected}
         rightElement={
           <AuditLogListFilters

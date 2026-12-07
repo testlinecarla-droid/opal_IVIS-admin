@@ -2,6 +2,19 @@ import { formatDateTime } from '@/utils/format';
 import type { ApiRopVerification } from '@/types/rop-verification.interface';
 import type { RopVerificationListItem } from './types';
 
+/**
+ * The API sort field behind each sortable column of the ROP list, keyed by
+ * the column's accessorKey. Must stay within the backend DAO's
+ * allowedSortFields — anything else is rejected with a 400.
+ */
+export const ROP_VERIFICATION_SORT_FIELDS: Record<string, string> = {
+  regNo: 'reg_no',
+  owner: 'owner_name',
+  makeModel: 'vehicle_make',
+  fetchedAt: 'fetched_at',
+  fetchStatus: 'fetch_status',
+};
+
 export function toRopVerificationListItem(row: ApiRopVerification): RopVerificationListItem {
   return {
     id: row.id,

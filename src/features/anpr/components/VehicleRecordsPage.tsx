@@ -822,6 +822,24 @@ const VehicleRecordsPage: React.FC = () => {
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               : (row: any) => setViewRop(row.raw as ApiRopVerification)
           }
+          // Both lists are paged by the API (10 rows per request). Without
+          // these props the table treated the single page it was handed as the
+          // whole data set — "Page 1 of 1", only the latest 10 rows reachable.
+          serverSidePagination
+          totalRows={activeTab === 'ANPR capture' ? anpr.total : rop.total}
+          totalPages={activeTab === 'ANPR capture' ? anpr.totalPages : rop.totalPages}
+          currentPage={activeTab === 'ANPR capture' ? anpr.page : rop.page}
+          onPageChange={activeTab === 'ANPR capture' ? anpr.setPage : rop.setPage}
+          pageSize={activeTab === 'ANPR capture' ? anpr.pageSize : rop.pageSize}
+          onPageSizeChange={activeTab === 'ANPR capture' ? anpr.setPageSize : rop.setPageSize}
+          // Search goes to the API too, so it covers every record rather than
+          // just the 10 rows on screen. The hooks reset to page 1 on change.
+          searchValue={activeTab === 'ANPR capture' ? anpr.searchQuery : rop.searchQuery}
+          onSearchChange={activeTab === 'ANPR capture' ? anpr.setSearchQuery : rop.setSearchQuery}
+          // Sorting is server-side as well: sorting only the 10 rows on screen
+          // would show a page that is not the true first/last of the order.
+          sortValue={activeTab === 'ANPR capture' ? anpr.sort : rop.sort}
+          onSortChange={activeTab === 'ANPR capture' ? anpr.setSort : rop.setSort}
           showColumnVisibility={false}
           searchPlaceholder="Search By"
           animatedSearchHints={['Plate', 'Camera', 'Status']}

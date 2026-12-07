@@ -7,15 +7,19 @@ import type {
   ApiPaymentTransaction,
   CreatePaymentTransactionPayload,
 } from '@/types/payment-transaction.interface';
-import { toPaymentTransactionListItem } from '../mappers';
+import { PAYMENT_SORT_FIELDS, toPaymentTransactionListItem } from '../mappers';
+import type { TableSort } from '@/types/ui.interfaces';
 import type { PaymentTransactionListItem } from '../types';
 
-const PAGE_SIZE = 10;
+const DEFAULT_PAGE_SIZE = 10;
 
 export function usePaymentTransactions() {
   const [items, setItems] = useState<PaymentTransactionListItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
+  // null = the default order, newest first.
+  const [sort, setSortState] = useState<TableSort | null>(null);
+  const [pageSize, setPageSizeState] = useState(DEFAULT_PAGE_SIZE);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -29,12 +33,13 @@ export function usePaymentTransactions() {
     if (!options?.silent) setIsLoading(true);
     setError(null);
     try {
+      const sortBy = sort ? PAYMENT_SORT_FIELDS[sort.key] : undefined;
       const result = await paymentTransactionService.getAll({
         page,
-        limit: PAGE_SIZE,
+        limit: pageSize,
         search: debouncedSearch.trim() || undefined,
-        sortBy: 'created_at',
-        sortOrder: 'DESC',
+        sortBy: sortBy ?? 'created_at',
+        sortOrder: sortBy && sort?.direction === 'asc' ? 'ASC' : 'DESC',
       });
       setItems(result.data.map(toPaymentTransactionListItem));
       setTotal(result.meta.total);
@@ -45,7 +50,7 @@ export function usePaymentTransactions() {
     } finally {
       if (!options?.silent) setIsLoading(false);
     }
-  }, [page, debouncedSearch]);
+  }, [page, pageSize, sort, debouncedSearch]);
 
   const refreshQuietly = useCallback(
     () => fetchList({ silent: true }),
@@ -62,6 +67,16 @@ export function usePaymentTransactions() {
   useEffect(() => {
     setPage(1);
   }, [debouncedSearch]);
+
+  // A new order or page size makes the current page number meaningless.
+  const setSort = (next: TableSort | null) => {
+    setSortState(next);
+    setPage(1);
+  };
+  const setPageSize = (size: number) => {
+    setPageSizeState(size);
+    setPage(1);
+  };
 
   const createPayment = async (
     payload: CreatePaymentTransactionPayload,
@@ -88,7 +103,10 @@ export function usePaymentTransactions() {
     setPage,
     total,
     totalPages,
-    pageSize: PAGE_SIZE,
+    pageSize,
+    setPageSize,
+    sort,
+    setSort,
     isLoading,
     error,
     isSubmitting,

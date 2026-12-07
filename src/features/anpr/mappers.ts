@@ -3,6 +3,22 @@ import { formatDateTime } from '@/utils/format';
 import { formatConfidence } from '@/lib/confidence';
 import type { AnprCaptureListItem } from './types';
 
+/**
+ * The API sort field behind each sortable column of the ANPR list, keyed by
+ * the column's accessorKey. Must stay within the backend DAO's
+ * allowedSortFields — anything else is rejected with a 400.
+ */
+export const ANPR_CAPTURE_SORT_FIELDS: Record<string, string> = {
+  plate: 'plate_number',
+  vehicleType: 'vehicle_type',
+  vehicleColour: 'vehicle_color',
+  plateColor: 'plate_color',
+  confidenceValue: 'plate_confidence',
+  integration: 'camera.integration_method',
+  status: 'status',
+  capturedAt: 'capture_time',
+};
+
 export function toAnprCaptureListItem(row: ApiAnprCapture): AnprCaptureListItem {
   // The capture status is now persisted and only becomes "Validated" when an
   // operator validates it (which queues an appointment). A failed/absent ROP

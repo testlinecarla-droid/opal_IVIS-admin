@@ -198,6 +198,10 @@ const OnlineAppointmentsPage: React.FC = () => {
         onPageChange={online.setPage}
         totalRows={online.total}
         totalPages={online.totalPages}
+        pageSize={online.pageSize}
+        onPageSizeChange={online.setPageSize}
+        sortValue={online.sort}
+        onSortChange={online.setSort}
         searchPlaceholder="Search by"
         animatedSearchHints={['Booking ID', 'Plate', 'Customer', 'Vehicle']}
         searchValue={online.search}

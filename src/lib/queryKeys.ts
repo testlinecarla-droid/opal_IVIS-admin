@@ -1,3 +1,5 @@
+import type { TableSort } from '@/types/ui.interfaces';
+
 export const queryKeys = {
   users: {
     all: ['users'] as const,
@@ -40,13 +42,13 @@ export const queryKeys = {
   },
   anprCaptures: {
     all: ['anpr-captures'] as const,
-    list: (page: number, search: string) =>
-      [...queryKeys.anprCaptures.all, 'list', { page, search }] as const,
+    list: (page: number, search: string, sort?: TableSort | null, limit?: number) =>
+      [...queryKeys.anprCaptures.all, 'list', { page, search, sort: sort ?? null, limit }] as const,
   },
   ropVerifications: {
     all: ['rop-verifications'] as const,
-    list: (page: number, search: string) =>
-      [...queryKeys.ropVerifications.all, 'list', { page, search }] as const,
+    list: (page: number, search: string, sort?: TableSort | null, limit?: number) =>
+      [...queryKeys.ropVerifications.all, 'list', { page, search, sort: sort ?? null, limit }] as const,
   },
   onlineAppointments: {
     all: ['online-appointments'] as const,
@@ -57,6 +59,8 @@ export const queryKeys = {
         dateTo: string;
         search: string;
         page: number;
+        limit?: number;
+        sort?: TableSort | null;
       },
     ) =>
       [

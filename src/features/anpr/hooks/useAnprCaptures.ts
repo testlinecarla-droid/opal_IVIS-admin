@@ -3,7 +3,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { queryKeys } from '@/lib/queryKeys';
 import { useDebounce } from '@/hooks/useDebounce';
-import { toAnprCaptureListItem } from '../mappers';
+import { ANPR_CAPTURE_SORT_FIELDS, toAnprCaptureListItem } from '../mappers';
+import type { TableSort } from '@/types/ui.interfaces';
 import type { AnprCaptureListItem } from '../types';
 import { anprCaptureService } from '@/features/anpr/api/anpr.api';
 import { useAnprLiveStream } from './useAnprLiveStream';
@@ -15,19 +16,35 @@ export function useAnprCaptures(options: { enabled?: boolean } = {}) {
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
+  // null = the default order, newest capture first.
+  const [sort, setSortState] = useState<TableSort | null>(null);
   const debouncedSearch = useDebounce(searchQuery, 300);
 
   useEffect(() => { setPage(1) }, [debouncedSearch]);
 
+  // A new order makes the current page number meaningless — start over.
+  const setSort = (next: TableSort | null) => {
+    setSortState(next);
+    setPage(1);
+  };
+  const sortBy = sort ? ANPR_CAPTURE_SORT_FIELDS[sort.key] : undefined;
+
+  const [pageSize, setPageSizeState] = useState(10);
+  // Page 3 of 10-row pages is not page 3 of 50-row pages — start over.
+  const setPageSize = (size: number) => {
+    setPageSizeState(size);
+    setPage(1);
+  };
+
   const listQuery = useQuery({
-    queryKey: queryKeys.anprCaptures.list(page, debouncedSearch),
+    queryKey: queryKeys.anprCaptures.list(page, debouncedSearch, sort, pageSize),
     queryFn: () =>
       anprCaptureService.getAll({
         page,
-        limit: 10,
+        limit: pageSize,
         search: debouncedSearch.trim() || undefined,
-        sortBy: 'capture_time',
-        sortOrder: 'DESC',
+        sortBy: sortBy ?? 'capture_time',
+        sortOrder: sortBy && sort?.direction === 'asc' ? 'ASC' : 'DESC',
       }),
     enabled,
     placeholderData: keepPreviousData,
@@ -180,9 +197,12 @@ export function useAnprCaptures(options: { enabled?: boolean } = {}) {
     setSearchQuery,
     page,
     setPage,
+    sort,
+    setSort,
     total: listQuery.data?.meta.total ?? 0,
     totalPages: Math.max(1, listQuery.data?.meta.totalPages ?? 1),
-    pageSize: 10,
+    pageSize,
+    setPageSize,
     isLoading: listQuery.isLoading,
     isFetching: listQuery.isFetching,
     isLive,
